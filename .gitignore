@@ -1,0 +1,78 @@
+# ── Python ortamları ve önbellekler ─────────────────────────
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.coverage
+.coverage.*
+htmlcov/
+
+# ── Node ────────────────────────────────────────────────────
+node_modules/
+dist/
+
+# ── C++ / CMake derleme çıktıları ───────────────────────────
+build/
+out/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.so
+*.pdb
+*.ilk
+*.exe
+
+# ── RL eğitim çıktıları ─────────────────────────────────────
+# Modeller, tensorboard ve uçuş kayıtları recordings/ altına yazılır
+recordings/
+tensorboard/
+runs/
+wandb/
+
+# ── Yerel gizli bilgiler ────────────────────────────────────
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# ── Loglar ve geçici dosyalar ───────────────────────────────
+logs/
+*.log
+*.bak
+*.tmp
+*.swp
+*~
+.~lock.*
+/tmp/
+
+# ── Düzenleyici ayarları ────────────────────────────────────
+.vscode/
+.idea/
+*.code-workspace
+
+# ── İşletim sistemi dosyaları ───────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ── Ekran kayıtları ve sunumlar ─────────────────────────────
+*.mkv
+*.pptx
+projects/bvr-rl/otopilot_agent/SUNUM_OZETI.md
+projects/bvr-rl/otopilot_agent/sunum yazılacaklar.txt
+
+# ── Yerel klasörler ─────────────────────────────────────────
+/docs/mimari/history/
+/gereksizler/

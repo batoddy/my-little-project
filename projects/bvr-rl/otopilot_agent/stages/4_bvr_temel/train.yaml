@@ -1,0 +1,5 @@
+# 4. aşama, BVR temel: köprü aşama eğitim ayarları.
+total_timesteps: 300000                  # dönüş-itki biçimi (18 eylem) için; main_test_6 (manevra) 125 bin kararda hâlâ yükseliyordu
+eval_interval_steps: 25000
+ent_coef: 0.008
+fire_entropy_scale: 0.15

@@ -1,0 +1,9 @@
+# 8. aşama, self-play: havuz büyüdükçe rakip de güçlenir, erken durdurma kapalı.
+total_timesteps: 500000          # dönüş-itki biçimi (18 eylem) için; main_test_5'te en iyi model 300 binin 225 bininde
+eval_interval_steps: 50000       # uzun aşama: sınav süresi yarıya iner
+early_stop_exams: 999
+learning_rate: 0.00015           # self-play'de yüksek KL/clip salınımını önler
+ent_coef: 0.004
+fire_entropy_scale: 0.15
+self_play_pool_min_success: 0.60   # bu başarı ve üstündeki sınav modelleri havuza eklenir
+self_play_pool_size: 6             # havuzda tutulan en fazla son model sayısı

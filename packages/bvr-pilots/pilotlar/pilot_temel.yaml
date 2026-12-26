@@ -1,0 +1,26 @@
+# Orta seviye normal düşman (4. aşama, BVR temel, köprü): 2-3 füze (senaryo verir), erken/orta atış (Rmax'ın 0.50-0.75'i:
+# mavi beklerse kırmızı ilk atar), geç savunma ve 2. atış yok: mavinin 0.55-0.70 Rmax ilk atışı + crank'i yüksek başarıyla
+# düşürür. Alanların açıklaması: pilot_v4.1.yaml.
+type: normal
+
+fire:
+  band: [0.50, 0.75]               # baskı kurar, 0.35 pusu kurmaz
+  ata_limit_deg: 25.0
+  double_shot: false
+  mar_nm: 12.0
+  hold_fire_on_cold: false
+  reserve_last_missile: false
+  no_escape_fit: AIM120C_KILL_COLD
+
+press_share: 0.3
+
+defense:
+  notch_share: 0.4                 # %40 notch, %25 out, kalan %35 drag
+  out_share: 0.25
+  time_band_s: null
+  warning:                         # çoğunlukla pitbull'da (MAW) ve gecikmeli: mavinin füzeleri daha çok vurur
+    maw_share: 0.8
+    mlw_delay_band_s: [0.0, 5.0]
+    maw_delay_band_s: [2.0, 6.0]
+
+abort_on_winchester: true

@@ -1,0 +1,15 @@
+# Sim'in varsayılan kontrolcüleri: hangi uçağı kim uçurur. Senaryodan (scenario.yaml: dünya, uçaklar, konumlar) ayrıdır.
+# Başka bir dosya: --pilots <yol.yaml>. Tek uçağı komut satırından değiştirmek: --controller red=tcp (bu dosyanın üstüne yazar).
+# Yazılmayan uçak tcp'dir.
+#
+#   tcp                       : TCP'den bağlanan istemci (C++ otopilot: main.exe --aircraft <uçak>), protokol v3
+#   operator                  : görüntüleyiciden uçurulan operatör (--live gerekir)
+#   pilot:<ad ya da yol.yaml> : kurallı pilot dosyası; ad → packages/bvr-pilots/pilotlar/<ad>.yaml (ör. pilot:pilot_v4.1)
+#   model:<yol.zip>           : eğitilmiş RL modeli
+#   python:<modül:fonksiyon>  : kendi kontrolcü fabrikan: fonksiyon(uçak id, senaryo, **args) → Controller
+#
+# Uzun biçim, fabrikaya ayar vermek için (ör. pilotun tohumu; kısa biçimde 0):
+#   red: {type: python, factory: "bvr_pilots.controller:pilot_controller", args: {file: pilot_v4.1, seed: 3}}
+
+blue: tcp
+red: pilot:pilot_v4.1

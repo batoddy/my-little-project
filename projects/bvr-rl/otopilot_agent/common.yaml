@@ -1,0 +1,82 @@
+# Ortak ayarlar:
+#   üst blok ve reward : gözlem/eylem boyunu ve ödülün anlamını belirler (değişirse eski modeller uyumsuz olur)
+#   episode_defaults ve training_defaults : tüm aşamaların ortak varsayılanları; bir aşamanın kendi episode.yaml /
+#                                           train.yaml dosyasında aynı alan yazılırsa o aşama için üstüne yazar.
+
+agent_id: blue                       # ajan (mavi)
+enemy_id: red                        # rakip (kırmızı); pilotu aşamanın episode.yaml → enemy_pilot'undan (ya da pilot.py'sinden)
+missile_slots: 6                     # gözlemde her tarafın füze yuvası sayısı (kırmızı en çok 6 füze)
+decision_ticks: 24                   # karar aralığı: 24 × 1/12 s = 2 s
+action_set: turns                    # 9 dönüş adımı (sol/sağ 1.5–4g, düz) + 3 itki kademesi (rölanti/orta/askeri) + maskeli ateş
+red_version: v4.1                    # 6-7. aşama ve self-play çapa kırmızısı (pilot_v4.1)
+net_arch: [256, 256]                 # PPO aktör ve kritik ağının gizli katman boyutları
+fire_cooldown_s: 10.0                # iki atış arası en az bekleme süresi, s (salvo kilidi)
+fire_confirm_steps: 2                # ardışık onay: füze, art arda bu kadar karar "at" denince çıkar (1: onay yok)
+                                     # ılık olasılık (%26 gibi) art arda nadiren tutar; ajan atmak için P(at)'yi yükseltmek zorunda
+gamma: 0.995                         # gelecekteki ödülün indirimi
+# Hedef sınavı her sınavda target_exam.yaml'daki sabit uçuşlarla koşar (bütün eğitimlerde aynı uçuşlar).
+test_exam_flights: 24                # aşama sonu bağımsız test uçuşu sayısı (farklı tohumlu, best_model seçimine girmez)
+
+# Aşamaların episode.yaml dosyaları için ortak varsayılanlar (aşamada yazılırsa ezilir).
+episode_defaults:
+  exam_flights: 12                   # aşama sınavının uçuş sayısı
+
+# Aşamaların train.yaml dosyaları için ortak varsayılanlar (aşamada yazılırsa ezilir).
+training_defaults:
+  n_envs: 14                         # paralel eğitim ortamı = kullanılan çekirdek
+  seed: 0                            # aynı tohum aynı eğitim
+  learning_rate: 0.0003
+  n_steps: 512                       # güncelleme başına n_envs × n_steps karar
+  batch_size: 256
+  n_epochs: 10
+  ent_coef: 0.004                    # keşif teşviki
+  throttle_entropy_scale: 0.15       # itki kafasının entropi teşviki, manevranınkine göre (rastgele gaz kesmeyi önler)
+  fire_entropy_scale: 0.05           # ateş kararının entropi teşviki, manevranınkine göre (küçük taban: keskinleşir ama sıfıra çökmez)
+  early_stop_success: 1.0            # aşama sınavında bu başarı oranı ve üstü geçer sayılır
+  early_stop_exams: 2                # arka arkaya bu kadar geçen sınav (0. karar hariç) → aşama biter
+  checkpoint_interval_steps: 50000   # bu kadar kararda bir model modeller/ara/ altına saklanır
+  record_exam_flights: true          # aşama sınavının uçuşları ucuslar/ altına kaydedilir (görüntüleyici)
+
+# Ödül: doğru davranışa ödül, yanlışa ceza. Hesap: env/reward.py.
+# Sonuç ödülleri baskın, ara ödüller yön verici (7. aşamada uçuş başına ara ödül toplamı sonucun ~%30'u).
+# Hesaplar 2 s'lik karar adımı ve gamma 0.995 ile, bölümün ortasından (t = 200 s) bakan ajan için:
+#   0.995^50 = 0.78 (100 s sonra), 0.995^200 = 0.37 (süre dolumu), 200 adımın indirimli toplamı 126.6.
+#   Sonuç sırası: düşürmek +5 > sağ kalıp düşürememek −1 > vurulmak −5. Takas (ikisi de düşer) 5 − 5 = 0: ödüllenmez.
+#   Risk oranı (vurma − vuramama) / (vuramama − vurulma) = 6 / 4 = 1.5: ajan düşürme şansının en çok 1.5 katı vurulma
+#   riskini kabul eder (eski +2/−2/−1.8'de 19 kattı: sağ kalmanın değeri yalnız 0.2'ydi, savunma öğrenilmiyordu; donus_itki_atis_3'te
+#   "kaçtı" uçuşu ara cezalarla −3.4, "vuruldu" −2.8'di: sağ kalmak vurulmaktan kötüydü).
+#   Vurulmak (100 s sonra): −5 × 0.78 = −3.9.  Süre dolana kadar kaçmak: −0.017 × 126.6 − 1 × 0.37 ≈ −2.5.
+#   Uzaklaşma cezası havada füze varken yoktur: gelen füzeden drag ve pitbull sonrası dönüş serbest.
+# Atış: vuran atış +5; ıskalayan atış −0.10 + 0.02 − 0.10 = −0.18, ara ödülü (datalink + pitbull) iadeyle geri alınır
+#   (kıl payı kaçan füze ödülün en çok 0.15'ini tutar: ≈ −0.10). Atmaya değen en düşük vuruş olasılığı p* ≈ 0.18 / 5.18 ≈ %3.5:
+#   NEZ'in 1.0-1.2 katından atış (%14 isabet) kârlı, 1.5 katından uzak (%0) zararlı.
+#   Eski hâlde (iade yok, pasiflik füze uçarken yok) 1.5×NEZ'den uzak ıskalayan atış +0.12 kazandırıyordu (datalink +0.15,
+#   pasiflikten kurtulma +0.10): donus_itki_atis_3'te atışların %41'i böyleydi, ıskalayanların %69'u net kârdaydı.
+reward:
+  hit: -5.0                          # mavi vuruldu (bölüm biter)
+  enemy_down: 5.0                    # kırmızı düştü
+  no_kill: -1.0                      # bölüm bittiğinde mavi sağ ama kırmızı düşmedi
+  miss: -0.10                        # füzem ıskaladı (kırmızı hayattayken "ıska" sonucuyla bitti), füze bittiği anda
+  launch: -0.10                      # her atış
+  aligned_launch: 0.02               # |ATA| ≤ aligned_launch_ata_deg iken atış
+  misaligned_launch: -0.05           # |ATA| > aligned_launch_ata_deg iken atış
+  aligned_launch_ata_deg: 15.0
+  pitbull: 0.06                      # füzem pitbull'a girdi (füze başına bir kez); ıskalarsa iadeyle geri alınır
+  datalink: 0.005                    # datalink'le güdülen her füzem için adım başı (füzeyi desteklemek); ıskalarsa iadeyle geri alınır
+  datalink_cap: 0.10                 # füze başına birikebilecek en çok datalink ödülü (≈20 adım / 40 s; GAE ve iade şokunu sınırlı tutar)
+  datalink_lost: -0.25               # füzemin datalink'i pitbull'dan önce koptu (füze başına bir kez)
+  miss_refund: 1.0                   # ıskalayan füzenin datalink + pitbull ödülünün geri alınan payı (0: iade yok, eski hâl)
+  refund_near_nm: 0.25               # füzenin kırmızıya en yakın geçişi bu kadar ya da yakınsa iade yok (kıl payı kaçtı)
+  refund_far_nm: 2.0                 # bu kadar ya da uzaksa tam iade; arası doğrusal (1.5×NEZ'den uzak ıskaların %92'si > 2 NM,
+                                     # NEZ içi ıskaların %25'i < 0.5 NM geçer: mesafe atışın kalitesini ayırır)
+  refund_keep_cap: 0.15              # ıskalayan füzede kalabilecek en çok ara ödül (atış + ıska cezası −0.18'i aşmasın: hiçbir ıska kâr bırakmaz)
+  retreat: -0.015                    # havada hiç füze yokken düşmandan uzağa uçuyorum (|ATA| > 90°), adım başı
+  idle_step: -0.002                  # pasiflik: adım başı zaman maliyeti (bölüm uzadıkça; yalnız kırmızıyı düşürmek durdurur)
+  idle_exempt_in_flight: false       # false: pasiflik her adım; true (eski): havada füze varken yok. Eski hâlde füze atmak
+                                     # saati durdurduğu için boşa atış ödülleniyordu; "yalnız kırmızı füzesi" muafiyeti ise
+                                     # kırmızıyı ateşe kışkırtmayı (oltalamayı) ödüllendirirdi
+  maneuver_switch: -0.01             # manevra/dönüş değişen her adımda (gereksiz zikzak/titremeyi keser; sonuçlar ×2.5 olunca
+                                     # göreli ağırlığı korumak için −0.005'ten)
+  throttle_switch: -0.002            # itki kademesi değişen her adımda (gereksiz gaz titremesini keser)
+  low_mach_threshold: 0.70           # bu Mach'ın altı düşük enerji bölgesi sayılır (normal 4g savunmaya engel olmaz)
+  low_energy: -0.004                 # Mach < low_mach_threshold iken adım başı ceza (0.0: kapalı)

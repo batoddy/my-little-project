@@ -1,0 +1,40 @@
+# Normal düşman v4.1 (6-7. aşamaların varsayılan kırmızısı): sabırlı / baskıcı profil (profil atış doktrinlerini seçer),
+# dinamik MAR, pitbull sonrası 2. atış, temiz atış açısı (|ATA| ≤ 25°), atış disiplini (sırtını dönmüş düşmana ve son
+# füzeyle yalnız NEZ içinde), füzesi bitince seyir gazıyla çekilme, uyarıya dayalı savunma.
+# v4'ten tek farkı: disiplinin NEZ'i ölçülen gerçek isabet menziliyle (AIM120C_KILL_COLD). Davranış: KIRMIZI_PILOT.md.
+type: normal
+
+fire:
+  # Atış doktrinleri (her atıştan sonra profilin doktrinleri içinden yeniden seçilir), bant: [en az, en çok] kat
+  #   wez : Rmax'ımın bu katında baskı atışı;   dor : DOR'uma girince at (sonra MAR'da dön);
+  #   nez : düşmanın kaçamayacağı mesafenin (NEZ) bu katına kadar bekle, o sırada MAR'ı yok say (risk alan profil).
+  # Bantlar tasarım seçimi (kaynak yok).
+  doctrines:
+    wez: [0.65, 0.85]
+    dor: [1.0, 1.0]
+    nez: [1.0, 1.2]
+  ata_limit_deg: 25.0              # burnum düşmana bu açı içindeyken atarım
+  double_shot: true                # pitbull sonrası 2. atış
+  mar_nm: null                     # null: dinamik MAR (engagement.mar_nm); sayı: sabit MAR, NM
+  hold_fire_on_cold: true          # sırtını dönmüş düşmana yalnız NEZ içinde at
+  reserve_last_missile: true       # son füzeyi yalnız NEZ içinde at
+  no_escape_fit: AIM120C_KILL_COLD # disiplinin NEZ eğrisi: AIM120C_KILL_COLD (gerçek isabet) ya da AIM120C_R_COLD (erişim)
+
+press_share: 0.5                   # profil yoksa: pitbull'da pump yerine baskıya devam olasılığı (profil varsa profilinki)
+
+# Profil uçuş başında seçilir ve uçuş boyunca sabittir. Eğitimde share payıyla (dosyadaki sırayla), sınavda ilk atışın
+# doktrini uçuş sırasıyla döner (wez/dor/nez), profil ondan çıkar: 24 uçuşta 8 baskıcı / 16 sabırlı.
+profiles:
+  baskıcı: {share: 0.5, doctrines: [wez], press_share: 0.6}        # erken atar
+  sabırlı: {share: 0.5, doctrines: [dor, nez], press_share: 0.4}   # yakını bekler
+
+defense:
+  notch_share: 0.4                 # %40 notch, %30 out, kalan %30 drag
+  out_share: 0.3
+  time_band_s: null                # null: uyarıya dayalı savunma (warning); bant: füzenin varmasına bu kadar kala savun
+  warning:                         # genelde pitbull'da (MAW) döner, bazen atış uyarısında (MLW) erken; tasarım seçimi
+    maw_share: 0.6
+    mlw_delay_band_s: [0.0, 5.0]
+    maw_delay_band_s: [0.0, 4.0]
+
+abort_on_winchester: true          # füzesi bitince çekil
