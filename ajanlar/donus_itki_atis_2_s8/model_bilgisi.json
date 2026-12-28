@@ -1,0 +1,21 @@
+{
+  "observation_version": "bvr-gozlem-2",
+  "observation_size": 116,
+  "action_set": "turns",
+  "action_names": [
+    "sol 4g",
+    "sol 3g",
+    "sol 2g",
+    "sol 1.5g",
+    "düz",
+    "sağ 1.5g",
+    "sağ 2g",
+    "sağ 3g",
+    "sağ 4g"
+  ],
+  "throttle_names": [
+    "rölanti",
+    "orta",
+    "askeri"
+  ]
+}

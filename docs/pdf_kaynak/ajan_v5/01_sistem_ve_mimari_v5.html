@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>BVR Sistem ve Mimari Rehberi (ajan_v5)</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 18mm 16mm;
+  @bottom-center { content: counter(page); font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; color: #666; }
+  @bottom-right { content: "BVR · Sistem ve Mimari (ajan_v5)"; font-family: "Segoe UI", Arial, sans-serif; font-size: 8pt; color: #999; } }
+@page :first { @bottom-center { content: none; } @bottom-right { content: none; } }
+:root { --ink:#1b2430; --muted:#5b6675; --line:#c9d1dc; --head:#e8eef6; --code:#f4f6f9; --blue:#2463b5; --red:#b8322f; --green:#2f7d4f; --amber:#a86a00; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background:#fff; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.42; color: var(--ink); margin: 0; background:#fff; }
+h1 { font-size: 19pt; margin: 0 0 8pt; color: #12305c; border-bottom: 2.5pt solid #12305c; padding-bottom: 4pt; break-before: page; }
+h2 { font-size: 13pt; margin: 14pt 0 5pt; color: #1d467f; break-after: avoid; }
+h3 { font-size: 11pt; margin: 10pt 0 4pt; color: #1d467f; break-after: avoid; }
+p { margin: 4pt 0 6pt; }
+ul, ol { margin: 3pt 0 6pt 16pt; padding: 0; }
+li { margin: 1.5pt 0; }
+code { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 8.8pt; background: var(--code); padding: 0 2pt; border-radius: 2pt; }
+pre { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 8.3pt; line-height: 1.35; background: var(--code);
+  border: 0.6pt solid var(--line); border-left: 3pt solid #7a95bd; padding: 5pt 7pt; margin: 4pt 0 8pt; white-space: pre-wrap; word-break: break-word; break-inside: avoid; }
+pre code { background: none; padding: 0; font-size: inherit; }
+table { border-collapse: collapse; width: 100%; margin: 4pt 0 9pt; font-size: 8.9pt; }
+th, td { border: 0.6pt solid var(--line); padding: 3pt 5pt; vertical-align: top; text-align: left; }
+th { background: var(--head); font-weight: 600; }
+tr { break-inside: avoid; }
+td code, th code { font-size: 8.1pt; word-break: break-word; }
+thead { display: table-header-group; }
+figure { margin: 6pt 0 10pt; break-inside: avoid; text-align: center; }
+figure svg { width: 100%; height: auto; }
+figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 3pt; }
+.note { border: 0.6pt solid #d9c58c; background: #fdf8e8; padding: 5pt 8pt; margin: 6pt 0 9pt; break-inside: avoid; font-size: 9.4pt; }
+.tip { border: 0.6pt solid #9cc5a9; background: #eef8f1; padding: 5pt 8pt; margin: 6pt 0 9pt; break-inside: avoid; font-size: 9.4pt; }
+.warn { border: 0.6pt solid #e0a3a1; background: #fcefee; padding: 5pt 8pt; margin: 6pt 0 9pt; break-inside: avoid; font-size: 9.4pt; }
+.note b:first-child, .tip b:first-child, .warn b:first-child { margin-right: 3pt; }
+.lead { color: var(--muted); font-size: 10pt; margin-bottom: 8pt; }
+.cols { display: flex; gap: 10pt; }
+.cols > div { flex: 1; min-width: 0; }
+.keep { break-inside: avoid; }
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover .top { margin-top: 38mm; }
+.cover .kicker { font-size: 11pt; letter-spacing: 2pt; color: var(--muted); text-transform: uppercase; }
+.cover .title { font-size: 30pt; font-weight: 700; color: #12305c; line-height: 1.15; margin: 8pt 0 10pt; }
+.cover .sub { font-size: 13pt; color: #2b3f5e; max-width: 155mm; }
+.cover .bar { height: 5pt; width: 60mm; background: linear-gradient(90deg, var(--blue), var(--red)); margin: 14pt 0; }
+.cover .meta { font-size: 9.5pt; color: var(--muted); border-top: 0.6pt solid var(--line); padding-top: 6pt; }
+.toc { break-before: page; }
+.toc h1 { break-before: avoid; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { padding: 3.5pt 0; border-bottom: 0.5pt dotted var(--line); font-size: 10.4pt; }
+.toc li span { display: inline-block; width: 22pt; color: var(--blue); font-weight: 600; }
+.toc li small { color: var(--muted); font-size: 8.8pt; margin-left: 6pt; }
+</style>
+</head>
+<body>
+
+<!-- ============================ KAPAK ============================ -->
+<section class="cover">
+  <div class="top">
+    <div class="kicker">BVR Fight Project · Belge 1 · ajan_v5</div>
+    <div class="title">Sistem ve Mimari<br>Kurulum, Çalıştırma, Bağlantılar</div>
+    <div class="bar"></div>
+    <div class="sub">Simülatör, kontrolcüler, mesaj protokolü v3, kayıt spesifikasyonu v1, ayar dosyaları ve görüntüleyicinin birbirine nasıl bağlandığını anlatan güncel rehber.</div>
+  </div>
+  <div class="meta">
+    Çalışma alanı: <code>workspace-sade</code> · Windows, Python 3.11, isteğe bağlı C++ (CMake + MinGW)<br>
+    Aktif bileşenler: <code>bvr-protocol</code>, <code>bvr-sim</code> (F-16, 10 NM AIM-120C arayıcısı), <code>bvr-pilots</code> (<code>pilot_v4.1</code>, <code>pilot_temel</code>), <code>bvr-rl</code> (80 girdili 3-kafalı PPO), <code>otopilot-cpp</code> (TCP ya da süreç içi köprü), <code>otopilot_cpp_multi_pilot</code> (6 C++ pilot tipi, 2D zarf), <code>otopilot-bridge</code>, <code>BVR-Viewer</code>.<br>
+    Eşlik eden belge: <b>“BVR RL Eğitim ve Model (ajan_v5.0)”</b> (C++ taklidi, BC-IOSM, kritik ön-ısıtma, C++ çapalı PFSP self-play; <code>tam-1</code> gözlemi). Durum: <b>ajan_v5 tasarımı kilitli, RL tarafı uygulama öncesi</b>.
+  </div>
+</section>
+
+<!-- ============================ İÇİNDEKİLER ============================ -->
+<section class="toc">
+  <h1>İçindekiler</h1>
+  <ol>
+    <li><span>1</span>Sistem bir bakışta <small>parçalar, büyük veri akışı, terimler</small></li>
+    <li><span>2</span>Klasör düzeni ve paketler <small>klasörler, bağımlılıklar, içe aktarma adları</small></li>
+    <li><span>3</span>Kurulum <small>venv, requirements.txt, editable paketler, C++ derleme</small></li>
+    <li><span>4</span>Çalıştırma senaryoları <small>C++ (TCP ve süreç içi), 6 C++ pilot tipi, model, kurallı pilot, operatör, görüntüleyici</small></li>
+    <li><span>5</span>Portlar ve bağlantılar <small>6000, 6001, 8765; değiştirme ve çakışma</small></li>
+    <li><span>6</span>Kontrolcü kavramı ve oturum döngüsü <small>türler, arayüz, tick, karar sıklığı</small></li>
+    <li><span>7</span>Mesaj protokolü v3 <small>hello → hello_ack → state/command → end</small></li>
+    <li><span>8</span>Kayıt spesifikasyonu v1 <small>manifest, nesneler, olaylar, kanallar</small></li>
+    <li><span>9</span>Ayarlar: hangi dosya neyi belirler <small>scenario.yaml, pilots.yaml, data/, eğitim dosyaları</small></li>
+    <li><span>10</span>Kendi kontrolcünü ya da pilotunu bağlamak <small>Python pilotu, doğrudan Controller, TCP, C++ köprüsü, kırmızı rakip</small></li>
+    <li><span>11</span>RL eğitimi ve değerlendirme: kısa yol haritası <small>run.py, eval.py, çıktılar</small></li>
+    <li><span>12</span>Doğrulama ve testler <small>pytest ve hızlı duman testi</small></li>
+    <li><span>13</span>Sık karşılaşılan sorunlar</li>
+    <li><span>Ek</span>Hızlı başvuru kartı ve belge haritası</li>
+  </ol>
+  <div class="note" style="margin-top:14pt"><b>Okuma notu.</b> Komutlar Windows PowerShell için yazıldı ve <b>çalışma alanı kökünden (<code>workspace-sade\</code>)</b> çalıştırılır. Kod içindeki dosya, sınıf ve anahtar adları birebir yazıldı.</div>
+  <div class="tip"><b>Hızlı başlangıç.</b> Sıfırdan kurulum için Bölüm 3'ü, ilk uçuş için Bölüm 4'ü, kayıt izlemek için Bölüm 4.6'yı uygula.</div>
+  <div class="warn"><b>ajan_v5 notu.</b> Bu belge <code>ajan_v5</code> içindir. Simülatör, protokol, kayıt ve köprü bugünkü kodu anlatır. C++ çoklu pilot sürümü (Bölüm 4.9) kodda hazırdır. RL projesinin kodu ise hâlâ v4 düzenindedir (80 girdi, 15 kalemli ödül, 6 aşamalı müfredat); v5'in RL tasarımı ve uygulama durumu eşlik eden belgededir. v4'ün belgeleri <code>ajanlar/ajan_v4/</code> altındadır.</div>
+</section>
+
+<!-- ============================ 1 ============================ -->
+<h1>1. Sistem bir bakışta</h1>
+<p class="lead">Sistem, iki F-16 uçağının görüş ötesi (BVR) hava muharebesini simüle eder. Her uçağı bir kontrolcü yönetir. Simülatör her uçuşu bir klasöre kaydeder; görüntüleyici bu kaydı 2D ve 3D oynatır.</p>
+
+<p>Parçalar birbirinin iç kodunu bilmez; hepsi ortak sözleşmeye uyar: <b>mesaj protokolü v3</b> ve <b>kayıt spesifikasyonu v1</b> (<code>packages/bvr-protocol</code>). Bu sayede simülatöre C++ ya da başka bir dilden istemci bağlanabilir, görüntüleyici spesifikasyona uyan her kaydı açabilir. C++ otopilot iki yoldan bağlanır: ayrı süreç olarak TCP'den (<code>main.exe</code>) ya da aynı süreçte köprüden (<code>otopilot_bridge.dll</code> + <code>packages/otopilot-bridge</code>); iki yol aynı mesajları taşır ve her tick aynı kararı verir.</p>
+
+<figure>
+<svg viewBox="0 0 700 395" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker>
+  </defs>
+  <text x="105" y="22" text-anchor="middle" font-size="14" font-weight="700" fill="#12305c">Kontrolcüler</text>
+  <rect x="10" y="34" width="190" height="52" rx="6" fill="#e8f0fb" stroke="#2463b5"/>
+  <text x="105" y="56" text-anchor="middle" font-size="13" font-weight="600">C++ otopilot (FSM)</text>
+  <text x="105" y="74" text-anchor="middle" font-size="11" fill="#444">main.exe (TCP) · ya da DLL köprüsü</text>
+  <rect x="10" y="98" width="190" height="52" rx="6" fill="#eef7f1" stroke="#2f7d4f"/>
+  <text x="105" y="120" text-anchor="middle" font-size="13" font-weight="600">Kurallı Python pilotu</text>
+  <text x="105" y="138" text-anchor="middle" font-size="12" fill="#444">pilot:pilot_v4.1 · aynı süreç</text>
+  <rect x="10" y="162" width="190" height="52" rx="6" fill="#eef7f1" stroke="#2f7d4f"/>
+  <text x="105" y="184" text-anchor="middle" font-size="13" font-weight="600">RL modeli (3 kafalı)</text>
+  <text x="105" y="202" text-anchor="middle" font-size="12" fill="#444">model:&lt;zip&gt; · aynı süreç</text>
+  <rect x="10" y="226" width="190" height="52" rx="6" fill="#fdf4e3" stroke="#a86a00"/>
+  <text x="105" y="248" text-anchor="middle" font-size="13" font-weight="600">Operatör kontrolcüsü</text>
+  <text x="105" y="266" text-anchor="middle" font-size="12" fill="#444">insan, yalnız --live</text>
+  <rect x="255" y="20" width="200" height="270" rx="8" fill="#f6f8fb" stroke="#12305c" stroke-width="1.6"/>
+  <text x="355" y="42" text-anchor="middle" font-size="14" font-weight="700" fill="#12305c">bvr-sim · main.py</text>
+  <rect x="272" y="54" width="166" height="40" rx="5" fill="#fff" stroke="#7a95bd"/>
+  <text x="355" y="72" text-anchor="middle" font-size="12.5" font-weight="600">TcpGateway</text>
+  <text x="355" y="87" text-anchor="middle" font-size="11.5" fill="#555">TCP sunucusu, port 6000</text>
+  <rect x="272" y="104" width="166" height="40" rx="5" fill="#fff" stroke="#7a95bd"/>
+  <text x="355" y="122" text-anchor="middle" font-size="12.5" font-weight="600">Session</text>
+  <text x="355" y="137" text-anchor="middle" font-size="11.5" fill="#555">tick döngüsü (1/12 s)</text>
+  <rect x="272" y="154" width="166" height="40" rx="5" fill="#fff" stroke="#7a95bd"/>
+  <text x="355" y="172" text-anchor="middle" font-size="12.5" font-weight="600">Simulation</text>
+  <text x="355" y="187" text-anchor="middle" font-size="11.5" fill="#555">JSBSim F-16, AIM-120C (10 NM)</text>
+  <rect x="272" y="204" width="166" height="34" rx="5" fill="#fff" stroke="#7a95bd"/>
+  <text x="355" y="226" text-anchor="middle" font-size="12.5" font-weight="600">Recorder</text>
+  <rect x="272" y="246" width="166" height="34" rx="5" fill="#fff7e8" stroke="#a86a00"/>
+  <text x="355" y="268" text-anchor="middle" font-size="12" font-weight="600">LiveControl · port 6001</text>
+  <line x1="200" y1="60" x2="270" y2="72" stroke="#334" stroke-width="1.4" marker-end="url(#a1)"/>
+  <text x="232" y="56" text-anchor="middle" font-size="11" fill="#2463b5">TCP v3</text>
+  <line x1="200" y1="80" x2="270" y2="118" stroke="#2f7d4f" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#a1)"/>
+  <text x="246" y="93" text-anchor="middle" font-size="10.5" fill="#2f7d4f">DLL</text>
+  <line x1="200" y1="124" x2="270" y2="124" stroke="#334" stroke-width="1.4" marker-end="url(#a1)"/>
+  <line x1="200" y1="188" x2="270" y2="130" stroke="#334" stroke-width="1.4" marker-end="url(#a1)"/>
+  <line x1="200" y1="252" x2="270" y2="136" stroke="#334" stroke-width="1.4" marker-end="url(#a1)"/>
+  <text x="236" y="160" text-anchor="middle" font-size="11" fill="#2f7d4f">fonksiyon</text>
+  <text x="236" y="173" text-anchor="middle" font-size="11" fill="#2f7d4f">çağrısı</text>
+  <rect x="510" y="34" width="180" height="56" rx="6" fill="#f3eefb" stroke="#6a4fa5"/>
+  <text x="600" y="57" text-anchor="middle" font-size="13" font-weight="600">recordings/&lt;ad&gt;/</text>
+  <text x="600" y="76" text-anchor="middle" font-size="12" fill="#444">kayıt spesifikasyonu v1</text>
+  <rect x="510" y="130" width="180" height="56" rx="6" fill="#e8f0fb" stroke="#2463b5"/>
+  <text x="600" y="153" text-anchor="middle" font-size="13" font-weight="600">BVR-Viewer</text>
+  <text x="600" y="172" text-anchor="middle" font-size="12" fill="#444">viewer.py · HTTP 8765</text>
+  <rect x="510" y="226" width="180" height="52" rx="6" fill="#fff" stroke="#888"/>
+  <text x="600" y="248" text-anchor="middle" font-size="13" font-weight="600">Tarayıcı</text>
+  <text x="600" y="266" text-anchor="middle" font-size="12" fill="#444">127.0.0.1:8765</text>
+  <line x1="438" y1="221" x2="507" y2="70" stroke="#334" stroke-width="1.4" marker-end="url(#a1)"/>
+  <text x="486" y="118" text-anchor="middle" font-size="11" fill="#6a4fa5">yazar</text>
+  <line x1="600" y1="90" x2="600" y2="127" stroke="#334" stroke-width="1.4" marker-end="url(#a1)"/>
+  <text x="626" y="113" text-anchor="middle" font-size="11" fill="#6a4fa5">okur</text>
+  <line x1="600" y1="186" x2="600" y2="223" stroke="#334" stroke-width="1.4" marker-end="url(#a1)"/>
+  <path d="M510 176 C 480 190, 470 250, 441 262" fill="none" stroke="#a86a00" stroke-width="1.4" stroke-dasharray="5 3" marker-end="url(#a1)"/>
+  <text x="470" y="292" text-anchor="middle" font-size="11" fill="#a86a00">operatör emri (Kontrol kipi)</text>
+  <rect x="10" y="318" width="680" height="64" rx="8" fill="#12305c"/>
+  <text x="350" y="343" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">bvr-protocol · ortak sözleşme</text>
+  <text x="350" y="364" text-anchor="middle" font-size="12" fill="#dfe8f5">mesaj protokolü v3 (şema, zarf, kabul kuralları) · kayıt spesifikasyonu v1 · Controller arayüzü · manevra kataloğu</text>
+  <line x1="105" y1="290" x2="105" y2="316" stroke="#12305c" stroke-dasharray="3 3"/>
+  <line x1="355" y1="292" x2="355" y2="316" stroke="#12305c" stroke-dasharray="3 3"/>
+  <line x1="600" y1="280" x2="600" y2="316" stroke="#12305c" stroke-dasharray="3 3"/>
+</svg>
+<figcaption>Şekil 1.1 — Büyük veri akışı. Kontrolcüler karar verir, simülatör uçurur ve kaydeder, görüntüleyici kaydı oynatır. C++ otopilot TCP'den (düz ok) ya da aynı süreçte DLL köprüsüyle (kesikli ok) bağlanır.</figcaption>
+</figure>
+
+<h2>1.1 Bir uçuşta ne olur?</h2>
+<ol>
+  <li>Simülatör (<code>main.py</code>) senaryoyu (<code>scenario.yaml</code>) ve varsayılan kontrolcüleri (<code>pilots.yaml</code>) okur, komut satırındaki <code>--controller</code> seçeneklerini uygular.</li>
+  <li>En az bir uçak <code>tcp</code> ise 6000 portunu açar ve istemcilerin bağlanmasını bekler. Süreç içi kontrolcüler (Python pilotu, RL modeli, C++ köprüsü) port açmaz.</li>
+  <li>Her tick'te kontrolcülere uçağın <b>paketini</b> verir; karşılığında <b>uçuş komutu</b>, <b>atış emri</b> ve kayda yazılacak <b>kanal değerleri</b> alır.</li>
+  <li>Fiziği bir tick (10 × 1/120 s = 1/12 s) ilerletir; uçak ve füze durumlarını kayda yazar.</li>
+  <li>Süre dolunca ya da bir takım düşünce uçuş biter, kayıt klasörü kapanır.</li>
+  <li>Görüntüleyici (<code>BVR-Viewer</code>) kayıt klasörünü okuyup tarayıcıda oynatır.</li>
+</ol>
+
+<h2>1.2 Terimler</h2>
+<table>
+<thead><tr><th style="width:22%">Terim</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><b>BVR</b></td><td>Beyond Visual Range: görüş ötesi muharebe. Uçaklar birbirini radar ve füzeyle uzaktan angaje eder.</td></tr>
+<tr><td><b>NM</b>, <b>kt</b>, <b>ft</b></td><td>Deniz mili (1852 m), knot (NM/saat), feet. C++ ve kayıt bu birimleri kullanır; sim içi ve protokol metre ve m/s kullanır.</td></tr>
+<tr><td><b>Tick</b></td><td>Simülatörün karar adımı: <code>physics_steps_per_tick</code> × 1/120 s = 10 × 1/120 s = <b>1/12 s</b>.</td></tr>
+<tr><td><b>ATA</b> / <b>TA</b></td><td>ATA: düşmanın benim burnuma göre açısı (+ sağda). TA: benim düşmanın burnuna göre açım (0° sıcak/hot, 180° soğuk/cold).</td></tr>
+<tr><td><b>WEZ</b>, <b>Rmax</b></td><td>Füzenin etkili atış bölgesi ve azami atış menzili (irtifa, hız ve kapanmaya bağlı).</td></tr>
+<tr><td><b>NEZ</b></td><td>Kaçışsız bölge: bu menzilde atılan füzeden hedef dönüp kaçsa da kurtulamaz (<code>AIM120C_KILL_COLD</code>).</td></tr>
+<tr><td><b>MAR</b> / <b>DOR</b></td><td>MAR: dönüş sırasında gelen füzeden kaçabileceğim en kısa mesafe. DOR: dönme kararı mesafesi (MAR + dönüş payı + 0,5 NM).</td></tr>
+<tr><td><b>Datalink / Pitbull</b></td><td>Pitbull öncesi uçak füzeye hedef bilgisi gönderir (<code>datalink</code>). Füze hedefe <b>10 NM</b> (<code>seeker_range_nm</code>) yaklaşınca kendi aktif arayıcısıyla güdülür (<code>pitbull</code>).</td></tr>
+<tr><td><b>Crank / Notch / Drag</b></td><td>Crank: düşmanı radar sınırında (57°) tutarak yana açılma. Notch: tehdidi 90° (3-9 hattı) alma. Drag: tehdide sırt dönüp uzaklaşma.</td></tr>
+<tr><td><b>Out / Recommit</b></td><td>Out: düşmana kuyruk dönüp 3300 ft alçalma (taban 10.000 ft). Recommit: kaçış/savunma sonrası geri dönüp angajmana girme.</td></tr>
+<tr><td><b>Kontrolcü / Kanal</b></td><td>Kontrolcü uçağı yöneten birimdir (C++, Python, RL, operatör). Kanal (annotation), kontrolcünün kayda yazdırdığı ve görüntüleyicide çizilen veridir.</td></tr>
+<tr><td><b>C++ köprüsü</b></td><td>C++ otopilotun TCP yerine aynı süreçte çalışması: <code>otopilot_bridge.dll</code> (C arayüzü) + <code>otopilot-bridge</code> paketi (<code>ctypes</code>). Mesajlar TCP'dekinin aynısıdır.</td></tr>
+<tr><td><b>JSBSim / PPO</b></td><td>JSBSim: 6-DOF F-16 uçuş dinamiği motoru. PPO: Stable-Baselines3 tabanlı RL eğitim algoritması.</td></tr>
+</tbody>
+</table>
+
+<!-- ============================ 2 ============================ -->
+<h1>2. Klasör düzeni ve paketler</h1>
+<p class="lead"><code>workspace-sade</code> yalın ve tek başına çalışabilir yapıda düzenlenmiştir: dört paket (<code>packages/</code>: üç çekirdek paket ve C++ köprüsü), iki proje (<code>projects/</code>), görüntüleyici (<code>BVR-Viewer/</code>), ajan arşivi (<code>ajanlar/</code>) ve belgeler (<code>docs/</code>).</p>
+
+<table>
+<thead><tr><th style="width:24%">Klasör</th><th>Rolü</th><th style="width:22%">Bağımlı olduğu</th></tr></thead>
+<tbody>
+<tr><td><code>packages/bvr-protocol</code></td><td>Ortak sözleşme: v3 mesaj şeması, mesaj zarfı (<code>Message</code>), <code>hello_ack</code> / <code>command</code> kabul kuralları, kayıt spesifikasyonu v1, kanal şeması, manevra kataloğu, <code>Controller</code> arayüzü.</td><td>jsonschema</td></tr>
+<tr><td><code>packages/bvr-sim</code></td><td>Simülatör: JSBSim F-16, uçuş kontrolü, 10 NM arayıcılı AIM-120C, oturum döngüsü, TCP geçidi, kaydedici.</td><td>bvr-protocol, jsbsim, numpy, PyYAML</td></tr>
+<tr><td><code>packages/bvr-pilots</code></td><td>Python pilotları: Picture, geometri, NEZ/MAR/DOR, manevralar, operatör ve aktif pilot dosyaları (<code>pilot_v4.1</code>, <code>pilot_temel</code>).</td><td>bvr-protocol</td></tr>
+<tr><td><code>packages/otopilot-bridge</code></td><td>C++ köprüsü: <code>otopilot_bridge.dll</code>'i <code>ctypes</code> ile yükler; <code>CppBridge</code> (oturumsuz alt katman), <code>CppController</code> (oturum kontrolcüsü) ve sim fabrikası <code>cpp_controller</code>.</td><td>bvr-protocol (+ derlenmiş DLL)</td></tr>
+<tr><td><code>projects/bvr-rl</code></td><td>RL eğitim ve değerlendirme projesi (<code>otopilot_agent</code>): ortam, 80 girdi, 9×3×2 eylem, ödül, 6 aşama, <code>run.py</code>, <code>eval.py</code>.</td><td>bvr-protocol, bvr-sim, bvr-pilots, SB3, torch</td></tr>
+<tr><td><code>projects/otopilot_cpp_multi_pilot</code></td><td>C++ otopilotun çoklu pilot sürümü: <code>PilotConfig</code> ve 6 ön ayar, 2D/3D zarf, çekirdek hesap düzeltmeleri; kendi <code>main.exe</code>, <code>otopilot_bridge.dll</code> (+ <code>otp_set_preset</code>), Python kontrolcüsü ve turnuva betiği. ajan_v5'in öğretmen ve rakip motoru.</td><td>yalnız şema (kod değil)</td></tr>
+<tr><td><code>projects/otopilot-cpp</code></td><td>C++ kurallı otopilot (FSM). <code>main.exe</code> TCP'den protokol v3 konuşur; <code>otopilot_bridge.dll</code> aynı döngüyü süreç içinde sunar (<code>bridge/</code>). Bir süreç ya da bir köprü bir uçak uçurur.</td><td>yalnız şema (kod değil)</td></tr>
+<tr><td><code>BVR-Viewer</code></td><td>Görüntüleyici: kayıt kütüphanesi, 2D/3D sahne, 3-kafalı ajan kartı, canlı izleme ve operatör paneli.</td><td>bvr-protocol</td></tr>
+<tr><td><code>ajanlar/</code></td><td>Ajan arşivi: <code>AJAN_ARSIVI.md</code> (deney günlüğü), <code>INGREDIENTS_SABLON.md</code> (eğitim öncesi ajan tarifi standardı) ve ajan klasörleri (model, <code>model_bilgisi.json</code>, <code>ingredients.md</code>). Bu belge ve eşlik eden RL belgesi <code>ajanlar/ajan_v4/</code> altındadır.</td><td>—</td></tr>
+<tr><td><code>docs/</code></td><td>Literatür ve akademik analiz (<code>Algoritma paper/</code>, <code>BVR dokuman/</code>, <code>BVR_RL_Akademik_Analiz_20_Makale.pdf</code>) ve bu iki belgenin HTML kaynakları (<code>pdf_kaynak/</code>).</td><td>—</td></tr>
+<tr><td><code>recordings/</code></td><td>Uçuş, değerlendirme ve eğitim kayıtları (çalıştırıldıkça oluşur; <code>BVR_RECORDINGS</code> ile değişir).</td><td>—</td></tr>
+</tbody>
+</table>
+
+<figure>
+<svg viewBox="0 0 700 295" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+  <rect x="235" y="14" width="230" height="52" rx="7" fill="#fdf4e3" stroke="#a86a00"/>
+  <text x="350" y="36" text-anchor="middle" font-size="13.5" font-weight="700">projects/bvr-rl</text>
+  <text x="350" y="54" text-anchor="middle" font-size="12" fill="#555">otopilot_agent · PPO eğitim + eval</text>
+  <g font-size="13" text-anchor="middle">
+    <rect x="12" y="120" width="126" height="54" rx="6" fill="#e8f0fb" stroke="#2463b5"/><text x="75" y="143" font-weight="700">bvr-sim</text><text x="75" y="162" font-size="10.5" fill="#555">simulator</text>
+    <rect x="146" y="120" width="126" height="54" rx="6" fill="#e8f0fb" stroke="#2463b5"/><text x="209" y="143" font-weight="700">bvr-pilots</text><text x="209" y="162" font-size="10.5" fill="#555">bvr_pilots + pilotlar/</text>
+    <rect x="280" y="120" width="126" height="54" rx="6" fill="#fff" stroke="#2463b5" stroke-dasharray="5 3"/><text x="343" y="143" font-weight="700">BVR-Viewer</text><text x="343" y="162" font-size="10.5" fill="#555">ayrı program</text>
+    <rect x="414" y="120" width="126" height="54" rx="6" fill="#eef7f1" stroke="#2f7d4f"/><text x="477" y="143" font-weight="700">otopilot-bridge</text><text x="477" y="162" font-size="10.5" fill="#555">ctypes → DLL</text>
+    <rect x="548" y="120" width="126" height="54" rx="6" fill="#fff" stroke="#b8322f" stroke-dasharray="5 3"/><text x="611" y="143" font-weight="700">otopilot-cpp</text><text x="611" y="162" font-size="10.5" fill="#555">main.exe · DLL (C++)</text>
+  </g>
+  <rect x="150" y="228" width="400" height="52" rx="7" fill="#12305c"/>
+  <text x="350" y="250" text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">bvr-protocol</text>
+  <text x="350" y="269" text-anchor="middle" font-size="12" fill="#dfe8f5">bvr_protocol · şemalar, zarf, kabul kuralları, Controller</text>
+  <g stroke="#334" stroke-width="1.4" fill="none">
+    <line x1="300" y1="66" x2="92" y2="117" marker-end="url(#a2)"/>
+    <line x1="340" y1="66" x2="222" y2="117" marker-end="url(#a2)"/>
+    <line x1="420" y1="66" x2="470" y2="117" stroke="#2f7d4f" stroke-dasharray="5 3" marker-end="url(#a2)"/>
+    <line x1="75" y1="174" x2="200" y2="225" marker-end="url(#a2)"/>
+    <line x1="209" y1="174" x2="265" y2="225" marker-end="url(#a2)"/>
+    <line x1="343" y1="174" x2="340" y2="225" marker-end="url(#a2)"/>
+    <line x1="477" y1="174" x2="420" y2="225" marker-end="url(#a2)"/>
+    <line x1="611" y1="174" x2="530" y2="225" stroke-dasharray="5 3" marker-end="url(#a2)"/>
+  </g>
+  <text x="456" y="90" font-size="10.5" fill="#2f7d4f">isteğe bağlı rakip</text>
+  <text x="635" y="208" text-anchor="middle" font-size="11" fill="#b8322f">yalnız şemaya uyar</text>
+  <text x="20" y="218" font-size="11.5" fill="#555">ok: “kullanır / içe aktarır”</text>
+</svg>
+<figcaption>Şekil 2.1 — Bağımlılıklar. Tüm parçalar <code>bvr-protocol</code> sözleşmesine dayanır. <code>otopilot-bridge</code> yalnız <code>bvr-protocol</code>'e bağımlıdır ve C++'ı süreç içine alır (DLL); simülatör onu fabrika adıyla, RL bir aşamanın <code>pilot.py</code>'siyle kullanır. <code>BVR-Viewer</code> ve <code>main.exe</code> ayrı süreçlerdir.</figcaption>
+</figure>
+
+<h2>2.1 Paket adları ve içe aktarma</h2>
+<p>Beş Python paketi <b>düzenlenebilir (<code>-e</code>)</b> kipte kurulur; koddaki değişiklikler yeniden kurulum olmadan hemen geçerli olur.</p>
+<table>
+<thead><tr><th>pip adı (pyproject)</th><th>Klasör</th><th>Koddaki içe aktarma</th><th>Örnek</th></tr></thead>
+<tbody>
+<tr><td><code>bvr-protocol</code></td><td><code>packages/bvr-protocol</code></td><td><code>bvr_protocol</code></td><td><code>from bvr_protocol.controller import Controller</code></td></tr>
+<tr><td><code>bvr-sim</code></td><td><code>packages/bvr-sim</code></td><td><code>simulator</code></td><td><code>from simulator.session import Session</code></td></tr>
+<tr><td><code>bvr-pilots</code></td><td><code>packages/bvr-pilots</code></td><td><code>bvr_pilots</code></td><td><code>from bvr_pilots.pilot_file import pilot_from_file</code></td></tr>
+<tr><td><code>otopilot-bridge</code></td><td><code>packages/otopilot-bridge</code></td><td><code>otopilot_bridge</code></td><td><code>from otopilot_bridge.controller import cpp_controller</code></td></tr>
+<tr><td><code>bvr-rl</code></td><td><code>projects/bvr-rl</code></td><td><code>otopilot_agent</code></td><td><code>from otopilot_agent.settings import load_common</code></td></tr>
+</tbody>
+</table>
+<ul>
+  <li><b>Görüntüleyici paket değildir:</b> <code>BVR-Viewer/viewer.py</code> doğrudan çalıştırılır, yalnız <code>bvr_protocol</code>'ü kullanır.</li>
+  <li><b>Simülatör RL koduna ve C++ köprüsüne sabit bağlı değildir:</b> <code>pilot:</code>, <code>model:</code>, <code>operator</code> ve <code>python:</code> kontrolcülerini adla (<code>"modül:fonksiyon"</code>) yükler; C++ köprüsü de böyle gelir (<code>python:otopilot_bridge.controller:cpp_controller</code>).</li>
+</ul>
+
+<!-- ============================ 3 ============================ -->
+<h1>3. Kurulum</h1>
+<p class="lead">Hedef ortam: Windows, 64-bit Python 3.11. Klasörü boşluksuz ve Türkçe karaktersiz bir yola (ör. <code>C:\dev\workspace-sade</code>) koymak özellikle C++ derlemesinde sorunları önler.</p>
+
+<h2>3.1 Python ortamı (4 adım)</h2>
+<p>PowerShell'i <code>workspace-sade</code> klasörünün içinde aç ve sırayla çalıştır:</p>
+<pre><code># 1) Sanal ortam oluştur
+python -m venv .venv
+
+# 2) Bağımlılıkları yükle
+.venv\Scripts\python.exe -m pip install --upgrade pip
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+
+# 3) Beş yerel paketi düzenlenebilir (-e) kur (zorunlu)
+foreach ($p in "packages\bvr-protocol","packages\bvr-pilots","packages\bvr-sim","packages\otopilot-bridge","projects\bvr-rl") {
+    .venv\Scripts\python.exe -m pip install --no-deps -e $p
+}
+
+# 4) Kurulumu tek satırda doğrula
+.venv\Scripts\python.exe -c "from otopilot_agent.settings import load_common; from otopilot_agent.env.combat_env import CombatEnv; e = CombatEnv(load_common(), '1_atis'); o, _ = e.reset(seed=0); print('OK obs:', o.shape, 'act:', e.action_space.nvec)"</code></pre>
+<p>Beklenen çıktı: <code>OK obs: (80,) act: [9 3 2]</code>.</p>
+
+<table>
+<thead><tr><th>Adım</th><th>Neden</th></tr></thead>
+<tbody>
+<tr><td><code>requirements.txt</code></td><td>Dış kütüphaneleri yükler: <code>gymnasium</code>, <code>jsbsim</code>, <code>pymap3d</code>, <code>pandas</code>, <code>py_trees</code>, <code>stable_baselines3</code>, <code>torch</code>, <code>tensorboard</code>, <code>PyYAML</code>, <code>jsonschema</code>, <code>pytest</code>.</td></tr>
+<tr><td><code>--no-deps -e</code></td><td>Paketler kaynak klasörden canlı okunur (özellikle <code>packages/bvr-pilots/pilotlar/*.yaml</code> dosyaları buradan bulunur).</td></tr>
+</tbody>
+</table>
+
+<h2>3.2 C++ otopilot derleme (isteğe bağlı)</h2>
+<p>Yalnızca C++ otopilotu çalıştıracaksan (TCP ile <code>main.exe</code> ya da süreç içi köprü) CMake ≥ 3.20 ve MinGW-w64 (<code>g++</code>, C++17, Winsock) gerekir. Tek derleme iki çıktıyı birlikte üretir: <code>projects\otopilot-cpp\main.exe</code> (TCP istemcisi) ve <code>projects\otopilot-cpp\otopilot_bridge.dll</code> (köprü):</p>
+<pre><code>cmake -S projects\otopilot-cpp -B projects\otopilot-cpp\build -G "MinGW Makefiles"
+cmake --build projects\otopilot-cpp\build</code></pre>
+<p>Kullanıcı klasörünün yolunda boşluk varsa MinGW'yi Windows 8.3 kısa yolundan çağırmak gerekebilir; ayrıntılı komut <code>projects/otopilot-cpp/GELISTIRME.md</code> içindedir. Derleme <code>-static</code>'tir: <code>main.exe</code> bağımsız çalışır, <code>otopilot_bridge.dll</code> yalnız Windows'un sistem DLL'lerine bağlıdır. DLL'i kullanan bir Python süreci açıkken Windows dosyayı kilitler; yeniden derlemeden önce o süreci kapat.</p>
+
+<h2>3.3 Kurulumdan sonra ne hazır?</h2>
+<table>
+<thead><tr><th>Bileşen</th><th>Gerekenler</th><th>Durum</th></tr></thead>
+<tbody>
+<tr><td>Simülatör, kurallı Python pilotları, RL modeli kontrolcüsü</td><td>3.1</td><td>Hazır</td></tr>
+<tr><td>Görüntüleyici (<code>BVR-Viewer</code>; Three.js yerel <code>web/vendor</code> içinde, internet gerekmez)</td><td>3.1</td><td>Hazır</td></tr>
+<tr><td>RL eğitimi (<code>run.py</code>), değerlendirme (<code>eval.py</code>), TensorBoard</td><td>3.1</td><td>Hazır</td></tr>
+<tr><td>C++ otopilot, TCP (<code>main.exe</code>)</td><td>3.1 + 3.2</td><td>Derlemeden sonra</td></tr>
+<tr><td>C++ otopilot, süreç içi köprü (<code>otopilot_bridge.dll</code> + <code>otopilot-bridge</code>)</td><td>3.1 + 3.2</td><td>Derlemeden sonra</td></tr>
+</tbody>
+</table>
+
+<!-- ============================ 4 ============================ -->
+<h1>4. Çalıştırma senaryoları</h1>
+<p class="lead">Her uçağı bir kontrolcü yönetir. Varsayılanlar <code>packages/bvr-sim/simulator/pilots.yaml</code> içindedir: <code>blue: tcp</code>, <code>red: pilot:pilot_v4.1</code>. Komut satırındaki <code>--controller</code> bunların üstüne yazar.</p>
+
+<div class="warn"><b>Sıra önemlidir.</b> Simülatör <b>sunucudur</b>. <code>tcp</code> uçak varsa önce simülatörü başlat, <code>Kontrolcü bağlantısı bekleniyor: 127.0.0.1:6000</code> satırını gör, sonra <code>main.exe</code> süreçlerini başlat. C++'ı köprüyle (Bölüm 4.8) çalıştırırsan ikinci terminal ve bekleme gerekmez.</div>
+
+<h2>4.1 C++ otopilota karşı C++ otopilot</h2>
+<pre><code># Terminal 1: simülatör (kayıt: recordings\cpp_vs_cpp, başlangıç menzili 30 NM)
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name cpp_vs_cpp --range 30 --controller blue=tcp --controller red=tcp
+# Terminal 2 ve 3: sim beklerken başlat
+projects\otopilot-cpp\main.exe --aircraft blue
+projects\otopilot-cpp\main.exe --aircraft red</code></pre>
+
+<h2>4.2 RL modeline karşı C++ otopilot</h2>
+<pre><code># Terminal 1: mavi = RL modeli, kırmızı = TCP (C++)
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_cpp --controller blue=model:recordings\agent\&lt;deney&gt;\7_normal_dusman_genel\modeller\best_model.zip --controller red=tcp
+# Terminal 2
+projects\otopilot-cpp\main.exe --aircraft red</code></pre>
+
+<h2>4.3 RL modeline ya da C++'a karşı kurallı Python pilotu</h2>
+<p><code>pilot:&lt;ad&gt;</code>, <code>packages/bvr-pilots/pilotlar/&lt;ad&gt;.yaml</code> dosyasındaki kurallı pilotu sim sürecinde çalıştırır. Aktif pilotlar: <code>pilot_v4.1</code> ve <code>pilot_temel</code>.</p>
+<pre><code># RL modeli vs pilot_v4.1 (tek terminal)
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_pilot --controller blue=model:&lt;model.zip&gt; --controller red=pilot:pilot_v4.1
+
+# C++ (mavi) vs pilot_v4.1 (varsayılan pilots.yaml ile)
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name cpp_vs_pilot
+projects\otopilot-cpp\main.exe --aircraft blue</code></pre>
+
+<h2>4.4 Modele karşı model</h2>
+<pre><code>.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_rl --controller blue=model:&lt;zip1&gt; --controller red=model:&lt;zip2&gt;</code></pre>
+<p>Model kontrolcüsü (<code>bridge/controllers.py</code>), modelin 3-kafalı <code>80</code> girdili (<code>[9, 3, 2]</code>) yapısını doğrular ve her kararda olasılık/beklenti kanallarını kayda yazar.</p>
+
+<h2>4.5 Operatör olarak uçmak (canlı kip)</h2>
+<pre><code># Terminal 1: görüntüleyici kontrol kipinde
+.venv\Scripts\python.exe BVR-Viewer\viewer.py --mode control
+# Terminal 2: simülatör canlı kipte (mavi = insan operatör, kırmızı = pilot_v4.1)
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --live --controller blue=operator --controller red=pilot:pilot_v4.1</code></pre>
+<ul>
+  <li>Tarayıcıda <code>http://127.0.0.1:8765</code> açılır; sağ üstte <b>Operatör</b> paneli çıkar. Sim duraklatılmış başlar; <b>Devam</b> ile akar.</li>
+  <li><code>operator</code> türü <code>--live</code> olmadan çalışmaz. Verilen emirler <code>events.jsonl</code> içine yazılır.</li>
+</ul>
+
+<h2>4.6 Kayıtları izlemek (BVR-Viewer)</h2>
+<pre><code>.venv\Scripts\python.exe BVR-Viewer\viewer.py --recording recordings      # http://127.0.0.1:8765</code></pre>
+<p><b>Kayıt aç</b> menüsü alt klasörleri de tarar. RL sınav uçuşları için <code>recordings\agent\&lt;deney&gt;\&lt;aşama&gt;\ucuslar</code> veya <code>recordings\evaluations\&lt;ad&gt;\ucuslar</code> seçilir. Güncel <code>BVR-Viewer</code>, 3-kafalı RL modellerinin hem <b>dönüş</b> hem <b>itki</b> dağılımlarını ve girdi önemlerini “Ajan” kartında yan yana gösterir.</p>
+<div class="warn"><b>Dikkat.</b> Kayıt menüsündeki <b>×</b> düğmesi o kaydın dosyalarını onaydan sonra diskten kalıcı olarak siler.</div>
+
+<h2>4.7 Senaryoların özeti ve sim komut satırı</h2>
+<table>
+<thead><tr><th>Senaryo</th><th>Sim komutundaki kontrolcüler</th><th>Ek süreçler</th></tr></thead>
+<tbody>
+<tr><td>C++ – C++</td><td><code>blue=tcp red=tcp</code></td><td><code>main.exe --aircraft blue</code> ve <code>red</code></td></tr>
+<tr><td>C++ – kurallı pilot</td><td>(varsayılan <code>pilots.yaml</code>: <code>blue=tcp red=pilot:pilot_v4.1</code>)</td><td><code>main.exe --aircraft blue</code></td></tr>
+<tr><td>Model – C++</td><td><code>blue=model:&lt;zip&gt; red=tcp</code></td><td><code>main.exe --aircraft red</code></td></tr>
+<tr><td>Model – kurallı pilot</td><td><code>blue=model:&lt;zip&gt; red=pilot:pilot_v4.1</code></td><td>yok</td></tr>
+<tr><td>Model – model</td><td><code>blue=model:&lt;zip1&gt; red=model:&lt;zip2&gt;</code></td><td>yok</td></tr>
+<tr><td>Operatör – pilot</td><td><code>--live blue=operator red=pilot:pilot_v4.1</code></td><td><code>viewer.py --mode control</code></td></tr>
+<tr><td>C++ (köprü) – herhangi biri</td><td><code>blue=python:otopilot_bridge.controller:cpp_controller</code> + diğer uçağın kontrolcüsü</td><td>yok</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th style="width:26%">Argüman</th><th>Anlamı</th></tr></thead>
+<tbody>
+<tr><td><code>--name ad</code></td><td>Kayıt klasörü: <code>recordings/&lt;ad&gt;/</code>. Verilmezse tarih-saat. Var olan klasörün üstüne yazmaz.</td></tr>
+<tr><td><code>--range NM</code></td><td>Başlangıç menzili (kırmızıyı mavinin o kadar kuzeyine koyar).</td></tr>
+<tr><td><code>--altitude m</code>, <code>--throttle 0..1</code></td><td>İki uçağın başlangıç irtifası (MSL metre) ve gazı.</td></tr>
+<tr><td><code>--duration s</code></td><td><code>world.duration_s</code> yerine uçuş süresi.</td></tr>
+<tr><td><code>--controller UÇAK=TÜR</code></td><td>Kontrolcü seçimi (tekrarlanabilir): <code>tcp</code>, <code>operator</code>, <code>pilot:&lt;ad&gt;</code>, <code>model:&lt;zip&gt;</code>, <code>python:&lt;modül:fonksiyon&gt;</code>.</td></tr>
+<tr><td><code>--pilots yol.yaml</code></td><td>Varsayılan <code>pilots.yaml</code> yerine başka kontrolcü dosyası.</td></tr>
+<tr><td><code>--port n</code> / <code>--live --control-port n</code></td><td>TCP kontrolcü portu (6000) / canlı kip operatör portu (6001).</td></tr>
+</tbody>
+</table>
+
+<h2>4.8 C++ otopilotu süreç içinde çalıştırmak (köprü)</h2>
+<p>C++ otopilot, <code>main.exe</code> yerine aynı süreçte <code>otopilot_bridge.dll</code> üzerinden de uçabilir. Mesajlar ve kabul kuralları TCP'dekinin aynısıdır; testle doğrulandı: aynı senaryoda iki yol her tick birebir aynı kararı verir. Port açılmaz, ikinci terminal gerekmez.</p>
+<pre><code># C++ (mavi) vs pilot_v4.1, tek terminal
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name cpp_kopru --controller blue=python:otopilot_bridge.controller:cpp_controller --controller red=pilot:pilot_v4.1
+
+# C++ vs C++, tek süreçte iki köprü
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name cpp_vs_cpp_kopru --controller blue=python:otopilot_bridge.controller:cpp_controller --controller red=python:otopilot_bridge.controller:cpp_controller
+
+# RL modeli vs C++
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_cpp_kopru --controller blue=model:&lt;model.zip&gt; --controller red=python:otopilot_bridge.controller:cpp_controller</code></pre>
+<ul>
+  <li><b>DLL yolu:</b> fabrikaya verilen <code>dll</code> &gt; <code>OTOPILOT_BRIDGE_DLL</code> ortam değişkeni &gt; <code>projects/otopilot-cpp/otopilot_bridge.dll</code>. Ayar vermek için <code>pilots.yaml</code> uzun biçimi: <code>blue: {type: python, factory: "otopilot_bridge.controller:cpp_controller", args: {dll: &lt;yol&gt;}}</code>.</li>
+  <li><b>Python'dan:</b> <code>Session(scenario, {"blue": cpp_controller("blue", scenario), "red": …}).run()</code>. Oturumsuz alt katman <code>otopilot_bridge.native.CppBridge</code> (<code>start(hello)</code>, <code>step(state)</code>) taklit verisi toplama ve gölge mod içindir.</li>
+  <li><b>Maliyet:</b> tick başına köprü ≈ 0,28 ms, kurallı Python pilotu ≈ 0,04 ms (2026-12-28 ölçümü).</li>
+</ul>
+
+<h2>4.9 C++ çoklu pilot: 6 pilot tipi ve 2D zarf (ajan_v5)</h2>
+<p><code>projects/otopilot_cpp_multi_pilot</code>, orijinal C++ otopilotun ajan_v5 için genişletilmiş kopyasıdır. Tek bir <code>PilotConfig</code> yapısı yaklaşma manevrasını, atış doktrinini, destek ve savunma stilini, çift atışı ve geri dönüşü belirler; <code>pilot_presets::make(ad, is_2d, seed, jitter)</code> 6 ön ayardan birini kurar. 2D zarfta bütün manevralar en çok <code>0.50</code> gaz (art yakıcısız), en çok 4g ve alçalmasız <code>Out</code> ile uçar; <code>--3d</code> art yakıcı, 6g ve 3300 ft alçalmayı geri açar.</p>
+<table>
+<thead><tr><th style="width:18%">Pilot</th><th style="width:15%">Yaklaşma</th><th style="width:20%">Atış</th><th>Destek / savunma</th><th style="width:10%">Çift atış</th></tr></thead>
+<tbody>
+<tr><td><code>standart_skate</code></td><td>Pure</td><td>TR − 3.0</td><td>55° crank, DOR çıkışı · Out → Drag · ajan_v5'in BC öğretmeni</td><td>Hayır</td></tr>
+<tr><td><code>kisa_skate</code></td><td>Collision</td><td>MSR + 0.5</td><td>50° crank, MAR çıkışı · Out → Drag, MRR'de recommit</td><td>Evet</td></tr>
+<tr><td><code>banzai</code></td><td>Lead</td><td>NEZ + 5.0</td><td>38° dar crank · geç Out → Drag</td><td>Evet</td></tr>
+<tr><td><code>uzun_skate</code></td><td>Offset 28°</td><td>TR + 0.5</td><td>57° crank, DOR + 1.5 · erken Out, DRR + 3</td><td>Hayır</td></tr>
+<tr><td><code>flank_notcher</code></td><td>Flank 40°</td><td>TR − 3.5</td><td>52° S-crank (12 s) · Notch (12 s) → Drag</td><td>Hayır</td></tr>
+<tr><td><code>tuzak_kacan</code></td><td>Offset 32°</td><td>TR − 1.0 → snap MSR − 1.5</td><td>14 s sonra pump Out · MRR'de ani recommit</td><td>Snap'te</td></tr>
+</tbody>
+</table>
+<pre><code># Derleme
+cmake -S projects\otopilot_cpp_multi_pilot -B projects\otopilot_cpp_multi_pilot\build -G "MinGW Makefiles"
+cmake --build projects\otopilot_cpp_multi_pilot\build
+
+# TCP ile: ön ayar, zarf, tohum ve eşik çeşitliliği (jitter)
+projects\otopilot_cpp_multi_pilot\main.exe --list-presets
+projects\otopilot_cpp_multi_pilot\main.exe --aircraft red --preset banzai --2d --seed 2 --jitter 0.05 127.0.0.1 6000
+
+# Python'dan (süreç içi): multi_pilot_controller(aircraft_id, scenario, preset, is_2d, seed, jitter_pct, dll)
+#   projects/otopilot_cpp_multi_pilot/python/multi_pilot_controller.py
+
+# 6 pilotun 2D round-robin turnuvası
+.venv\Scripts\python.exe projects\otopilot_cpp_multi_pilot\python\run_tournament.py --matches-per-pair 2</code></pre>
+<ul>
+  <li><b>Köprü:</b> Bu sürümün <code>otopilot_bridge.dll</code>'i orijinal C arayüzüne <code>otp_set_preset(köprü, ad, is_2d, seed, jitter)</code> ve <code>otp_list_presets()</code> ekler; <code>hello_ack</code>'te kontrolcü adı ön ayarı ve zarfı taşır (ör. <code>otopilot-multi (banzai, 2D)</code>).</li>
+  <li><b>İki kopya:</b> Şimdilik iki C++ projesi ve iki Python adaptörü (<code>otopilot-bridge</code> ile <code>multi_pilot_controller.py</code>) yan yana durur; birleştirilmeleri planlıdır. <code>otopilot-bridge</code>'in birebirlik testleri orijinal <code>otopilot-cpp</code> içindir.</li>
+  <li><b>Turnuva:</b> Betik hazırdır; 6 pilotun birbirine karşı sonuç tablosu henüz yoktur. ajan_v5 BC'sinden önce bu tablo kapı olarak görülmelidir.</li>
+  <li>Ayrıntılı profiller ve kalibrasyon: <code>projects/otopilot_cpp_multi_pilot/PILOT_TIPLERI.md</code>.</li>
+</ul>
+
+<!-- ============================ 5 ============================ -->
+<h1>5. Portlar ve bağlantılar</h1>
+<p class="lead">Sistem üç yerel port kullanır (<code>127.0.0.1</code>). Simülatör 6000 ve 6001 portlarını dinler; görüntüleyici 8765 portunu dinler. Süreç içi kontrolcüler, C++ köprüsü dahil, port kullanmaz.</p>
+
+<figure>
+<svg viewBox="0 0 700 265" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+  <rect x="10" y="22" width="170" height="44" rx="6" fill="#fff" stroke="#b8322f"/><text x="95" y="49" text-anchor="middle" font-size="13">main.exe --aircraft blue</text>
+  <rect x="10" y="78" width="170" height="44" rx="6" fill="#fff" stroke="#b8322f"/><text x="95" y="105" text-anchor="middle" font-size="13">main.exe --aircraft red</text>
+  <rect x="10" y="134" width="170" height="44" rx="6" fill="#fff" stroke="#888"/><text x="95" y="161" text-anchor="middle" font-size="13">başka TCP istemcisi</text>
+  <rect x="250" y="14" width="200" height="196" rx="8" fill="#f6f8fb" stroke="#12305c" stroke-width="1.6"/>
+  <text x="350" y="38" text-anchor="middle" font-size="14" font-weight="700" fill="#12305c">Sim süreci (main.py)</text>
+  <rect x="236" y="58" width="96" height="40" rx="5" fill="#2463b5"/><text x="284" y="76" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">:6000 TCP</text><text x="284" y="91" text-anchor="middle" font-size="11" fill="#e6eefb">kontrolcü</text>
+  <rect x="368" y="128" width="96" height="40" rx="5" fill="#a86a00"/><text x="416" y="146" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">:6001 TCP</text><text x="416" y="161" text-anchor="middle" font-size="11" fill="#fff3dc">yalnız --live</text>
+  <text x="350" y="194" text-anchor="middle" font-size="12" fill="#555">Recorder → recordings/</text>
+  <rect x="520" y="108" width="170" height="80" rx="8" fill="#e8f0fb" stroke="#2463b5"/>
+  <text x="605" y="132" text-anchor="middle" font-size="13.5" font-weight="700">viewer.py</text>
+  <rect x="540" y="144" width="130" height="34" rx="5" fill="#2f7d4f"/><text x="605" y="166" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">:8765 HTTP</text>
+  <rect x="540" y="216" width="130" height="40" rx="6" fill="#fff" stroke="#888"/><text x="605" y="241" text-anchor="middle" font-size="13">Tarayıcı</text>
+  <g stroke="#334" stroke-width="1.4" fill="none">
+    <line x1="180" y1="44" x2="234" y2="72" marker-end="url(#a3)"/>
+    <line x1="180" y1="100" x2="234" y2="82" marker-end="url(#a3)"/>
+    <line x1="180" y1="156" x2="234" y2="92" marker-end="url(#a3)"/>
+    <line x1="540" y1="148" x2="467" y2="148" stroke="#a86a00" marker-end="url(#a3)"/>
+    <line x1="605" y1="216" x2="605" y2="181" marker-end="url(#a3)"/>
+    <path d="M450 194 C 490 194, 500 80, 560 106" stroke-dasharray="5 3" marker-end="url(#a3)"/>
+  </g>
+  <text x="503" y="141" text-anchor="middle" font-size="11" fill="#a86a00">Kontrol kipi</text>
+  <text x="530" y="76" text-anchor="middle" font-size="11" fill="#555">diskten okur</text>
+  <text x="10" y="206" font-size="11.5" fill="#555">ok yönü: bağlantıyı açan → dinleyen</text>
+</svg>
+<figcaption>Şekil 5.1 — Süreçler ve portlar. Sim ile görüntüleyici arasında telemetri portu yoktur; kayıt diskten okunur.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th style="width:12%">Port</th><th style="width:17%">Dinleyen</th><th style="width:20%">Bağlanan</th><th style="width:17%">Ne zaman açık</th><th>Nasıl değişir</th></tr></thead>
+<tbody>
+<tr><td><b>6000</b> TCP</td><td>Simülatör (<code>TcpGateway</code>)</td><td><code>main.exe</code> veya başka TCP istemcisi</td><td>En az bir uçak <code>tcp</code> ise</td><td>Sim: <code>--port</code> (veya <code>scenario.yaml</code>). C++: <code>main.exe --aircraft blue 127.0.0.1 &lt;port&gt;</code>.</td></tr>
+<tr><td><b>6001</b> TCP</td><td>Simülatör (<code>LiveControl</code>)</td><td>Görüntüleyici (<code>--mode control</code>)</td><td>Yalnız <code>--live</code> ile</td><td>Sim ve görüntüleyiciye aynı <code>--control-port</code> verilir.</td></tr>
+<tr><td><b>8765</b> HTTP</td><td>Görüntüleyici (<code>server.py</code>)</td><td>Tarayıcı</td><td>Görüntüleyici açıkken</td><td><code>viewer.py --port 8766</code></td></tr>
+<tr><td>6170</td><td>Protokol uyum testi</td><td>Test istemcisi</td><td><code>pytest</code> sırasında</td><td><code>packages/bvr-protocol/tests/test_uyum_v3.py</code></td></tr>
+<tr><td>6171</td><td>Köprü birebirlik testi</td><td><code>main.exe</code></td><td><code>pytest</code> sırasında</td><td><code>packages/otopilot-bridge/tests/test_kopru.py</code> (DLL ile TCP'yi karşılaştırır)</td></tr>
+</tbody>
+</table>
+
+<!-- ============================ 6 ============================ -->
+<h1>6. Kontrolcü kavramı ve oturum döngüsü</h1>
+<p class="lead">Simülatör kontrolcünün kim olduğunu bilmez. Her karar anında uçağın paketini verir; uçuş komutu, atış emri ve kanal değerleri alır. TCP ve aynı süreç yolu aynı sözleşmeyi kullanır.</p>
+
+<h2>6.1 Kontrolcü türleri</h2>
+<table>
+<thead><tr><th style="width:14%">Tür</th><th style="width:24%">Komut satırı</th><th style="width:13%">Süreç</th><th>Arkasındaki kod</th></tr></thead>
+<tbody>
+<tr><td><code>tcp</code></td><td><code>blue=tcp</code></td><td>Ayrı süreç</td><td><code>simulator.remote.TcpGateway</code> (C++ otopilot veya başka dilde TCP istemcisi).</td></tr>
+<tr><td><code>pilot:</code></td><td><code>red=pilot:pilot_v4.1</code></td><td>Sim süreci</td><td><code>bvr_pilots.controller:pilot_controller</code>. <code>packages/bvr-pilots/pilotlar/&lt;ad&gt;.yaml</code> dosyasını kurar.</td></tr>
+<tr><td><code>model:</code></td><td><code>blue=model:&lt;yol.zip&gt;</code></td><td>Sim süreci</td><td><code>otopilot_agent.bridge.controllers:model_controller</code>. Donmuş 3-kafalı 80-girdili PPO modeli.</td></tr>
+<tr><td><code>operator</code></td><td><code>blue=operator</code> + <code>--live</code></td><td>Sim süreci</td><td><code>bvr_pilots.controller:operator_controller</code>. Emri görüntüleyiciden alır.</td></tr>
+<tr><td><code>python:</code></td><td><code>blue=python:modül:fonk</code></td><td>Sim süreci</td><td>Kendi fabrikan: <code>fonk(aircraft_id, scenario, **args) → Controller</code>.</td></tr>
+<tr><td>C++ köprüsü</td><td><code>blue=python:otopilot_bridge.controller:cpp_controller</code></td><td>Sim süreci</td><td><code>otopilot_bridge.controller.CppController</code>: C++ <code>Sim</code>'i <code>otopilot_bridge.dll</code> üzerinden her tick çağırır; <code>TcpGateway</code>'in süreç içi ikizi.</td></tr>
+</tbody>
+</table>
+
+<h2>6.2 Controller arayüzü ve Session döngüsü</h2>
+<p>Arayüz <code>bvr_protocol/controller.py</code> dosyasındadır: <code>aircraft_ids</code>, <code>start(hello, packets) → ControllerInfo</code>, <code>decide(tick, time_s, packets) → {id: ControllerOutput}</code>, isteğe bağlı <code>observe(...)</code> ve <code>finish(tick, outcome)</code>. Aynı dosyada mesaj verisini bu tiplere çeviren kabul kuralları da vardır: <code>read_hello_ack(data, available) → HelloAck</code> ve <code>read_command(data, aircraft_ids) → {id: ControllerOutput}</code>. TCP geçidi ve C++ köprüsü aynı kurallardan geçer.</p>
+<div class="cols">
+<div><pre><code>ControllerInfo(
+  name="Kontrolcum",
+  kind="python",        # cpp, python, rl, operator
+  decision_every_ticks=12,
+  channels={"blue": [ {kanal}, … ]})</code></pre></div>
+<div><pre><code>ControllerOutput(
+  flight=dict(mode="target", heading_deg=45.0,
+              altitude_m=9000.0, throttle=0.5,
+              g_limit=4.0),
+  launch=[dict(target_id="red")],
+  annotations=dict(state="ATEŞ"))</code></pre></div>
+</div>
+
+<figure>
+<svg viewBox="0 0 700 245" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+  <rect x="10" y="20" width="150" height="70" rx="7" fill="#eef7f1" stroke="#2f7d4f"/>
+  <text x="85" y="42" text-anchor="middle" font-size="13" font-weight="700">start()</text>
+  <text x="85" y="60" text-anchor="middle" font-size="11.5">hello + ilk paketler</text>
+  <text x="85" y="76" text-anchor="middle" font-size="11.5">kanallar kayda, snapshot</text>
+  <rect x="190" y="14" width="500" height="156" rx="9" fill="#f6f8fb" stroke="#12305c" stroke-width="1.5"/>
+  <text x="440" y="34" text-anchor="middle" font-size="13.5" font-weight="700" fill="#12305c">step(): bir tick (1/12 s = 10 × 1/120 s JSBSim)</text>
+  <g font-size="12" text-anchor="middle">
+    <rect x="202" y="48" width="112" height="68" rx="6" fill="#fff" stroke="#2463b5"/><text x="258" y="68" font-weight="700">1 · decide</text><text x="258" y="85">zamanı gelen</text><text x="258" y="100">kontrolcüler</text>
+    <rect x="324" y="48" width="112" height="68" rx="6" fill="#fff" stroke="#2463b5"/><text x="380" y="68" font-weight="700">2 · kanallar</text><text x="380" y="85">record_</text><text x="380" y="100">annotations</text>
+    <rect x="446" y="48" width="112" height="68" rx="6" fill="#fff" stroke="#2463b5"/><text x="502" y="68" font-weight="700">3 · fizik</text><text x="502" y="85">simulation.step</text><text x="502" y="100">10 × 1/120 s</text>
+    <rect x="568" y="48" width="112" height="68" rx="6" fill="#fff" stroke="#2463b5"/><text x="624" y="68" font-weight="700">4 · snapshot</text><text x="624" y="85">recorder.record</text><text x="624" y="100">nesneler, olaylar</text>
+  </g>
+  <rect x="380" y="126" width="236" height="34" rx="6" fill="#fff" stroke="#2463b5"/>
+  <text x="498" y="148" text-anchor="middle" font-size="12"><tspan font-weight="700">5 · yeni paketler</tspan> → observe (her kontrolcü)</text>
+  <g stroke="#334" stroke-width="1.4" fill="none">
+    <line x1="160" y1="55" x2="200" y2="72" marker-end="url(#a4)"/>
+    <line x1="314" y1="82" x2="322" y2="82" marker-end="url(#a4)"/>
+    <line x1="436" y1="82" x2="444" y2="82" marker-end="url(#a4)"/>
+    <line x1="558" y1="82" x2="566" y2="82" marker-end="url(#a4)"/>
+    <path d="M624 116 L624 143 L618 143" marker-end="url(#a4)"/>
+    <path d="M380 143 L258 143 L258 118" marker-end="url(#a4)"/>
+  </g>
+  <text x="300" y="160" text-anchor="middle" font-size="11.5" fill="#555">bitmediyse tekrar</text>
+  <rect x="10" y="186" width="150" height="50" rx="7" fill="#fdf4e3" stroke="#a86a00"/>
+  <text x="85" y="207" text-anchor="middle" font-size="13" font-weight="700">finish()</text>
+  <text x="85" y="225" text-anchor="middle" font-size="11.5">sonuç + sebep</text>
+  <text x="190" y="208" font-size="12" fill="#333">Bitiş: süre doldu (<tspan font-family="Consolas, monospace">time</tspan>) ya da bir takım düştü (<tspan font-family="Consolas, monospace">team_down</tspan>).</text>
+  <text x="190" y="227" font-size="12" fill="#333">RL modeli 24 tick'te (2 s) bir karar verir; kurallı pilotlar ve C++ her tick'te (1/12 s).</text>
+</svg>
+<figcaption>Şekil 6.1 — <code>simulator/session.py</code> oturum döngüsü. Hem <code>main.py</code> hem RL eğitimi aynı <code>Session</code> sınıfını kullanır.</figcaption>
+</figure>
+
+<!-- ============================ 7 ============================ -->
+<h1>7. Mesaj protokolü v3</h1>
+<p class="lead">TCP üzerinden satır başına tek JSON gider: <code>{"kind", "tick", "data"}</code>. Simülatör sunucu, kontrolcü istemcidir. Şema: <code>packages/bvr-protocol/bvr_protocol/schemas/v3/message.schema.json</code>. Zarf (<code>Message</code>: <code>encode</code> / <code>decode</code>, en çok 1 MiB) <code>bvr_protocol/message.py</code> içindedir; aynı satır C++ köprüsünde fonksiyon çağrısıyla taşınır.</p>
+
+<figure>
+<svg viewBox="0 0 700 315" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+  <rect x="80" y="10" width="170" height="36" rx="6" fill="#12305c"/><text x="165" y="33" text-anchor="middle" font-size="13.5" fill="#fff" font-weight="700">Sim (sunucu)</text>
+  <rect x="450" y="10" width="190" height="36" rx="6" fill="#b8322f"/><text x="545" y="33" text-anchor="middle" font-size="13.5" fill="#fff" font-weight="700">İstemci (C++ / başka dil)</text>
+  <line x1="165" y1="46" x2="165" y2="305" stroke="#12305c" stroke-dasharray="4 3"/>
+  <line x1="545" y1="46" x2="545" y2="305" stroke="#b8322f" stroke-dasharray="4 3"/>
+  <g stroke="#334" stroke-width="1.5">
+    <line x1="165" y1="74" x2="541" y2="74" marker-end="url(#a5)"/>
+    <line x1="545" y1="112" x2="169" y2="112" marker-end="url(#a5)"/>
+    <line x1="165" y1="174" x2="541" y2="174" marker-end="url(#a5)"/>
+    <line x1="545" y1="214" x2="169" y2="214" marker-end="url(#a5)"/>
+    <line x1="165" y1="284" x2="541" y2="284" marker-end="url(#a5)"/>
+  </g>
+  <g font-size="12.5" text-anchor="middle">
+    <text x="355" y="68"><tspan font-weight="700">hello</tspan> · protokol "3.0", zamanlama, uçaklar, silah slotları, available</text>
+    <text x="355" y="106"><tspan font-weight="700">hello_ack</tspan> · ad/tür, uçaklar, karar sıklığı, truth, kanallar</text>
+    <text x="355" y="168"><tspan font-weight="700">state</tspan> (tick N) · time_s, uçak paketleri</text>
+    <text x="355" y="208"><tspan font-weight="700">command</tspan> (aynı tick N) · flight, launch, annotations</text>
+    <text x="355" y="278"><tspan font-weight="700">end</tspan> · outcome.alive, reason (time / team_down)</text>
+  </g>
+  <rect x="120" y="144" width="470" height="94" rx="6" fill="none" stroke="#7a95bd" stroke-dasharray="6 3"/>
+  <text x="126" y="160" font-size="12" fill="#2463b5" font-weight="700">döngü</text>
+  <text x="355" y="232" text-anchor="middle" font-size="11.5" fill="#2463b5">her karar anında (tick % decision_every_ticks == 0)</text>
+</svg>
+<figcaption>Şekil 7.1 — Protokol v3 mesaj sırası. Mesaj satırı en çok 1 MiB olabilir.</figcaption>
+</figure>
+
+<h2>7.1 state paketi (6 bölüm) ve olaylar</h2>
+<table>
+<thead><tr><th style="width:15%">Bölüm</th><th>Alanlar</th></tr></thead>
+<tbody>
+<tr><td><code>own</code></td><td><code>id</code>, <code>name</code>, <code>type</code>, <code>team</code>, <code>health</code>, <code>kinematics</code> (WGS84 <code>lat/lon/alt_m</code>, Euler, <code>tas_mps</code>, <code>mach</code>, <code>velocity_ned_mps</code>), <code>load_factor_g</code>, <code>turn_rate_dps</code>, <code>longitudinal_accel_g</code>, <code>fuel_kg</code>, <code>applied_command</code></td></tr>
+<tr><td><code>weapons[]</code></td><td>Bütün slotlar: <code>slot</code>, <code>id</code>, <code>designation</code>, <code>state</code> (<code>ready/in_flight/ended</code>), <code>target_id</code>, <code>flight_time_s</code>, <code>kinematics</code>, <code>guidance_mode</code> (<code>none/datalink/inertial/seeker</code>), <code>is_locked</code>, <code>is_pitbull</code>, <code>outcome</code> (<code>null/hit/lost</code>)</td></tr>
+<tr><td><code>contacts[]</code></td><td>Görülen uçaklar: <code>id</code>, <code>team</code>, <code>tracked</code>, <code>source</code> (<code>truth/radar</code>), <code>age_s</code>, <code>kinematics</code></td></tr>
+<tr><td><code>warnings[]</code></td><td>Gelen düşman füzeleri: <code>missile_id</code>, <code>owner_id</code>, <code>designation</code>, <code>flight_time_s</code>, <code>is_active</code> (pitbull), <code>kinematics</code></td></tr>
+<tr><td><code>rwr[]</code></td><td>Beni gören düşman radarları (yalnız <code>world.sensors: true</code> iken dolar)</td></tr>
+<tr><td><code>events[]</code></td><td><code>launch_accepted</code>, <code>launch_rejected</code>, <code>missile_pitbull</code>, <code>missile_lock_lost/_regained</code>, <code>missile_hit</code>, <code>missile_lost</code>, <code>missile_launch_warning</code>, <code>missile_active_warning</code>, <code>hit_received</code>, <code>ground_impact</code>, <code>radar_contact/_lost</code></td></tr>
+</tbody>
+</table>
+
+<h2>7.2 command, end ve C++ istemcisi</h2>
+<p><code>command.data.aircraft[]</code> içinde <code>flight</code> (<code>target</code> kipi: <code>heading_deg</code> 0..360, <code>altitude_m</code> ≥ 0, <code>throttle</code> 0..1, <code>g_limit</code> 1,5..9; veya <code>direct</code> kipi: <code>bank_deg</code>, <code>g</code>, <code>throttle</code>), isteğe bağlı <code>launch[]</code> ve <code>annotations</code> gider.</p>
+<p>C++ istemcisi (<code>projects/otopilot-cpp/main.exe --aircraft &lt;id&gt;</code>) tek uçak yönetir; protokol ayrıntısı yalnız <code>io/</code> katmanında (<code>state_reader</code>, <code>command_writer</code>, <code>calculation_writer</code>) kalır, <code>control/</code> ve <code>calculations/</code> JSON bilmez.</p>
+<p>Aynı döngü <code>otopilot_bridge.dll</code>'de C arayüzüyle açılır (<code>projects/otopilot-cpp/bridge/otopilot_bridge.hpp</code>): <code>otp_create</code>, <code>otp_start(hello satırı, uçak) → hello_ack satırı</code>, <code>otp_step(state satırı) → command satırı</code>, <code>otp_last_error</code>, <code>otp_destroy</code>, <code>otp_api_version</code>. Bir köprü bir C++ <code>Sim</code>'i ve bir uçağı yönetir; aynı süreçte birden çok köprü olabilir. C++ hatası Python'a açıklamasıyla gelir, hiçbir C++ istisnası DLL sınırını geçmez.</p>
+
+<!-- ============================ 8 ============================ -->
+<h1>8. Kayıt spesifikasyonu v1</h1>
+<p class="lead">Bir uçuş kaydı kendi içeriğini <code>manifest.json</code> ile tanımlayan bir klasördür. Görüntüleyici yalnız bu spesifikasyonu bilir (<code>bvr_protocol/schemas/recording-v1/</code>).</p>
+
+<div class="cols">
+<div>
+<pre><code>recordings/&lt;kayıt&gt;/
+  manifest.json          kayıt şeması, nesneler, kanallar
+  objects/
+    blue.csv             uçak telemetrisi (ft, kt)
+    blue_missile_0.csv   füze telemetrisi
+    …
+    red.csv
+  events.jsonl           olaylar (satır başına JSON)
+  annotations/
+    blue.csv             kontrolcü kanalları (karar/ajan)
+    red.csv</code></pre>
+</div>
+<div>
+<p>Dosya adları anlam taşımaz; her nesnenin türü (<code>aircraft/missile</code>), takımı, taşıyıcısı ve 3B modeli <code>manifest.json</code> → <code>objects[]</code> içindedir.</p>
+<p>Simülatör kaydı canlı yazar; bu yüzden görüntüleyici sürmekte olan bir uçuşu da açabilir.</p>
+<p>Füzenin vuruş/ıska sonucu <code>events.jsonl</code> içindedir.</p>
+</div>
+</div>
+
+<h2>8.1 Kanallar (annotations)</h2>
+<p>Kontrolcü oturum başında kanal tanımlarını bildirir; görüntüleyici paneli kanalın <code>type</code> alanından kurar:</p>
+<table>
+<thead><tr><th style="width:17%">Tür</th><th style="width:35%">Değer</th><th>Görüntüleyicide</th></tr></thead>
+<tbody>
+<tr><td><code>text</code>, <code>number</code>, <code>percent</code>, <code>flag</code></td><td>metin / sayı / 0..1 / 0-1</td><td>Kanallar paneli, karar günlüğü, etiket</td></tr>
+<tr><td><code>maneuver</code></td><td>katalog adı (<code>bvr-maneuvers-1</code>)</td><td>Manevra zaman şeridi</td></tr>
+<tr><td><code>distribution</code></td><td>seçenek olasılıkları (<code>&lt;key&gt;.&lt;seçenek&gt;</code>)</td><td>“Ajan” kartında olasılık çubukları (3-kafalı modelde dönüş ve itki ayrı ayrı çizilir)</td></tr>
+<tr><td><code>ring</code>, <code>cone</code></td><td>yarıçap (NM) / radar konisi</td><td>Haritada WEZ / NEZ / MAR / DOR halkaları ve radar konisi</td></tr>
+</tbody>
+</table>
+
+<!-- ============================ 9 ============================ -->
+<h1>9. Ayarlar: hangi dosya neyi belirler</h1>
+<p class="lead">Tek uçuş simülatörün <code>scenario.yaml</code> + <code>pilots.yaml</code> dosyalarını okur. RL eğitimi bunları kullanmaz; kendi <code>common.yaml</code> ve <code>stages/&lt;aşama&gt;/</code> dosyalarını okur. Uçak ve füze fiziği (<code>simulator/data/</code>) ikisinde ortaktır.</p>
+
+<figure>
+<svg viewBox="0 0 700 245" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+  <rect x="10" y="10" width="305" height="34" rx="6" fill="#2463b5"/><text x="162" y="32" text-anchor="middle" font-size="13.5" fill="#fff" font-weight="700">Tek uçuş · simulator/main.py</text>
+  <rect x="385" y="10" width="305" height="34" rx="6" fill="#a86a00"/><text x="537" y="32" text-anchor="middle" font-size="13.5" fill="#fff" font-weight="700">RL eğitimi · otopilot_agent/run.py</text>
+  <g font-size="12">
+    <rect x="10" y="56" width="305" height="32" rx="5" fill="#fff" stroke="#2463b5"/><text x="20" y="77"><tspan font-weight="700">simulator/scenario.yaml</tspan> · dünya, uçaklar</text>
+    <rect x="10" y="94" width="305" height="32" rx="5" fill="#fff" stroke="#2463b5"/><text x="20" y="115"><tspan font-weight="700">simulator/pilots.yaml</tspan> + <tspan font-family="Consolas, monospace">--controller</tspan></text>
+    <rect x="385" y="56" width="305" height="30" rx="5" fill="#fff" stroke="#a86a00"/><text x="395" y="76"><tspan font-weight="700">run.py</tspan> · MODEL, STAGES (6 aşama)</text>
+    <rect x="385" y="92" width="305" height="30" rx="5" fill="#fff" stroke="#a86a00"/><text x="395" y="112"><tspan font-weight="700">common.yaml</tspan> · 80 girdi, 9×3×2, PPO, ödül</text>
+    <rect x="385" y="128" width="305" height="50" rx="5" fill="#fff" stroke="#a86a00"/><text x="395" y="147"><tspan font-weight="700">stages/&lt;aşama&gt;/</tspan></text><text x="395" y="166">scenario.yaml · episode.yaml · train.yaml · pilot.py</text>
+  </g>
+  <rect x="140" y="196" width="420" height="42" rx="6" fill="#12305c"/>
+  <text x="350" y="214" text-anchor="middle" font-size="12.5" fill="#fff" font-weight="700">Ortak veriler: simulator/data/ + bvr-pilots/pilotlar/</text>
+  <text x="350" y="231" text-anchor="middle" font-size="11.5" fill="#dfe8f5">f16.yaml · aim120c5.yaml (seeker 10 NM) · pilot_v4.1.yaml · pilot_temel.yaml</text>
+  <g stroke="#334" stroke-width="1.3" fill="none">
+    <line x1="162" y1="126" x2="250" y2="194" marker-end="url(#a6)"/>
+    <line x1="537" y1="178" x2="450" y2="194" marker-end="url(#a6)"/>
+  </g>
+</svg>
+<figcaption>Şekil 9.1 — Ayar dosyalarının haritası.</figcaption>
+</figure>
+
+<h2>9.1 Uçak, füze ve pilot verileri</h2>
+<table>
+<thead><tr><th style="width:36%">Dosya</th><th>İçerik</th></tr></thead>
+<tbody>
+<tr><td><code>packages/bvr-sim/simulator/data/aircraft/f16.yaml</code></td><td>F-16 RCS, AN/APG-68 radar menzili/gimbal'i (±60°), RWR</td></tr>
+<tr><td><code>packages/bvr-sim/simulator/data/missiles/aim120c5.yaml</code></td><td>AIM-120C-5: kütle, motor, sürüklenme, g sınırı, <b><code>seeker_range_nm: 10.0</code></b> (pitbull bu menzile girince başlar), tapa</td></tr>
+<tr><td><code>packages/bvr-sim/simulator/data/missiles/aim120b_oprf.yaml</code></td><td>AIM-120B (<code>seeker_range_nm: 10.0</code>)</td></tr>
+<tr><td><code>packages/bvr-pilots/pilotlar/pilot_v4.1.yaml</code></td><td>Ana kurallı düşman: sabırlı/baskıcı profil, <code>wez/dor/nez</code> doktrinleri, atış disiplini (<code>AIM120C_KILL_COLD</code>), dinamik MAR</td></tr>
+<tr><td><code>packages/bvr-pilots/pilotlar/pilot_temel.yaml</code></td><td>4. aşama köprü düşmanı: <code>0.50–0.75 Rmax</code>, geç uyarı savunması</td></tr>
+<tr><td><code>packages/bvr-sim/simulator/pilots.yaml</code></td><td>Sim varsayılan kontrolcüleri: <code>blue: tcp</code>, <code>red: pilot:pilot_v4.1</code></td></tr>
+</tbody>
+</table>
+
+<!-- ============================ 10 ============================ -->
+<h1>10. Kendi kontrolcünü ya da pilotunu bağlamak</h1>
+<p class="lead">Dört yol vardır: yüksek hız için aynı süreçte Python pilotu/kontrolcüsü, başka diller için TCP v3 istemcisi, C++ için süreç içi köprü (<code>otopilot-bridge</code>), RL eğitimine rakip için <code>pilotlar/*.yaml</code> veya aşamanın <code>pilot.py</code> dosyası.</p>
+
+<h2>10.1 Hazır manevralarla Python pilotu</h2>
+<pre><code># benim_pilotum.py (PYTHONPATH'te bir klasörde)
+from bvr_pilots.controller import PilotController, new_picture
+from bvr_pilots.maneuvers import Crank, ManeuverRunner, Pursuit
+from bvr_pilots.pilots import Pilot, PilotDecision, has_ready_missile
+
+class BenimPilotum(Pilot):
+    def __init__(self):
+        self.yaklas, self.destekle, self.runner, self.atti = Pursuit("pure"), Crank(), ManeuverRunner(), False
+
+    def decide(self, picture):
+        manevra = self.destekle if self.atti else self.yaklas
+        hedef = None
+        if picture.has_enemy and not self.atti and has_ready_missile(picture) and picture.range_3d_nm &lt; 25.0:
+            hedef, self.atti = picture.enemy_id, True
+        return PilotDecision(self.runner.fly(manevra, picture), fire_target_id=hedef,
+                             state="BENIM", phase=manevra.phase, decision="FIRE" if hedef else manevra.phase)
+
+def fabrika(aircraft_id, scenario, **ayarlar):
+    return PilotController(aircraft_id, BenimPilotum(), new_picture(scenario), is_recording=True)</code></pre>
+<pre><code>$env:PYTHONPATH = "C:\yol\benim_pilotum_klasoru"
+.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name benim --controller blue=python:benim_pilotum:fabrika --controller red=pilot:pilot_v4.1</code></pre>
+
+<h2>10.2 Doğrudan Controller veya Python'dan Session sürme</h2>
+<p><code>bvr_protocol.controller.Controller</code> sınıfından türetip ham paket sözlüğünü okuyabilir, ya da simülatörü kendi Python betiğinden <code>Session(scenario, controllers, recorder=...).run()</code> ile kayıtlı/kayıtsız koşturabilirsin.</p>
+
+<h2>10.3 Yeni kurallı pilot dosyası veya eğitim rakibi</h2>
+<ul>
+  <li><b>Yeni YAML pilot:</b> <code>packages/bvr-pilots/pilotlar/pilot_v4.1.yaml</code> dosyasını kopyalayıp adını değiştir (ör. <code>pilot_yeni.yaml</code>); simde <code>--controller red=pilot:pilot_yeni</code>, aşamada <code>episode.yaml → enemy_pilot: pilot_yeni</code> yaz.</li>
+  <li><b>Özel Python rakibi:</b> Aşamanın <code>episode.yaml</code> dosyasında <code>enemy_pilot</code> satırını kaldırıp <code>pilot.py</code> içine <code>enemy_pilot(rng, exam_flight_index=None) → (pilot, açıklama)</code> yaz.</li>
+  <li><b>C++ rakip:</b> <code>enemy_pilot</code> pilot yerine hazır bir kontrolcü de döndürebilir; <code>EpisodeRunner</code> onu sarmadan kullanır ve uçağın <code>Picture</code>'ını paketlerden kendisi günceller (ödül ve bitiş koşulları buradan okunur):</li>
+</ul>
+<pre><code># stages/&lt;aşama&gt;/pilot.py
+from otopilot_bridge.controller import CppController
+from otopilot_agent.settings import load_common
+
+def enemy_pilot(rng, exam_flight_index=None):
+    return CppController(load_common().enemy_id), "C++ otopilot"</code></pre>
+
+<!-- ============================ 11 ============================ -->
+<h1>11. RL eğitimi ve değerlendirme: kısa yol haritası</h1>
+<p class="lead">Bu bölüm bugünkü (v4 düzenindeki) RL kodunun kısa yol haritasıdır. ajan_v5'in tasarımı (C++ taklidi, BC-IOSM, kritik ön-ısıtma, C++ çapalı PFSP, <code>tam-1</code> gözlemi, 1–2–3 ödülü) ve uygulama durumu <b>“BVR RL Eğitim ve Model (ajan_v5.0)”</b> belgesindedir; kod haritası için <code>projects/bvr-rl/KOD_HARITASI.md</code>.</p>
+
+<figure>
+<svg viewBox="0 0 700 195" xmlns="http://www.w3.org/2000/svg" font-family="Segoe UI, Arial, sans-serif">
+  <defs><marker id="a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#334"/></marker></defs>
+  <g font-size="12" text-anchor="middle">
+    <rect x="8" y="28" width="122" height="74" rx="7" fill="#fdf4e3" stroke="#a86a00"/><text x="69" y="52" font-weight="700" font-size="13">run.py</text><text x="69" y="71">MODEL, STAGES</text><text x="69" y="88">6 aşama</text>
+    <rect x="150" y="28" width="132" height="74" rx="7" fill="#eef7f1" stroke="#2f7d4f"/><text x="216" y="52" font-weight="700" font-size="13">train.py</text><text x="216" y="71">run_curriculum</text><text x="216" y="88">3-kafalı maskeli PPO</text>
+    <rect x="302" y="14" width="150" height="102" rx="7" fill="#f6f8fb" stroke="#12305c"/><text x="377" y="36" font-weight="700" font-size="13">CombatEnv (14×)</text><text x="377" y="55">80 girdi · [9, 3, 2]</text><text x="377" y="72">+5 / -5 / -1 + iade</text><text x="377" y="90">mavi = ajan</text><text x="377" y="106">kırmızı = pilot_v4.1</text>
+    <rect x="472" y="28" width="220" height="74" rx="7" fill="#f3eefb" stroke="#6a4fa5"/><text x="582" y="50" font-weight="700" font-size="12.5">recordings/agent/&lt;deney&gt;/</text><text x="582" y="70">modeller/best_model.zip</text><text x="582" y="88">rapor.html · ucuslar/ · tensorboard/</text>
+    <rect x="270" y="142" width="422" height="44" rx="7" fill="#e8f0fb" stroke="#2463b5"/><text x="481" y="162" font-weight="700" font-size="12.5">eval.py &lt;model.zip&gt;  |  main.py --controller blue=model:&lt;zip&gt;</text><text x="481" y="179">18 hedef / 24 test uçuşu değerlendir veya C++ / pilot_v4.1'e karşı uçur</text>
+  </g>
+  <g stroke="#334" stroke-width="1.4" fill="none">
+    <line x1="130" y1="65" x2="148" y2="65" marker-end="url(#a7)"/>
+    <line x1="282" y1="65" x2="300" y2="65" marker-end="url(#a7)"/>
+    <line x1="452" y1="65" x2="470" y2="65" marker-end="url(#a7)"/>
+    <line x1="582" y1="102" x2="582" y2="140" marker-end="url(#a7)"/>
+  </g>
+</svg>
+<figcaption>Şekil 11.1 — Eğitimden değerlendirmeye ve sim uçuşuna akış.</figcaption>
+</figure>
+
+<pre><code># Tam 6 aşamalı eğitimi başlat
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\run.py ilk_deney
+
+# Canlı TensorBoard
+.venv\Scripts\tensorboard.exe --logdir recordings\agent
+
+# Modeli 18 sabit hedef uçuşunda değerlendir
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval.py recordings\agent\ilk_deney\7_normal_dusman_genel\modeller\best_model.zip --mode target --red pilot_v4.1</code></pre>
+<div class="note"><b>Not.</b> <code>eval.py</code> kırmızıyı kendi oturumunda kurar ve yalnız pilot dosyası ya da <code>model:</code> kabul eder; C++ rakipli değerlendirme henüz desteklenmez (değerlendirme düzeni yeniden ele alınacak). Eğitim ve eğitim içi sınavlar C++ rakibi destekler.</div>
+
+<!-- ============================ 12 ============================ -->
+<h1>12. Doğrulama ve testler</h1>
+<p class="lead">Kurulum veya kod değişikliğinden sonra aşağıdaki komutlarla paket testlerini ve RL duman testini koş.</p>
+<pre><code># Protokol, simülatör ve C++ köprüsü testleri (köprü testleri derlenmiş C++ ister; yoksa atlanır)
+.venv\Scripts\python.exe -m pytest packages\bvr-protocol\tests packages\bvr-sim\simulator\tests packages\otopilot-bridge\tests -q
+
+# Görüntüleyici birim testleri
+.venv\Scripts\python.exe -m pytest BVR-Viewer\tests -q
+
+# RL ortamı + 80 girdi hızlı doğrulama
+.venv\Scripts\python.exe -c "from otopilot_agent.settings import load_common; from otopilot_agent.env.combat_env import CombatEnv; e = CombatEnv(load_common(), '1_atis'); o, _ = e.reset(seed=0); print('OK obs:', o.shape, 'act:', e.action_space.nvec)"</code></pre>
+<p>C++ manevra testleri derleme sonrası <code>projects\otopilot-cpp\build\maneuver_test.exe</code> ile çalışır. Köprü testleri (<code>test_kopru.py</code>) aynı senaryoyu DLL ve TCP yoluyla 300 s koşturup her tick'in kararını karşılaştırır; ayrıca tek süreçte iki köprüyü ve hata yollarını sınar.</p>
+
+<!-- ============================ 13 ============================ -->
+<h1>13. Sık karşılaşılan sorunlar</h1>
+<table>
+<thead><tr><th style="width:27%">Belirti</th><th style="width:30%">Sebep</th><th>Çözüm</th></tr></thead>
+<tbody>
+<tr><td><code>ModuleNotFoundError: simulator / bvr_pilots / otopilot_agent</code></td><td>Düzenlenebilir paket kurulumu yapılmadı ya da sistem Python'u çağrıldı.</td><td>Bölüm 3.1 Adım 3'ü <code>.venv\Scripts\python.exe</code> ile tekrar çalıştır ve tüm komutları <code>.venv</code> üzerinden ver.</td></tr>
+<tr><td><code>Hata: Python'a baglanilamadi</code> (C++)</td><td>C++ simden önce başlatıldı ya da port farklı.</td><td>Önce simi başlat, 6000 dinleme satırını bekle.</td></tr>
+<tr><td>Sim <code>Kontrolcü bağlantısı bekleniyor</code> satırında kalıyor</td><td><code>tcp</code> seçili uçağa istemci bağlanmadı.</td><td>Eksik <code>main.exe</code>'yi başlat ya da <code>--controller blue=model:…</code> / <code>pilot:pilot_v4.1</code> ver.</td></tr>
+<tr><td><code>Simülasyon durdu</code> / port hatası</td><td>6000, 6001 veya 8765 başka süreçte açık.</td><td>Eski süreci kapat ya da <code>--port</code> / <code>--control-port</code> değiştir.</td></tr>
+<tr><td><code>Uyumsuz model boyutu … beklenen (80, 9, 3)</code></td><td>Farklı gözlem/eylem sürümüyle eğitilmiş eski model verilmiş.</td><td>Bu çalışma alanı yalnız 80 girdili <code>bvr-gozlem-3</code> ve 3-kafalı <code>turns</code> modellerini açar.</td></tr>
+<tr><td>Eğitim çok yavaş / CPU boğuluyor</td><td><code>common.yaml → n_envs: 14</code> çekirdek sayısından büyük.</td><td><code>n_envs</code> değerini kendi çekirdek sayına düşür (ör. 8 veya 6).</td></tr>
+<tr><td>MinGW derlemesi yol hatası veriyor</td><td>Klasör yolunda boşluk veya Türkçe karakter var.</td><td>Klasörü <code>C:\dev\workspace-sade</code> gibi bir yola taşı ya da 8.3 kısa yol kullan.</td></tr>
+<tr><td><code>FileNotFoundError: C++ köprüsü yok</code></td><td><code>otopilot_bridge.dll</code> derlenmedi ya da yol farklı.</td><td>Bölüm 3.2 ile derle; başka yerdeyse <code>OTOPILOT_BRIDGE_DLL</code> ya da fabrikanın <code>dll</code> ayarı.</td></tr>
+<tr><td>DLL yeniden derlenemiyor (dosya kullanımda)</td><td>DLL'i yüklemiş bir Python süreci açık (Windows kilitler).</td><td>Sim, eğitim ya da testi kapatıp yeniden derle.</td></tr>
+<tr><td><code>C++ köprüsünün arayüz sürümü … bekliyor</code></td><td>DLL ile Python adaptörü farklı C arayüzü sürümünde.</td><td>C++'ı güncel kaynakla yeniden derle; arayüz değiştiyse <code>OTP_API_VERSION</code> ve <code>native.py</code> <code>API_VERSION</code> birlikte artırılır.</td></tr>
+</tbody>
+</table>
+
+<!-- ============================ EK ============================ -->
+<h1>Ek. Hızlı başvuru kartı ve belge haritası</h1>
+<table>
+<thead><tr><th style="width:26%">İş</th><th>Komut (<code>workspace-sade\</code> kökünden, PowerShell)</th></tr></thead>
+<tbody>
+<tr><td>Ortam doğrulama</td><td><code>.venv\Scripts\python.exe -m pytest packages\bvr-protocol\tests packages\bvr-sim\simulator\tests packages\otopilot-bridge\tests -q</code></td></tr>
+<tr><td>C++ derle</td><td><code>cmake --build projects\otopilot-cpp\build</code></td></tr>
+<tr><td>Model vs pilot_v4.1</td><td><code>.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --controller blue=model:&lt;zip&gt; --controller red=pilot:pilot_v4.1</code></td></tr>
+<tr><td>Model vs C++ (TCP)</td><td><code>… main.py --controller blue=model:&lt;zip&gt; --controller red=tcp</code> + <code>projects\otopilot-cpp\main.exe --aircraft red</code></td></tr>
+<tr><td>Model vs C++ (köprü)</td><td><code>… main.py --controller blue=model:&lt;zip&gt; --controller red=python:otopilot_bridge.controller:cpp_controller</code></td></tr>
+<tr><td>Operatör (canlı)</td><td><code>BVR-Viewer\viewer.py --mode control</code> + <code>main.py --live --controller blue=operator --controller red=pilot:pilot_v4.1</code></td></tr>
+<tr><td>Kayıt izle</td><td><code>.venv\Scripts\python.exe BVR-Viewer\viewer.py --recording recordings</code> → <code>http://127.0.0.1:8765</code></td></tr>
+<tr><td>RL eğitimi</td><td><code>.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\run.py &lt;deney&gt;</code></td></tr>
+<tr><td>Model değerlendirme</td><td><code>.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval.py &lt;model.zip&gt; --mode target --red pilot_v4.1</code></td></tr>
+<tr><td>TensorBoard</td><td><code>.venv\Scripts\tensorboard.exe --logdir recordings\agent</code></td></tr>
+</tbody>
+</table>
+
+<h2>Belge haritası</h2>
+<table>
+<thead><tr><th style="width:44%">Belge</th><th>Konu</th></tr></thead>
+<tbody>
+<tr><td><code>README.md</code></td><td>Sıfırdan kurulum (5 adım), çalıştırma komutları ve sorun giderme</td></tr>
+<tr><td><code>projects/bvr-rl/KOD_HARITASI.md</code></td><td>Ödül, MLP/PPO, girdi ve çıktının kodda tam olarak nerede ayarlandığı</td></tr>
+<tr><td><code>projects/bvr-rl/otopilot_agent/AJAN_REFERANS.md</code></td><td>80 girdinin tek tek indeksi/ölçeği, 9×3×2 eylem, 15 kalemli ödül, müfredat</td></tr>
+<tr><td><code>projects/bvr-rl/otopilot_agent/KIRMIZI_PILOT.md</code></td><td>Kırmızı kurallı pilotların manevra ve atış kuralları</td></tr>
+<tr><td><code>packages/bvr-pilots/pilotlar/README.md</code></td><td>Aktif pilot YAML biçimi (<code>pilot_v4.1</code>, <code>pilot_temel</code>)</td></tr>
+<tr><td><code>packages/bvr-sim/simulator/README.md</code></td><td>Simülatör CLI seçenekleri ve Python API</td></tr>
+<tr><td><code>packages/bvr-protocol/KAYIT_SPESIFIKASYONU_V1.md</code></td><td>Kayıt klasörü ve kanal şeması</td></tr>
+<tr><td><code>projects/otopilot-cpp/GELISTIRME.md</code></td><td>C++ otopilot mimarisi ve derleme</td></tr>
+<tr><td><code>packages/otopilot-bridge/README.md</code></td><td>C++ köprüsü: kurulum, sim / Python / oturumsuz kullanım, kurallar, maliyet</td></tr>
+<tr><td><code>packages/bvr-protocol/GELISTIRME.md</code></td><td>Protokol, zarf ve kabul kurallarını değiştirme rehberi</td></tr>
+<tr><td><code>ajanlar/AJAN_ARSIVI.md</code>, <code>ajanlar/INGREDIENTS_SABLON.md</code></td><td>Deney günlüğü; eğitimden önce doldurulan ajan tarifi standardı</td></tr>
+<tr><td><code>ajanlar/ajan_v5/ingredients.md</code></td><td>ajan_v5.0 tarifi (kilitli tasarım)</td></tr>
+<tr><td><code>ajanlar/ajan_v5/BVR_RL_Egitim_ve_Model_v5.pdf</code></td><td>ajan_v5.0 eğitim ve model rehberi (tasarım + uygulama durumu)</td></tr>
+<tr><td><code>projects/otopilot_cpp_multi_pilot/PILOT_TIPLERI.md</code></td><td>6 C++ pilot tipi, çekirdek düzeltmeler, kalibrasyon</td></tr>
+<tr><td><code>ajanlar/ajan_v4/</code></td><td>v4 sisteminin belgeleri (Sistem ve Mimari, RL Eğitim ve Model)</td></tr>
+<tr><td><code>docs/pdf_kaynak/ajan_v5/</code></td><td>Bu iki PDF'in HTML kaynakları (Edge başsız kipiyle PDF'e basılır)</td></tr>
+</tbody>
+</table>
+
+</body>
+</html>

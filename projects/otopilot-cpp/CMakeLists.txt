@@ -17,5 +17,9 @@ add_executable(main main.cpp)
 target_link_libraries(main core)
 set_target_properties(main PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})   # projects/otopilot-cpp/main.exe
 
+add_library(otopilot_bridge SHARED bridge/otopilot_bridge.cpp)   # süreç içi köprü: Python ctypes (packages/otopilot-bridge)
+target_link_libraries(otopilot_bridge core)
+set_target_properties(otopilot_bridge PROPERTIES PREFIX "" RUNTIME_OUTPUT_DIRECTORY ${CMAKE_SOURCE_DIR})   # projects/otopilot-cpp/otopilot_bridge.dll
+
 add_executable(maneuver_test tests/maneuver_test.cpp)
 target_link_libraries(maneuver_test core)

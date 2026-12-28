@@ -17,9 +17,11 @@ Sorumluluğu **dışında**: simülasyon, karar mantığı, kaydı yazmak ya da 
 | [catalogs/bvr-maneuvers-1.json](bvr_protocol/catalogs/bvr-maneuvers-1.json) | Manevra adları ve parametreleri | Yeni manevra adı |
 | [\_\_init__.py](bvr_protocol/__init__.py) | `message_errors`, `validate_message`, `PROTOCOL_VERSIONS` | Yeni protokol sürümü |
 | [recording.py](bvr_protocol/recording.py) | Klasör düzeni, `CHANNEL_TYPES`, `channel_columns`, `manifest_errors`, `FORMAT_VERSION` | Yeni kanal türü, dosya adı kuralı |
-| [controller.py](bvr_protocol/controller.py) | `Controller`, `ControllerInfo`, `ControllerOutput`, `PROTOCOL_VERSION = "3.0"` | Python arayüzünü değiştirirken |
+| [message.py](bvr_protocol/message.py) | Mesaj zarfı `Message` (`kind`, `tick`, `data`; `encode` / `decode`), `MAX_MESSAGE_BYTES` | Zarf kuralı değişirken (nadir) |
+| [controller.py](bvr_protocol/controller.py) | `Controller`, `ControllerInfo`, `ControllerOutput`, `PROTOCOL_VERSION = "3.0"`; kabul kuralları `read_hello_ack` → `HelloAck`, `read_command` → `{uçak id: ControllerOutput}`, `TRUTH_MODES` | Python arayüzünü ya da hello_ack / command kurallarını değiştirirken |
 | [channels.py](bvr_protocol/channels.py) | Bildirilmemiş kanalın türünü değerden çıkarma (yedek) | Yalnız eski kayıt uyumu |
 | [tests/test_uyum_v3.py](tests/test_uyum_v3.py) | Gerçek sime bağlanan istemci; her mesaj şemayla doğrulanır | Yeni mesaj/alan için |
+| [tests/test_kontrolcu_sozlesmesi.py](tests/test_kontrolcu_sozlesmesi.py) | Zarf ve kabul kuralları, ret durumları dahil (sim'siz) | Kabul kuralı değişince |
 
 ## Ayarlar
 
@@ -29,6 +31,8 @@ Pakette çalışma zamanı ayarı (YAML, CLI, ortam değişkeni) yoktur; "ayar" 
 |---|---|---|---|
 | `PROTOCOL_VERSION` | [controller.py](bvr_protocol/controller.py) | Sim'in `hello`'da bildirdiği sürüm (`"3.0"`) | `"3.0"` |
 | `PROTOCOL_VERSIONS` | [\_\_init__.py](bvr_protocol/__init__.py) | Şeması paketlenmiş ana sürümler; `message_errors(m, version="3")` | `("3",)` |
+| `TRUTH_MODES` | [controller.py](bvr_protocol/controller.py) | `hello_ack.truth`'un kabul edilen değerleri | `("all", "own")` |
+| `MAX_MESSAGE_BYTES` | [message.py](bvr_protocol/message.py) | Bir mesaj satırının en büyük boyu (satır sonu dahil) | `1024 * 1024` |
 | `protocol` `const` | message.schema.json (`hello`, `hello_ack`) | Mesajdaki sürüm değeri | `{"const": "3.0"}` |
 | `FORMAT_VERSION` | [recording.py](bvr_protocol/recording.py) | Kayıt biçim sürümü; manifest şemasında `const: "1.0"` | `"1.0"` |
 | `is_v1_manifest` | recording.py | `format == "bvr-recording"` ve sürüm `1.` ile başlıyor | |
@@ -53,7 +57,7 @@ Kural alanları (aralıklar, zorunluluklar) şemadadır; örn. `flight.throttle`
    "own": { "properties": { "...": "...", "oil_pressure_psi": {"type": "number", "minimum": 0,
             "description": "Yağ basıncı (örnek)."} } }
    ```
-2. **Sim tarafı:** üretici `Simulation.packet()` ([simulation.py](../bvr-sim/simulator/simulation.py)); komut yönünde `TcpGateway.read_command` ([remote.py](../bvr-sim/simulator/remote.py)) ve `Session`.
+2. **Sim tarafı:** üretici `Simulation.packet()` ([simulation.py](../bvr-sim/simulator/simulation.py)); komut yönünde `read_command` ([controller.py](bvr_protocol/controller.py); TCP geçidi ve süreç içi kontrolcüler ortak kullanır) ve `Session`.
 3. **İstemci tarafı:** C++ için `projects/otopilot-cpp/io/state_reader.hpp` / `command_writer.hpp`; Python için pilotlar paketten doğrudan sözlükten okur.
 4. Doğrulayın: `message_errors(mesaj)` boş dönmeli. Örnek:
    ```python
@@ -91,7 +95,7 @@ dict(key="fire_ring_nm", type="ring", unit="NM", center="self", style="atış", 
 | İsteğe bağlı alan/olay ekleme, açıklama düzeltme | **aynı** (`3.0`) | Eski istemci alanı yok sayar, yeni alan yoksa varsayılan |
 | Alanı zorunlu yapma, kaldırma, anlamını/birimini değiştirme, mesaj akışını değiştirme | **yeni ana sürüm** (`4`) | Eski istemci kırılır |
 Yeni ana sürüm için: `schemas/v4/message.schema.json` oluşturun (v3'ü silmeyin), `PROTOCOL_VERSIONS`'a `"4"` ekleyin, `PROTOCOL_VERSION`
-ve `hello`/`hello_ack` `const`'larını güncelleyin; sim'in uyumluluk kararını (v3 istemcisini hâlâ kabul edecek mi) `TcpGateway.accept_hello_ack`'a yazın;
+ve `hello`/`hello_ack` `const`'larını güncelleyin; uyumluluk kararını (v3 istemcisini hâlâ kabul edecek mi) `read_hello_ack`'a ([controller.py](bvr_protocol/controller.py)) yazın;
 C++ ve pilotları birlikte güncelleyin; karakterizasyon başvurusunu yenileyin.
 Kayıt biçimi için aynı kural: `FORMAT_VERSION` ve manifest `format_version` `const`'u. Uyumlu eklemelerde `1.1` mümkündür
 (`is_v1_manifest` `1.` önekini kabul eder) ama manifest şemasındaki `const: "1.0"` da gevşetilmelidir; uyumsuzsa `2.0` ve ayrı şema klasörü.

@@ -1,0 +1,13 @@
+[project]
+name = "otopilot-bridge"
+version = "0.1.0"
+description = "C++ otopilotu (otopilot_bridge.dll) süreç içinde protokol v3 kontrolcüsü olarak çalıştıran adaptör (ctypes)"
+requires-python = ">=3.11"
+dependencies = ["bvr-protocol"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["otopilot_bridge*"]

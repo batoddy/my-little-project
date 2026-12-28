@@ -1,0 +1,15 @@
+{
+  "data": "ajanlar\\ajan_v5\\bc_data\\iosm_banzai.npz",
+  "epochs": 25,
+  "save_epochs": [
+    3,
+    10,
+    25
+  ],
+  "fire_pos_weight": 3.0,
+  "transitions": 79952,
+  "val_turn_acc": 0.8766,
+  "val_throttle_acc": 1.0,
+  "val_fire_acc": 0.9842,
+  "val_fire_recall": 0.9146
+}

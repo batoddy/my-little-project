@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>BVR RL Eğitim ve Model (ajan_v5.0)</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 18mm 16mm;
+  @bottom-center { content: counter(page); font: 8.5pt "Segoe UI", Arial, sans-serif; color: #777; }
+  @bottom-right { content: "BVR · RL Eğitim ve Model (ajan_v5.0, tasarım)"; font: 8pt "Segoe UI", Arial, sans-serif; color: #999; } }
+@page :first { @bottom-center { content: none; } @bottom-right { content: none; } }
+:root { --ink: #1b1f24; --muted: #5b6470; --line: #c9d1da; --head: #e8eef5; --soft: #f4f7fa; --accent: #1f5fa8;
+  --blue: #2a6fc9; --red: #c43c3c; --green: #2e8b57; --amber: #c98a00; }
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #fff; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10pt; line-height: 1.42; color: var(--ink); margin: 0; background: #fff; }
+h1 { font-size: 18pt; color: var(--accent); margin: 0 0 8pt; padding-bottom: 4pt; border-bottom: 2px solid var(--accent);
+  page-break-before: always; break-before: page; }
+h2 { font-size: 12.5pt; margin: 14pt 0 5pt; color: #183b66; break-after: avoid; page-break-after: avoid; }
+h3 { font-size: 10.5pt; margin: 10pt 0 4pt; break-after: avoid; page-break-after: avoid; }
+p { margin: 4pt 0 6pt; }
+ul, ol { margin: 3pt 0 6pt 0; padding-left: 16pt; }
+li { margin: 1.5pt 0; }
+code, .mono { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 8.8pt; }
+p code, li code, td code { background: var(--soft); padding: 0 2pt; border-radius: 2pt; }
+pre { font-family: Consolas, "Cascadia Mono", "Courier New", monospace; font-size: 8.4pt; background: var(--soft);
+  border: 1px solid var(--line); border-left: 3px solid var(--accent); padding: 5pt 7pt; margin: 5pt 0 8pt;
+  white-space: pre-wrap; word-break: break-word; break-inside: avoid; page-break-inside: avoid; line-height: 1.35; }
+table { width: 100%; border-collapse: collapse; margin: 4pt 0 8pt; font-size: 8.8pt; break-inside: auto; }
+tr, thead { break-inside: avoid; page-break-inside: avoid; }
+thead { display: table-header-group; }
+th { background: var(--head); text-align: left; font-weight: 600; padding: 3pt 5pt; border: 1px solid var(--line); vertical-align: bottom; }
+td { padding: 2.5pt 5pt; border: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+td.c, th.c { text-align: center; }
+tr.grp td { background: var(--soft); font-weight: 600; color: #183b66; }
+table.small { font-size: 8.2pt; }
+table.keep { break-inside: avoid; page-break-inside: avoid; }
+.note { border: 1px solid #d7c27a; background: #fdf8e6; padding: 5pt 8pt; margin: 6pt 0 8pt; border-radius: 3pt; break-inside: avoid; }
+.tip { border: 1px solid #9cc3a8; background: #eef8f1; padding: 5pt 8pt; margin: 6pt 0 8pt; border-radius: 3pt; break-inside: avoid; }
+.warn { border: 1px solid #e0a4a4; background: #fcefef; padding: 5pt 8pt; margin: 6pt 0 8pt; border-radius: 3pt; break-inside: avoid; }
+.note b:first-child, .tip b:first-child, .warn b:first-child { color: #183b66; }
+figure { margin: 6pt 0 10pt; break-inside: avoid; page-break-inside: avoid; }
+figure svg { width: 100%; height: auto; display: block; }
+figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 3pt; }
+svg text { font-family: "Segoe UI", Arial, sans-serif; fill: #1b1f24; }
+svg .box { fill: #fff; stroke: #5b6f87; stroke-width: 1.2; }
+svg .boxb { fill: #e7f0fb; stroke: #2a6fc9; stroke-width: 1.3; }
+svg .boxr { fill: #fbeaea; stroke: #c43c3c; stroke-width: 1.3; }
+svg .boxg { fill: #e8f5ec; stroke: #2e8b57; stroke-width: 1.3; }
+svg .boxa { fill: #fdf3dc; stroke: #c98a00; stroke-width: 1.3; }
+svg .boxs { fill: #f1f3f6; stroke: #8794a5; stroke-width: 1; }
+svg .arrow { stroke: #44515f; stroke-width: 1.4; fill: none; marker-end: url(#ah); }
+svg .dash { stroke: #44515f; stroke-width: 1.2; fill: none; stroke-dasharray: 5 4; marker-end: url(#ah); }
+svg .t { font-size: 12.2px; }
+svg .ts { font-size: 10.8px; fill: #3d4752; }
+svg .tb { font-size: 12.8px; font-weight: 600; }
+svg .tw { font-size: 10.5px; fill: #fff; font-weight: 600; }
+.cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+.cover .title { margin-top: 36mm; }
+.cover .h0 { display: block; font-size: 28pt; font-weight: 700; color: var(--accent); line-height: 1.15; }
+.cover .sub { font-size: 13pt; color: #33475e; margin-top: 8pt; }
+.cover .meta { font-size: 9.5pt; color: var(--muted); }
+.cover .bar { height: 6pt; background: linear-gradient(90deg, #1f5fa8, #2a6fc9 60%, #c43c3c); margin: 14pt 0; }
+.toc { columns: 2; column-gap: 18pt; font-size: 9.6pt; }
+.toc div { break-inside: avoid; margin: 0 0 5pt; }
+.toc b { color: #183b66; }
+.toc span { display: block; color: var(--muted); font-size: 8.6pt; padding-left: 12pt; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10pt; align-items: start; }
+.tree { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.4pt; background: var(--soft); border: 1px solid var(--line);
+  padding: 6pt 8pt; white-space: pre; line-height: 1.38; break-inside: avoid; }
+.tree .c { color: #5b6470; }
+</style>
+
+</head>
+<body>
+
+<!-- ============================== KAPAK ============================== -->
+<section class="cover">
+  <div class="title">
+    <div class="h0">BVR RL Ajanı · ajan_v5.0<br>Eğitim ve Model Rehberi</div>
+    <div class="bar"></div>
+    <div class="sub">C++ öğretmenden taklit (BC), 6'lı BC-IOSM rakip takımı, kritik ön-ısıtma ve C++ çapalı PFSP self-play · 129 ham girdili <code>tam-1</code> gözlemi ve dikkat havuzlaması · sade 1–2–3 ödül paketi + özgül enerji PBRS</div>
+    <p style="margin-top:14pt; max-width: 155mm;">Bu rehber <code>ajan_v5.0</code>'ın <b>kilitlenmiş tasarımını</b> anlatır. Kaynağı <code>ajanlar/ajan_v5/ingredients.md</code> tarifidir.
+    Tasarım henüz kodda uygulanmadı: hangi parçanın bugün hazır, hangisinin yapılacak olduğu Bölüm 9'dadır. Bir önceki ajanın (v4) çalışan sistemi
+    <code>ajanlar/ajan_v4/</code> altındaki belgelerdedir. Genel simülasyon mimarisi, portlar ve protokol: <b>“BVR Sistem ve Mimari (ajan_v5)”</b>.</p>
+  </div>
+  <div>
+    <table class="keep" style="width:auto; min-width: 130mm;">
+      <tr><th>Durum</th><td><b>Kilitli tasarım, uygulama öncesi</b> (2026-12-28)</td></tr>
+      <tr><th>Gözlem sürümü</th><td><code>tam-1</code> · <b>129 ham sayı</b> (45 düz + 4×13 düşman füzesi + 4×8 kendi füzem) → dikkat havuzlamasıyla <b>109</b></td></tr>
+      <tr><th>Eylem uzayı</th><td><code>MultiDiscrete([9, 3, 2])</code>: 9 dönüş (<code>turns</code>, en çok 4g) + 3 itki (art yakıcısız) + maskeli ateş</td></tr>
+      <tr><th>Ödül</th><td><code>+1 / −0.45 / −0.65 / −1</code> sonuç merdiveni + <code>missile_value</code> + zaman maliyeti + özgül enerji PBRS</td></tr>
+      <tr><th>Ağ</th><td>2 × dikkat havuzlaması (32 + 32) → aktör <code>[256, 256]</code> ve kritik <code>[256, 256]</code> (ayrı)</td></tr>
+      <tr><th>Eğitim</th><td>Aşama 0 nicemleme kapısı → 1a BC-IOSM (18 rakip) + 1b ana BC → 2 kritik ön-ısıtma → 3 PPO + PFSP + C++ çapa (3M karar)</td></tr>
+      <tr><th>Uçuş zarfı</th><td>2D, sabit <b>10.000 m</b> (32.808 ft), F-16 art yakıcısız (<code>0.50</code>), en çok 4g, tam bilgi (<code>sensors: false</code>)</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================== İÇİNDEKİLER ============================== -->
+<h1 style="page-break-before: always;">İçindekiler</h1>
+<div class="toc">
+  <div><b>1. Büyük resim</b><span>Eğitim hattı, v4'ten farklar</span></div>
+  <div><b>2. Ortam</b><span>2D 10 km, 600 s, 2 s karar adımı, atış kuralları</span></div>
+  <div><b>3. Gözlem: tam-1</b><span>129 ham sayının tam tablosu, sıralamasız füze yuvaları</span></div>
+  <div><b>4. Eylem: 3 kafalı çıktı</b><span>9 dönüş, 3 itki, maskeli ateş ve 2 adım onay</span></div>
+  <div><b>5. Ağ ve PPO</b><span>Dikkat havuzlaması, aktör/kritik, hiperparametreler, BC → PPO koruması</span></div>
+  <div><b>6. Ödül</b><span>Sonuç merdiveni, adım başı kalemler, özgül enerji PBRS</span></div>
+  <div><b>7. Eğitim planı</b><span>Aşama 0–3, C++ pilot tipleri, BC-IOSM, rakip karışımı</span></div>
+  <div><b>8. Değerlendirme</b><span>4 katmanlı karne, Elo, mezuniyet eşiği</span></div>
+  <div><b>9. Uygulama durumu</b><span>Bugün kodda hazır olanlar ve yapılacaklar</span></div>
+</div>
+
+<div class="warn" style="margin-top: 14pt;"><b>Bu bir tasarım belgesidir.</b> Bölüm 2–8'deki değerler tarifte kararlaştırılan hedeflerdir; kodda henüz yoktur
+(bugünkü RL kodu v4 düzenindedir: 80 girdi, 15 kalemli ödül, 6 aşamalı kurallı müfredat). Uygulama sırasında değişen her şey tarifin
+<b>8. Sapmalar</b> bölümüne yazılır ve bu belge ona göre güncellenir.</div>
+
+<!-- ============================== 1. BÜYÜK RESİM ============================== -->
+<h1>1. Büyük resim</h1>
+<p>Mavi F-16'yı 3 kafalı bir sinir ağı uçurur; ağ her <b>2 saniyede bir</b> dönüş, itki ve ateş kararı verir. v4'ün kurallı müfredatının
+yerine ajan önce bir C++ öğretmeni (<code>standart_skate</code>) taklit ederek başlar, sonra C++ pilotları ve kendi geçmiş kopyalarıyla
+oynayarak öğretmenini geçmeye çalışır. C++ pilotları <code>projects/otopilot_cpp_multi_pilot</code> içindedir ve aynı süreçte
+<code>otopilot_bridge.dll</code> üzerinden çalışır.</p>
+
+<figure>
+<svg viewBox="0 0 680 250" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#44515f"/></marker></defs>
+  <rect class="boxs" x="6" y="30" width="118" height="86" rx="6"/>
+  <text class="tb" x="65" y="52" text-anchor="middle">0 · Nicemleme</text>
+  <text class="ts" x="65" y="72" text-anchor="middle">kuantize standart_skate</text>
+  <text class="ts" x="65" y="88" text-anchor="middle">vs 6 C++ pilotu</text>
+  <text class="ts" x="65" y="104" text-anchor="middle">60 maç · kapı</text>
+  <rect class="boxa" x="142" y="10" width="138" height="58" rx="6"/>
+  <text class="tb" x="211" y="30" text-anchor="middle">1a · BC-IOSM</text>
+  <text class="ts" x="211" y="47" text-anchor="middle">6 pilot × 3 seviye</text>
+  <text class="ts" x="211" y="62" text-anchor="middle">= 18 sinir ağı rakip</text>
+  <rect class="boxg" x="142" y="80" width="138" height="58" rx="6"/>
+  <text class="tb" x="211" y="100" text-anchor="middle">1b · Ana BC</text>
+  <text class="ts" x="211" y="117" text-anchor="middle">öğretmen standart_skate</text>
+  <text class="ts" x="211" y="132" text-anchor="middle">1.500 uçuş · DART %8</text>
+  <rect class="boxb" x="300" y="30" width="138" height="86" rx="6"/>
+  <text class="tb" x="369" y="52" text-anchor="middle">2 · Kritik ısıtma</text>
+  <text class="ts" x="369" y="72" text-anchor="middle">aktör donuk</text>
+  <text class="ts" x="369" y="88" text-anchor="middle">yalnız V(s) eğitilir</text>
+  <text class="ts" x="369" y="104" text-anchor="middle">50.000 karar</text>
+  <rect class="boxr" x="458" y="20" width="216" height="106" rx="6"/>
+  <text class="tb" x="566" y="42" text-anchor="middle">3 · PPO + çapalı self-play</text>
+  <text class="ts" x="566" y="61" text-anchor="middle">%45 PFSP (kendi kopyaları)</text>
+  <text class="ts" x="566" y="77" text-anchor="middle">%30 BC-IOSM (18 rakip)</text>
+  <text class="ts" x="566" y="93" text-anchor="middle">%25 gerçek 6 C++ (jitter 0.08)</text>
+  <text class="ts" x="566" y="111" text-anchor="middle">3M karar · KL β 0.02 → 0 (300k)</text>
+  <path class="arrow" d="M124,73 L140,52"/>
+  <path class="arrow" d="M124,73 L140,108"/>
+  <path class="arrow" d="M280,108 L298,84"/>
+  <path class="dash" d="M280,40 C 400,0 440,10 470,28"/>
+  <path class="arrow" d="M438,73 L456,73"/>
+  <rect x="6" y="168" width="668" height="40" rx="6" fill="#183b66"/>
+  <text class="tw" x="340" y="186" text-anchor="middle" style="font-size:12px">C++ öğretmen ve rakip motoru · otopilot_cpp_multi_pilot · 6 pilot tipi · 2D zarf (0.50 gaz, 4g, 10 km)</text>
+  <text class="tw" x="340" y="201" text-anchor="middle" style="font-size:10.5px; font-weight:400">otopilot_bridge.dll (süreç içi) · her tick karar · TCP ile birebir aynı</text>
+  <path class="dash" d="M65,166 L65,118"/>
+  <path class="dash" d="M211,166 L211,140"/>
+  <path class="dash" d="M369,166 L369,118"/>
+  <path class="dash" d="M566,166 L566,128"/>
+  <text class="ts" x="340" y="236" text-anchor="middle">Her ara kontrolde (BC, 250k, 500k … 3M): 60 maçlık C++ karnesi + 30 maçlık IOSM-Orta karnesi + Elo + BVR-Viewer denetimi</text>
+</svg>
+<figcaption>Şekil 1 — ajan_v5.0 eğitim hattı. Kesikli oklar: C++ motorunun kullanıldığı aşamalar ve BC-IOSM rakiplerinin self-play havuzuna girişi.</figcaption>
+</figure>
+
+<h2>1.1 v4'ten farklar</h2>
+<table class="small">
+<thead><tr><th style="width:20%">Konu</th><th style="width:38%">ajan_v4 (bugünkü kod)</th><th>ajan_v5.0 (tasarım)</th></tr></thead>
+<tr><td>Başlangıç</td><td>Sıfırdan PPO</td><td>C++ <code>standart_skate</code> taklidi (BC)</td></tr>
+<tr><td>Rakipler</td><td>Kurallı Python pilotları (<code>pilot_temel</code>, <code>pilot_v4.1</code>) + self-play havuzu</td><td>6 C++ pilot tipi + 18 BC-IOSM ağı + PFSP havuzu</td></tr>
+<tr><td>Müfredat</td><td>6 aşama (<code>1_atis</code> → <code>8_self_play</code>)</td><td>Aşama 0 → 1a/1b → 2 → 3</td></tr>
+<tr><td>Gözlem</td><td><code>bvr-gozlem-3</code>, 80 sayı, füzeler TTI sıralı 2 yuva</td><td><code>tam-1</code>, 129 sayı, füzeler sıralamasız 4 yuva + dikkat havuzlaması</td></tr>
+<tr><td>Ödül</td><td><code>+5 / −5 / −1</code>, 15 kalem (pitbull, datalink, iade, ATA…)</td><td><code>+1 / −0.45 / −0.65 / −1</code>, zaman maliyeti, zarf tabanı, enerji PBRS; olay ödülü yok</td></tr>
+<tr><td>Uçuş zarfı</td><td>İrtifa bandı 15–40k ft (7. aşama)</td><td>Sabit 10.000 m (32.808 ft)</td></tr>
+<tr><td>Aynı kalanlar</td><td colspan="2"><code>turns</code> eylem seti [9, 3, 2], 2 s karar adımı, <code>gamma = 0.995</code>, 2 adım atış onayı, 10 s salvo bekleme, saha sınırı yok, 600 s, PPO hiperparametreleri, maskeli politika</td></tr>
+</table>
+
+<!-- ============================== 2. ORTAM ============================== -->
+<h1>2. Ortam</h1>
+<ul>
+  <li><b>Simülatör:</b> <code>bvr-sim</code> (Python) + JSBSim F-16; fizik adımı 1/120 s, tick 1/12 s.</li>
+  <li><b>Uçaklar ve füze:</b> İki taraf da F-16; <code>AIM-120C5</code>, mavi 4 · kırmızı 4.</li>
+  <li><b>İrtifa:</b> Sabit <b>10.000 m</b> (32.808 ft), 2D. C++'ın füze uçuş tablosu bu irtifada ölçülmüştür; 2D'de C++ <code>Out</code> sırasında alçalmaz.</li>
+  <li><b>Sensörler:</b> Kapalı (<code>sensors: false</code>): düşman ve düşman füzeleri gerçek konumla gelir, RWR boştur.</li>
+  <li><b>Saha sınırı:</b> Yok. <b>Bölüm süresi:</b> 600 s.</li>
+  <li><b>Karar adımı:</b> 2 s (24 tick × 1/12 s). Kırmızı (C++, BC ağı ya da kopya) kendi sıklığında karar verir; C++ her tick.</li>
+  <li><b>Atış kuralları:</b> Salvo bekleme 10 s; ateş için art arda <b>2 adım</b> "at" (4 s).</li>
+  <li><b>Başlangıç geometrileri:</b> 30–65 NM mesafe, kafa kafaya + sol/sağ çapraz açılar, hafif hız ve enerji farkları.</li>
+</ul>
+
+<!-- ============================== 3. GÖZLEM ============================== -->
+<h1>3. Gözlem: tam-1 (129 ham sayı)</h1>
+<p>Toplam <b>129 ham sayı</b> = 15 (kendim) + 14 (düşman) + 52 (4 × 13 düşman füzesi) + 4 (sayılar) + 32 (4 × 8 kendi füzem) + 12 (geçmiş).
+Füze yuvaları <b>sıralamasızdır</b>: sabit 4 yuvada verilir ve ağın içinde ayrı dikkat havuzlaması kodlayıcılarından geçer (Bölüm 5).
+Boş yuva (<code>var_mi = 0</code>) dikkatte maskelenir. Açılar sin/cos çiftiyle verilir.</p>
+
+<h2>3.1 Ortam ve kendi uçağım (15)</h2>
+<table class="small">
+<thead><tr><th class="c">#</th><th>Girdi</th><th>Birim</th><th>Ölçek</th><th>Açıklama</th></tr></thead>
+<tr><td class="c">1</td><td><code>irtifa</code></td><td>ft</td><td>/ 40.000</td><td>Deniz seviyesinden irtifa</td></tr>
+<tr><td class="c">2</td><td><code>Mach</code></td><td>Mach</td><td>/ 2.0</td><td>Anlık Mach</td></tr>
+<tr><td class="c">3</td><td><code>g_yuku</code></td><td>g</td><td>/ max_g</td><td>Anlık normal yük faktörü</td></tr>
+<tr><td class="c">4–5</td><td><code>yatis</code> sin/cos</td><td>rad</td><td>[-1, 1]</td><td>Yatış açısı</td></tr>
+<tr><td class="c">6</td><td><code>tirmanma</code></td><td>oran</td><td>sin(γ)</td><td>Uçuş yolu eğim açısının sinüsü</td></tr>
+<tr><td class="c">7</td><td><code>donus_hizi</code></td><td>°/s</td><td>/ 20</td><td>Baş değişim hızı</td></tr>
+<tr><td class="c">8</td><td><code>ileri_ivme</code></td><td>g</td><td>× 1</td><td>Eksenel ivme</td></tr>
+<tr><td class="c">9</td><td><code>gecen_sure</code></td><td>s</td><td>/ 600 (0..1)</td><td>Bölüm başından beri geçen süre</td></tr>
+<tr><td class="c">10</td><td><code>atis_bekleme</code></td><td>s</td><td>/ 10 (0..1)</td><td>Kalan salvo bekleme süresi</td></tr>
+<tr><td class="c">11</td><td><code>tetik_acik_mi</code></td><td>bayrak</td><td>0 / 1</td><td>Ateş maskesi açık mı (maskeli politika buna bakar)</td></tr>
+<tr><td class="c">12</td><td><code>atis_onay_sayaci</code></td><td>adım</td><td>/ 2 (0..1)</td><td>Ardışık "at" onay sayacı</td></tr>
+<tr><td class="c">13</td><td><code>yakit_miktari</code></td><td>oran</td><td>kalan / başlangıç</td><td>Kalan yakıt</td></tr>
+<tr><td class="c">14</td><td><code>savas_irtifasina_gore</code></td><td>ft</td><td>(h − h_savaş) / 10.000</td><td>Savaş irtifasından sapma</td></tr>
+<tr><td class="c">15</td><td><code>kendi_radar_gimbal_payim</code></td><td>oran</td><td>(gimbal − |ATA|) / gimbal</td><td>+1 tam burunda, 0 radar sınırı (crank), &lt; 0 radar dışı</td></tr>
+</table>
+
+<h2>3.2 Düşman uçak (14)</h2>
+<table class="small">
+<thead><tr><th class="c">#</th><th>Girdi</th><th>Birim</th><th>Ölçek</th><th>Açıklama</th></tr></thead>
+<tr><td class="c">1</td><td><code>gorunur_mu</code></td><td>bayrak</td><td>0 / 1</td><td>Sensörsüz modda hep 1</td></tr>
+<tr><td class="c">2</td><td><code>menzil</code></td><td>NM</td><td>/ 100</td><td>3B mesafe</td></tr>
+<tr><td class="c">3–4</td><td><code>ATA</code> sin/cos</td><td>rad</td><td>[-1, 1]</td><td>Burnumdan düşmana açı</td></tr>
+<tr><td class="c">5</td><td><code>irtifa_farki</code></td><td>ft</td><td>Δh / 10.000</td><td>Düşmanın irtifa farkı</td></tr>
+<tr><td class="c">6–7</td><td><code>TA</code> sin/cos</td><td>rad</td><td>[-1, 1]</td><td>Düşmanın burnunun bana açısı</td></tr>
+<tr><td class="c">8</td><td><code>hiz</code></td><td>kt</td><td>/ 1000</td><td>Düşman TAS</td></tr>
+<tr><td class="c">9</td><td><code>kapanma</code></td><td>kt</td><td>/ 2500</td><td>Kapanma hızı</td></tr>
+<tr><td class="c">10</td><td><code>menzil / Rmax_im</code></td><td>oran</td><td>min(R / Rmax, 5)</td><td>Kendi WEZ azami menziline oran</td></tr>
+<tr><td class="c">11</td><td><code>menzil / NEZ_im</code></td><td>oran</td><td>min(R / NEZ, 5)</td><td>Kendi NEZ'ime oran</td></tr>
+<tr><td class="c">12</td><td><code>dusman_donus_hizi</code></td><td>°/s</td><td>/ 20</td><td>Düşmanın baş değişim hızı (işaretli)</td></tr>
+<tr><td class="c">13</td><td><code>dusman_dikey_hizi</code></td><td>oran</td><td>sin(γ_düşman)</td><td>Düşmanın tırmanış/dalış eğimi</td></tr>
+<tr><td class="c">14</td><td><code>son_dusman_atisindan_sure</code></td><td>s</td><td>min(τ, 120) / 60</td><td>Düşmanın son atışından beri geçen süre</td></tr>
+</table>
+
+<h2>3.3 Düşman füzeleri (4 yuva × 13 = 52, sıralamasız)</h2>
+<table class="small">
+<thead><tr><th class="c">#</th><th>Girdi</th><th>Birim</th><th>Ölçek</th><th>Açıklama</th></tr></thead>
+<tr><td class="c">1</td><td><code>var_mi</code></td><td>bayrak</td><td>0 / 1</td><td>Yuvada havada füze var mı (0 ise dikkatte maskeli)</td></tr>
+<tr><td class="c">2</td><td><code>menzil</code></td><td>NM</td><td>/ 100</td><td>Füzenin bana 3B mesafesi</td></tr>
+<tr><td class="c">3–4</td><td><code>ATA</code> sin/cos</td><td>rad</td><td>[-1, 1]</td><td>Burnuma göre füzenin konumu</td></tr>
+<tr><td class="c">5</td><td><code>irtifa_farki</code></td><td>ft</td><td>Δh / 10.000</td><td>Füzenin irtifa farkı</td></tr>
+<tr><td class="c">6</td><td><code>Mach</code></td><td>Mach</td><td>/ 4</td><td>Füze hızı</td></tr>
+<tr><td class="c">7</td><td><code>kapanma</code></td><td>kt</td><td>/ 2500</td><td>Füzenin bana kapanma hızı</td></tr>
+<tr><td class="c">8–9</td><td><code>goreli_hiz_yonu</code> sin/cos</td><td>rad</td><td>sin, cos(ψ_m − ψ_own)</td><td>Füzenin burnuma göre uçuş yönü: sin sağ/sol, cos aynı yön / karşıdan</td></tr>
+<tr><td class="c">10</td><td><code>los_rate</code></td><td>°/s</td><td>clip(λ̇ / 10, −3, 3)</td><td>Görüş hattı açısal hızı (≈ 0: çarpışma rotası)</td></tr>
+<tr><td class="c">11</td><td><code>atistan_gecen_sure</code></td><td>s</td><td>min(τ, 120) / 60</td><td>Füze atılalı geçen süre</td></tr>
+<tr><td class="c">12</td><td><code>fuze_ivmesi</code></td><td>g</td><td>clip(a_m / 20, −2, 2)</td><td>+ motor yanıyor, − enerji kaybı</td></tr>
+<tr><td class="c">13</td><td><code>pitbull_mu</code></td><td>bayrak</td><td>0 / 1</td><td>Aktif arayıcı açık mı</td></tr>
+</table>
+
+<div class="two">
+<div>
+<h2>3.4 Füze sayıları (4)</h2>
+<table class="small">
+<thead><tr><th class="c">#</th><th>Girdi</th><th>Ölçek</th></tr></thead>
+<tr><td class="c">1</td><td><code>rafimda_hazir</code></td><td>/ 6</td></tr>
+<tr><td class="c">2</td><td><code>dusmanin_attigi</code></td><td>/ 6</td></tr>
+<tr><td class="c">3</td><td><code>havada_dusman_fuzesi</code></td><td>/ 6</td></tr>
+<tr><td class="c">4</td><td><code>havada_kendi_fuzem</code></td><td>/ 6</td></tr>
+</table>
+<h2>3.6 Geçmiş (12)</h2>
+<table class="small">
+<thead><tr><th class="c">#</th><th>Girdi</th><th>Ölçek</th></tr></thead>
+<tr><td class="c">1–9</td><td><code>son_manevra</code></td><td>one-hot (9)</td></tr>
+<tr><td class="c">10–12</td><td><code>son_itki</code></td><td>one-hot (3)</td></tr>
+</table>
+</div>
+<div>
+<h2>3.5 Kendi füzelerim (4 yuva × 8 = 32, sıralamasız)</h2>
+<table class="small">
+<thead><tr><th class="c">#</th><th>Girdi</th><th>Ölçek</th></tr></thead>
+<tr><td class="c">1</td><td><code>var_mi</code> (0 ise maskeli)</td><td>0 / 1</td></tr>
+<tr><td class="c">2</td><td><code>Mach</code></td><td>/ 4</td></tr>
+<tr><td class="c">3</td><td><code>gudumlu_mu</code> (datalink / seeker)</td><td>0 / 1</td></tr>
+<tr><td class="c">4</td><td><code>pitbull_mu</code></td><td>0 / 1</td></tr>
+<tr><td class="c">5</td><td><code>hedefe_menzil</code></td><td>NM / 100</td></tr>
+<tr><td class="c">6</td><td><code>hedefe_kapanma</code></td><td>kt / 2500</td></tr>
+<tr><td class="c">7</td><td><code>hedefe_kalan_sure</code> (HUD T##)</td><td>min(TTI, 120) / 60</td></tr>
+<tr><td class="c">8</td><td><code>pitbulla_kalan_sure</code> (HUD A##)</td><td>min(t, 120) / 60</td></tr>
+</table>
+</div>
+</div>
+
+<!-- ============================== 4. EYLEM ============================== -->
+<h1>4. Eylem: 3 kafalı çıktı (MultiDiscrete([9, 3, 2]))</h1>
+<div class="two">
+<table class="small">
+<thead><tr><th class="c">No</th><th>1. Kafa: Dönüş</th><th>g sınırı</th></tr></thead>
+<tr><td class="c">0–3</td><td>sol 4g · sol 3g · sol 2g · sol 1.5g</td><td>4 / 3 / 2 / 1.5</td></tr>
+<tr><td class="c">4</td><td>düz</td><td>—</td></tr>
+<tr><td class="c">5–8</td><td>sağ 1.5g · sağ 2g · sağ 3g · sağ 4g</td><td>1.5 / 2 / 3 / 4</td></tr>
+</table>
+<table class="small">
+<thead><tr><th class="c">No</th><th>2. Kafa: İtki</th><th>Değer</th></tr></thead>
+<tr><td class="c">0</td><td>rölanti</td><td>0.10</td></tr>
+<tr><td class="c">1</td><td>orta</td><td>0.30</td></tr>
+<tr><td class="c">2</td><td>askeri (art yakıcısız tam güç)</td><td>0.50</td></tr>
+<tr><td class="c" colspan="3" style="text-align:left"><b>3. Kafa: Ateş</b> · 0 atma · 1 at</td></tr>
+</table>
+</div>
+<p><b>Ateş zinciri:</b> "At" yalnız tetik açıkken seçilebilir (hazır füze + WEZ + radar gimbal'i + 10 s salvo bekleme dolmuş);
+kilitliyken "at" logit'i −1e8 yapılır. Füze art arda <b>2 adım</b> "at" denince çıkar. 3D'ye geçişte (ajan_v5.1) 4. kafa olarak irtifa eklenecek.</p>
+
+<!-- ============================== 5. AĞ VE PPO ============================== -->
+<h1>5. Ağ ve PPO</h1>
+<figure>
+<svg viewBox="0 0 680 210" xmlns="http://www.w3.org/2000/svg">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#44515f"/></marker></defs>
+  <rect class="boxs" x="6" y="14" width="190" height="44" rx="5"/>
+  <text class="tb" x="101" y="33" text-anchor="middle">45 düz girdi</text>
+  <text class="ts" x="101" y="49" text-anchor="middle">kendim + düşman + sayılar + geçmiş</text>
+  <rect class="boxr" x="6" y="78" width="190" height="44" rx="5"/>
+  <text class="tb" x="101" y="97" text-anchor="middle">4 × 13 düşman füzesi</text>
+  <text class="ts" x="101" y="113" text-anchor="middle">sıralamasız, boş yuva maskeli</text>
+  <rect class="boxb" x="6" y="142" width="190" height="44" rx="5"/>
+  <text class="tb" x="101" y="161" text-anchor="middle">4 × 8 kendi füzem</text>
+  <text class="ts" x="101" y="177" text-anchor="middle">sıralamasız, boş yuva maskeli</text>
+  <rect class="boxa" x="226" y="78" width="120" height="44" rx="5"/>
+  <text class="tb" x="286" y="97" text-anchor="middle">Dikkat havuzu</text>
+  <text class="ts" x="286" y="113" text-anchor="middle">→ 32</text>
+  <rect class="boxa" x="226" y="142" width="120" height="44" rx="5"/>
+  <text class="tb" x="286" y="161" text-anchor="middle">Dikkat havuzu</text>
+  <text class="ts" x="286" y="177" text-anchor="middle">→ 32</text>
+  <rect class="box" x="376" y="70" width="70" height="66" rx="5"/>
+  <text class="tb" x="411" y="98" text-anchor="middle">109</text>
+  <text class="ts" x="411" y="115" text-anchor="middle">birleşim</text>
+  <rect class="boxg" x="476" y="30" width="198" height="54" rx="5"/>
+  <text class="tb" x="575" y="51" text-anchor="middle">Aktör [256, 256] tanh</text>
+  <text class="ts" x="575" y="70" text-anchor="middle">→ [9, 3, 2] + tetik maskesi</text>
+  <rect class="boxb" x="476" y="122" width="198" height="54" rx="5"/>
+  <text class="tb" x="575" y="143" text-anchor="middle">Kritik [256, 256] tanh</text>
+  <text class="ts" x="575" y="162" text-anchor="middle">→ V(s) (ayrı ağ)</text>
+  <path class="arrow" d="M196,36 C 300,36 330,80 374,88"/>
+  <path class="arrow" d="M196,100 L224,100"/>
+  <path class="arrow" d="M196,164 L224,164"/>
+  <path class="arrow" d="M346,100 L374,100"/>
+  <path class="arrow" d="M346,164 C 360,150 362,125 374,118"/>
+  <path class="arrow" d="M446,92 L474,62"/>
+  <path class="arrow" d="M446,116 L474,146"/>
+</svg>
+<figcaption>Şekil 2 — Ağ. Füzeler sıralamasız yuvalarda verildiği için dikkat havuzlaması yuva sırasından bağımsız bir özet çıkarır; tetik maskesi ham gözlemdeki <code>tetik_acik_mi</code> girdisini okur.</figcaption>
+</figure>
+
+<table class="small">
+<thead><tr><th style="width:32%">Parametre</th><th style="width:22%">Değer</th><th>Açıklama</th></tr></thead>
+<tr><td>Algoritma</td><td>PPO (SB3 2.9.2)</td><td>Özel <code>MaskedActorCriticPolicy</code>; <code>sb3_contrib.MaskablePPO</code> değil</td></tr>
+<tr><td>Hafıza</td><td>Yok (MLP)</td><td>Elle verilen geçmiş: son manevra, son itki, atış bekleme, onay sayacı</td></tr>
+<tr><td>Karar adımı / <code>gamma</code></td><td>2.0 s / 0.995</td><td>24 tick × 1/12 s</td></tr>
+<tr><td><code>gae_lambda</code> / <code>clip_range</code></td><td>0.95 / 0.2</td><td></td></tr>
+<tr><td><code>vf_coef</code> / <code>max_grad_norm</code></td><td>0.5 / 0.5</td><td></td></tr>
+<tr><td><code>learning_rate</code></td><td>3e-4</td><td>Adam</td></tr>
+<tr><td><code>ent_coef</code> · kafa çarpanları</td><td>0.004 · itki × 0.15 · ateş × 0.05</td><td>Manevraya göre itki ve ateşin keşif ağırlığı</td></tr>
+<tr><td><code>n_envs</code> × <code>n_steps</code></td><td>14 × 512 = 7.168</td><td>Güncelleme başına karar</td></tr>
+<tr><td><code>batch_size</code> / <code>n_epochs</code> / <code>seed</code></td><td>256 / 10 / 0</td><td></td></tr>
+<tr><td>Kritik ön-ısıtma</td><td>50.000 karar</td><td>Aşama 2: aktör donuk, yalnız V(s)</td></tr>
+<tr><td>KL çapası</td><td>β 0.02 → 0 (300.000 karar)</td><td>Aşama 3 başında BC politikasından ani kopmayı önleyen, doğrusal sönen ceza</td></tr>
+</table>
+
+<!-- ============================== 6. ÖDÜL ============================== -->
+<h1>6. Ödül: sade 1–2–3 paketi</h1>
+<div class="two">
+<div>
+<h2>6.1 Bölüm sonu</h2>
+<table class="small">
+<thead><tr><th>Sonuç</th><th class="n">Değer</th></tr></thead>
+<tr><td>Düşmanı düşürme (<code>enemy_down</code>)</td><td class="n">+1.00</td></tr>
+<tr><td>Rafta kalan füze (<code>missile_value</code>, yalnız düşürünce)</td><td class="n">+0.04 / füze</td></tr>
+<tr><td>Kimse düşmedi (<code>no_kill</code>)</td><td class="n">−0.45</td></tr>
+<tr><td>Takas (<code>trade</code>)</td><td class="n">−0.65</td></tr>
+<tr><td>Vurulma / çakılma (<code>hit</code>)</td><td class="n">−1.00</td></tr>
+</table>
+<p><b>Sonuç merdiveni:</b> düşür &gt; kimse düşmedi &gt; takas &gt; vurulma ✓. Takas, hayatta kalmaktan kötü; boşuna ölmekten iyidir.</p>
+</div>
+<div>
+<h2>6.2 Adım başı</h2>
+<table class="small">
+<thead><tr><th>Kalem</th><th class="n">Değer</th><th>Koşul</th></tr></thead>
+<tr><td>Geçen zaman (<code>idle_step</code>)</td><td class="n">−0.0015</td><td>Her adım</td></tr>
+<tr><td>Zarf tabanı (<code>low_energy</code>)</td><td class="n">−0.004</td><td>Yalnız Mach &lt; 0.50 (3D'de ek &lt; 3000 ft)</td></tr>
+</table>
+<p><b>Olay ödülü yok:</b> v4'teki pitbull, datalink, ıska, iade ve atış açısı kalemleri kaldırıldı.</p>
+</div>
+</div>
+
+<h2>6.3 Potansiyel (PBRS)</h2>
+<pre>F = γ · Φ(s') − Φ(s)
+Φ_enerji = w_E · clip((h + v² / (2g)) / H_ref, 0, 1)      w_E = 0.08,  H_ref = 17.000 m</pre>
+<ul>
+  <li>Sabit 10 km'de Φ hız (enerji) değişimini izler; dalışı ya da tırmanışı cezalandırmaz, sömürülemez.</li>
+  <li><b>Sömürülemezlik iki koşula bağlıdır:</b> F'deki γ PPO'nun γ'sıyla aynı olmalı (0.995); Φ yalnız <b>gerçek bitişte</b> (düşürdü, vuruldu, takas) 0 alınır,
+  süre dolumunda (truncation) değil, çünkü orada PPO son durumun değerinden tahmin yürütür.</li>
+</ul>
+
+<!-- ============================== 7. EĞİTİM PLANI ============================== -->
+<h1>7. Eğitim planı</h1>
+<table class="small">
+<thead><tr><th class="c">#</th><th style="width:15%">Aşama</th><th style="width:30%">Öğretmen / rakipler</th><th style="width:22%">Miktar</th><th>Geçiş şartı</th></tr></thead>
+<tr><td class="c"><b>0</b></td><td>Nicemleme kapısı</td><td>Kuantize <code>standart_skate</code> (turns 4g, 2 s, 2 adım ateş) vs 6 C++ pilotu</td><td>60 maç</td><td>Temiz crank/savunma, makul hayatta kalma, ciddi kayıp yok</td></tr>
+<tr><td class="c"><b>1a</b></td><td>6'lı BC-IOSM rakip takımı</td><td>6 C++ pilotunun her biri (jitter 0) için ayrı BC ağı (~400 uçuş/pilot)</td><td>6 × 3 = 18 kopya: ep 2–3 acemi, ep 8–10 orta, ep 25 usta</td><td>6 stilin kademeli, vurulabilir ağ rakipleri hazır</td></tr>
+<tr><td class="c"><b>1b</b></td><td>Ana ajan BC</td><td>Mavi: tek öğretmen <code>standart_skate</code> (jitter 0, %8 DART) · Kırmızı: 6 C++ pilotu (jitter 0.08)</td><td>1.500 uçuş (~200–250k karar)</td><td>60 maçlık ana sınavda çakılmasız, temiz crank/savunma + BVR-Viewer onayı</td></tr>
+<tr><td class="c"><b>2</b></td><td>Kritik ön-ısıtma</td><td>IOSM + 6 C++ karışımı</td><td>50.000 karar</td><td>V(s) kararlı</td></tr>
+<tr><td class="c"><b>3</b></td><td>2D PPO + çapalı self-play</td><td><b>%45</b> PFSP (her 100k'da kopya) · <b>%30</b> BC-IOSM (18) · <b>%25</b> gerçek 6 C++ (jitter 0.08)</td><td>3.000.000 karar; KL β 0.02 → 0 ilk 300k</td><td>Her 250k'da karne + mezuniyet eşiği (Bölüm 8)</td></tr>
+</table>
+
+<h2>7.1 BC kuralları</h2>
+<ul>
+  <li><b>Tek öğretmen:</b> Mavi tarafta yalnız <code>standart_skate</code> uçar ve yalnız onun kararları kaydedilir. Zıt stiller aynı veri setine karışırsa ağ ortalamalarını öğrenir (mode averaging).</li>
+  <li><b>Çeşitlilik rakipte:</b> Kırmızı tarafta 6 pilot tipi döner. Jitter yalnız rakiplere uygulanır; öğretmen deterministiktir, dağılım genişlemesi DART eylem gürültüsüyle (%8) verilir. Etiket gürültüsüz niyettir.</li>
+  <li><b>BC-IOSM:</b> Her C++ stili için ayrı bir BC ağı eğitilir ve farklı eğitim noktalarında (acemi, orta, usta) kopyalanır. Böylece gerçek C++'tan daha zayıf, kademeli ve vurulabilir 18 sinir ağı rakip elde edilir (Wang 2025'teki evrimsel rakip havuzu fikri).</li>
+  <li><b>Ateş etiketi:</b> C++ ateş ettiği tick'te hemen atar, ajan art arda 2 adım "at" ister; C++'ın atışı <b>2 adımlı onaylanmış gibi</b> etiketlenir. BC verisinde (kayıt sonrası) atış adımı <code>k</code> ise <code>k − 1</code> ve <code>k</code> "at" olur, böylece ajanın atışı aynı adımda çıkar; <code>k − 1</code>'de tetik kapalıysa <code>k</code> ve <code>k + 1</code> (2 s gecikme). Aşama 0'ın kuantize öğretmeni uçuş sırasında geriye bakamadığı için <code>k</code> ve <code>k + 1</code> kullanır. Ateş kafası yalnız tetik açıkken öğrenilir, seyrek "at" etiketi ağırlıklandırılır.</li>
+</ul>
+
+<h2>7.2 C++ pilot tipleri (otopilot_cpp_multi_pilot)</h2>
+<table class="small">
+<thead><tr><th>Pilot</th><th>Yaklaşma</th><th>Atış</th><th>Destek / savunma</th><th>Çift atış</th><th>Rolü</th></tr></thead>
+<tr><td><code>standart_skate</code></td><td>Pure</td><td>TR − 3.0</td><td>55° crank, DOR çıkışı · Out → Drag</td><td>Hayır</td><td><b>BC öğretmeni</b>, temel çapa</td></tr>
+<tr><td><code>kisa_skate</code></td><td>Collision</td><td>MSR + 0.5</td><td>50° crank, MAR çıkışı · Out → Drag, MRR'de recommit</td><td>Evet</td><td>Yakın, yüksek Pk</td></tr>
+<tr><td><code>banzai</code></td><td>Lead</td><td>NEZ + 5.0</td><td>38° dar crank · geç Out → Drag</td><td>Evet</td><td>Agresif baskı</td></tr>
+<tr><td><code>uzun_skate</code></td><td>Offset 28°</td><td>TR + 0.5</td><td>57° crank, DOR + 1.5 · erken Out, DRR + 3</td><td>Hayır</td><td>Temkinli nişancı</td></tr>
+<tr><td><code>flank_notcher</code></td><td>Flank 40°</td><td>TR − 3.5</td><td>52° S-crank (12 s) · Notch (12 s) → Drag</td><td>Hayır</td><td>Yanal geometri</td></tr>
+<tr><td><code>tuzak_kacan</code></td><td>Offset 32°</td><td>TR − 1.0 → snap MSR − 1.5</td><td>14 s sonra pump Out · MRR'de ani recommit</td><td>Snap'te</td><td>Kaçış tuzağı</td></tr>
+</table>
+<p>Değerler <code>model/pilot_config.cpp</code> ön ayarlarından (2D kalibrasyonu); ayrıntılar <code>projects/otopilot_cpp_multi_pilot/PILOT_TIPLERI.md</code>.
+Tam bilgi kurgusunda (<code>sensors: false</code>) notch'un radar/datalink etkisi yoktur, yalnız kinematik (füzeyi yanal çekişe zorlama) etkisi vardır.</p>
+
+<!-- ============================== 8. DEĞERLENDİRME ============================== -->
+<h1>8. Değerlendirme</h1>
+<p>Her ara kontrolde (BC, 250k, 500k … 3M) <b>aynı sabit senaryolarla</b> (10 km, jitter 0, sabit tohumlar) dört katmanlı ölçüm yapılır:</p>
+<table class="small">
+<thead><tr><th style="width:24%">Katman</th><th>İçerik</th></tr></thead>
+<tr><td><b>1. Ana sınav</b> — 60 maç</td><td>6 gerçek C++ pilotu × 10 sabit başlangıç (30 / 45 / 60 NM; kafa kafaya, sol/sağ çapraz, açısal avantaj/dezavantaj). Metrikler genel ve pilot bazında: düşürme, hayatta kalma, takas, berabere, ölüm, ortalama atış, füze verimi (düşürme/atış), ortalama süre, ortalama ödül.</td></tr>
+<tr><td><b>2. İlerleme nabzı</b> — 30 maç</td><td>6 IOSM-Orta BC rakibi × 5 sabit başlangıç; özellikle ilk 500k'da öldürme becerisinin tırmanışını ölçer.</td></tr>
+<tr><td><b>3. Elo</b></td><td>Kontrol noktaları (BC, 500k, 1M, 1.5M, 2M, 2.5M, 3M) ve 6 gerçek C++ pilotu aynı tabloda.</td></tr>
+<tr><td><b>4. BVR-Viewer denetimi</b></td><td>Her rakip tipinden 1–2 kayıt: zikzaksız ve sol/sağ dengeli uçuş, gaz ve Mach yönetimi, tehditsiz datalink koparma ≈ 0, gerçek crank → pitbull → out/drag → recommit akışı, yakın bitiricilik.</td></tr>
+</table>
+<h2>8.1 Mezuniyet eşiği (ajan_v5.0)</h2>
+<ul>
+  <li><b>IOSM-Orta (30 maç):</b> ≥ %65 düşürme, ≤ %15 ölüm.</li>
+  <li><b>Gerçek 6 C++ (60 maç):</b> genel net skor pozitif (düşürme &gt; ölüm), <code>standart_skate</code>'e karşı en az başa baş, <code>banzai</code> ve <code>kisa_skate</code>'e karşı belirgin galibiyet.</li>
+  <li><b>BVR-Viewer:</b> temiz, hilesiz, gerçekçi 2D BVR uçuşu.</li>
+</ul>
+<p><b>Sonraki sürüm (ajan_v5.1):</b> 2D mezuniyetinden sonra aynı <code>tam-1</code> düzeninden sıcak başlatmayla 3D (irtifa kafası + <code>--3d</code> C++ rakipler).</p>
+
+<!-- ============================== 9. UYGULAMA DURUMU ============================== -->
+<h1>9. Uygulama durumu (2026-12-28)</h1>
+<table class="small">
+<thead><tr><th style="width:30%">Parça</th><th style="width:14%">Durum</th><th>Not</th></tr></thead>
+<tr class="grp"><td colspan="3">Bugün kodda hazır</td></tr>
+<tr><td>C++ çoklu pilot (6 ön ayar, 2D zarf, çekirdek düzeltmeler)</td><td>✅ Hazır</td><td><code>projects/otopilot_cpp_multi_pilot</code>: <code>otp_set_preset</code>, <code>main.exe --preset</code>, <code>python/multi_pilot_controller.py</code></td></tr>
+<tr><td>Süreç içi C++ köprüsü</td><td>✅ Hazır</td><td><code>packages/otopilot-bridge</code>; TCP ile birebirlik testi orijinal <code>otopilot-cpp</code> için</td></tr>
+<tr><td>RL ortamının hazır kontrolcü kabul etmesi</td><td>✅ Hazır</td><td><code>EpisodeRunner</code> C++ rakibi kabul eder ve <code>Picture</code>'ını günceller</td></tr>
+<tr><td><code>turns</code> eylem seti, 2 s adım, γ 0.995, 2 adım onay, salvo 10 s, maskeli PPO</td><td>✅ Hazır</td><td>v4'ten aynen kalır</td></tr>
+<tr><td>Turnuva betiği</td><td>✅ Hazır</td><td><code>python/run_tournament.py</code>; <b>sonuç tablosu henüz yok</b></td></tr>
+<tr class="grp"><td colspan="3">Yapılacak</td></tr>
+<tr><td>C++ kopyalarının birleştirilmesi</td><td>⏳</td><td>İki C++ projesi ve iki Python adaptörü tek yere; ön ayar desteği <code>otopilot-bridge</code>'e; C arayüzü sürümü 2</td></tr>
+<tr><td><code>tam-1</code> gözlemi + dikkat havuzlaması</td><td>⏳</td><td>Yeni gözlem modülü ve SB3 özellik çıkarıcısı; tetik maskesi ham gözlem indeksini okumaya devam eder</td></tr>
+<tr><td>1–2–3 ödülü + enerji PBRS</td><td>⏳</td><td>Bugünkü ödül v4'ün 15 kalemi</td></tr>
+<tr><td>Sabit 10 km 2D senaryolar ve başlangıç geometrileri</td><td>⏳</td><td>30–65 NM, çapraz açılar</td></tr>
+<tr><td>Nicemleyici + Aşama 0</td><td>⏳</td><td>C++ komutu → [9, 3, 2]; C++ her tick gölgede; ateş kararı 2 adımlı onaylanmış gibi uygulanır (Bölüm 7.1)</td></tr>
+<tr><td>Gösterim toplayıcı + BC eğitici</td><td>⏳</td><td>Yalnız öğretmen tarafı kaydedilir; ateş kafası tetik açıkken ve ağırlıklı öğrenilir</td></tr>
+<tr><td>BC-IOSM (18 ağ rakip)</td><td>⏳</td><td>Aynı <code>tam-1</code> gözlemiyle uçan, havuza girebilen ağ pilotları</td></tr>
+<tr><td>Kritik ön-ısıtma, KL çapası</td><td>⏳</td><td>Aktör dondurma seçeneği; KL için SB3 PPO <code>train()</code> alt sınıfı</td></tr>
+<tr><td>PFSP + %45 / %30 / %25 rakip karışımı</td><td>⏳</td><td>Bugünkü havuz son 6 modelden eşit seçer; rakip başına kazanma oranıyla ağırlıklandırma gerekir</td></tr>
+<tr><td>Karne (60 + 30 maç), Elo</td><td>⏳</td><td><code>eval.py</code> C++ rakibi desteklemez; turnuva altyapısı temel olabilir</td></tr>
+</table>
+
+</body>
+</html>

@@ -57,7 +57,7 @@ bilmez; paket alır, uçuş komutu, atış ve kanal değerleri alır.
 | `BVR_RECORDINGS` | ortam değişkeni | Kayıt kök klasörü (varsayılan: depo kökünde `recordings/`) | `$env:BVR_RECORDINGS="D:\kayitlar"` |
 | Fizik sabitleri | [jsbsim_model.py](simulator/physics/jsbsim_model.py) başı | `PHYSICS_DT_S = 1/120` | değiştirmeyin |
 | Uçuş kontrol sabitleri | [parameters.py](simulator/flight_control/parameters.py) | `DEFAULT_G_LIMIT`, `K_H`, `VZ_UP_MAX`... | `DEFAULT_G_LIMIT = 6.0` |
-| `TRUTH_MODES`, `MAX_MESSAGE_BYTES` | [remote.py](simulator/remote.py), [connector.py](simulator/connector.py) | `all/own`; satır başına en çok 1 MiB | |
+| `TRUTH_MODES`, `MAX_MESSAGE_BYTES` | sözleşmede: [controller.py](../bvr-protocol/bvr_protocol/controller.py), [message.py](../bvr-protocol/bvr_protocol/message.py) | `all/own`; satır başına en çok 1 MiB | |
 
 CLI değerleri YAML'ın üstüne yazılır (`apply_arguments`). Birimler: konum derece, irtifa metre, hız m/s; **kayıtta** ft/kt.
 

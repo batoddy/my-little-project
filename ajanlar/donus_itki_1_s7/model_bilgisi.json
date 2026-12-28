@@ -1,0 +1,25 @@
+{
+  "observation_version": "bvr-gozlem-1",
+  "observation_size": 122,
+  "action_set": "turn_throttle",
+  "action_names": [
+    "sol 4g rölanti",
+    "sol 3g rölanti",
+    "sol 2g rölanti",
+    "sol 1.5g rölanti",
+    "düz rölanti",
+    "sağ 1.5g rölanti",
+    "sağ 2g rölanti",
+    "sağ 3g rölanti",
+    "sağ 4g rölanti",
+    "sol 4g askeri",
+    "sol 3g askeri",
+    "sol 2g askeri",
+    "sol 1.5g askeri",
+    "düz askeri",
+    "sağ 1.5g askeri",
+    "sağ 2g askeri",
+    "sağ 3g askeri",
+    "sağ 4g askeri"
+  ]
+}

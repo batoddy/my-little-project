@@ -128,6 +128,20 @@ class JSBSimModel:
         """Gövde açısal hızları p (yatış), q (yunuslama), r (sapma), °/s."""
         return [self.fdm[f"velocities/{axis}-rad_sec"] * 180.0 / math.pi for axis in ("p", "q", "r")]
 
+    def control_state(self):
+        """Uçuş kontrolünün (aml.py) her fizik adımında okuduğu değerler tek çağrıda, sıcak yol için:
+        (v_kuzey, v_doğu, v_aşağı m/s, yatış, yunuslama, yön °, irtifa MSL m, yük g, dinamik basınç Pa, yatış hızı p °/s).
+        Her değer yukarıdaki property'siyle aynı ifadeyle hesaplanır: sonuç birebir aynıdır."""
+        fdm = self.fdm
+        return (fdm["velocities/v-north-fps"] * METERS_PER_FOOT,
+                fdm["velocities/v-east-fps"] * METERS_PER_FOOT,
+                fdm["velocities/v-down-fps"] * METERS_PER_FOOT,
+                fdm["attitude/phi-deg"], fdm["attitude/theta-deg"], fdm["attitude/psi-deg"],
+                fdm["position/h-sl-meters"],
+                fdm["forces/load-factor"],
+                fdm["aero/qbar-psf"] * 47.880259,
+                fdm["velocities/p-rad_sec"] * 180.0 / math.pi)
+
     @property
     def flight_path_deg(self):
         """Uçuş yolu açısı γ ve iz açısı χ (hız vektörünün yönü), derece."""

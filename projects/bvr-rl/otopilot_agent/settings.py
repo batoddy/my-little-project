@@ -4,7 +4,8 @@ Bir aşama klasörü:
   scenario.yaml  sim senaryosu (sim'in kendi biçimi: başlangıç konumları, mühimmat)
   episode.yaml   bölümün örneklenmesi, süre sınırı, sınav uçuşları, önceki aşamalardan karışım
   train.yaml     karar sayısı, paralel ortam, PPO ayarları, sınav aralığı
-  pilot.py       yalnız episode.yaml'da enemy_pilot yoksa: kırmızının pilotu, enemy_pilot(rng) → (pilot, rapor için açıklama)
+  pilot.py       yalnız episode.yaml'da enemy_pilot yoksa: kırmızının pilotu, enemy_pilot(rng) → (pilot, rapor için açıklama);
+                 pilot yerine hazır bir kontrolcü de dönebilir (ör. C++ köprüsü, otopilot_bridge.controller.CppController)
 Kırmızının pilotu çoğunlukla bir pilot dosyasıdır: episode.yaml → enemy_pilot: <ad> → packages/bvr-pilots/pilotlar/<ad>.yaml.
 pilot.py yalnız dosyaya sığmayan pilotlarda kalır (1_atis, 3_savunma, 8_self_play)."""
 import functools

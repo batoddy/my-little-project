@@ -1,27 +1,40 @@
-"""Bir bölümü tick tick koşar: sim'in oturum döngüsü (simulator/session.py) + her uçağa bir Python pilotu (PilotController).
-Her tick: her pilot kendi Picture'ından karar verir → kararlar kayda yazılır → tek step → Picture'lar güncellenir.
+"""Bir bölümü tick tick koşar: sim'in oturum döngüsü (simulator/session.py) + her uçağa bir kontrolcü.
+Python pilotu PilotController'la sarılır; hazır bir kontrolcü (ör. C++ köprüsü, otopilot_bridge) olduğu gibi kullanılır.
+Her tick: kontrolcüler karar verir → kararlar kayda yazılır → tek step → Picture'lar güncellenir.
 RL ortamı bir karar adımında birkaç tick atar (env/combat_env.py)."""
 from bvr_pilots.controller import PilotController
 from bvr_pilots.picture import Picture
+from bvr_protocol.controller import Controller
 from otopilot_agent.recording.episode_recorder import agent_annotate, controller_info, decision_channels, make_recorder
 from simulator.session import Session
 
 
 class EpisodeRunner:
-    # pilots: {uçak id: Pilot}; id'ler senaryodaki uçaklar. recording_path: kaydın klasörü; None ise kayıt yok (eğitim: hız).
-    # insight_columns: kayda her uçak için yazılacak ek sütunlar (ajanın iç bilgileri); kararında olmayan uçakta boş kalır.
+    # pilots: {uçak id: Pilot ya da Controller}; id'ler senaryodaki uçaklar. recording_path: kaydın klasörü; None ise kayıt
+    # yok (eğitim: hız). insight_columns: kayda her uçak için yazılacak ek sütunlar (ajanın iç bilgileri); kararında olmayan
+    # uçakta boş kalır.
     def __init__(self, scenario, pilots, missile_slots, recording_path=None, insight_columns=()):
         aircraft_types = {aircraft_id: agent["type"] for aircraft_id, agent in scenario["agents"].items()}
         self.recorder = make_recorder(scenario, recording_path) if (recording_path is not None) else None
-        self.controllers = {aircraft_id: PilotController(aircraft_id, pilot, Picture(missile_slots, aircraft_types),
-                                                         channels=decision_channels(insight_columns),
-                                                         annotate=agent_annotate(tuple(insight_columns)),
-                                                         kind=controller_info(pilot)["kind"],
-                                                         is_recording=self.recorder is not None)
-                            for aircraft_id, pilot in pilots.items()}
-        self.pictures = {aircraft_id: controller.picture for aircraft_id, controller in self.controllers.items()}
+        self.controllers = {}
+        self.pictures = {}                    # her uçağın Picture'ı: ortam, ödül ve koşullar buradan okur
+        self.watched_ids = []                 # hazır kontrolcülerin uçakları: Picture'larını runner günceller
+        for aircraft_id, pilot in pilots.items():
+            if (isinstance(pilot, Controller)):
+                self.controllers[aircraft_id] = pilot
+                self.pictures[aircraft_id] = Picture(missile_slots, aircraft_types)
+                self.watched_ids.append(aircraft_id)
+            else:
+                controller = PilotController(aircraft_id, pilot, Picture(missile_slots, aircraft_types),
+                                             channels=decision_channels(insight_columns),
+                                             annotate=agent_annotate(tuple(insight_columns)),
+                                             kind=controller_info(pilot)["kind"],
+                                             is_recording=self.recorder is not None)
+                self.controllers[aircraft_id] = controller
+                self.pictures[aircraft_id] = controller.picture
         self.session = Session(scenario, self.controllers, recorder=self.recorder)
         self.session.start()
+        self.update_watched_pictures()
 
     # Sim bitti mi: süre doldu ya da bir takım bitti ve havada füze yok.
     @property
@@ -30,6 +43,12 @@ class EpisodeRunner:
 
     def tick(self):
         self.session.step()
+        self.update_watched_pictures()
+
+    # Hazır kontrolcülerin uçakları için PilotController'ın kendi yaptığı iş: Picture'ı tick'in paketinden güncellemek.
+    def update_watched_pictures(self):
+        for aircraft_id in self.watched_ids:
+            self.pictures[aircraft_id].update(self.session.packets[aircraft_id], self.session.time_s)
 
     # Bölüm sonu satırı: tek uçağın ek bir karar satırı, son ölçümün zamanıyla (kayıt yoksa bir şey yapmaz).
     # Karar satırları her kararda bir önceki adımın bilgisini taşır; son adımın sonucu ancak bölüm bitince yazılabilir.

@@ -11,6 +11,7 @@ TCP'deki karşılığı hello_ack (ControllerInfo) ve command (ControllerOutput)
 from dataclasses import dataclass, field
 
 PROTOCOL_VERSION = "3.0"
+TRUTH_MODES = ("all", "own")   # hello_ack.truth: all = bütün uçakların paketi, own = yalnız yönettiklerininki
 
 
 @dataclass
@@ -51,3 +52,57 @@ class Controller:
 
     def finish(self, tick, outcome):
         """Oturum sonu: sonuç ve sebep."""
+
+
+# =====================================================================================================================
+# MESAJ VERİSİ → PYTHON TİPLERİ: hello_ack ve command'ın kabul kuralları. Taşıma yolundan bağımsızdır: sim'in TCP
+# geçidi ve süreç içi kontrolcüler (ör. C++ köprüsü) aynı kuralla kabul eder. Sözleşmeye uymayan veride ValueError.
+# =====================================================================================================================
+
+@dataclass
+class HelloAck:
+    """Kabul edilmiş bir hello_ack: istemcinin yöneteceği uçaklar, hangi paketleri göreceği ve kendini tanıtması."""
+    aircraft_ids: list
+    truth: str                                  # TRUTH_MODES'tan biri
+    info: ControllerInfo
+
+
+# available: hello'da istemciye boşta bildirilen uçaklar. hello_ack'te uçak listesi boşsa bunların hepsi istenmiş sayılır.
+def read_hello_ack(data, available):
+    if (str(data.get("protocol")) != PROTOCOL_VERSION):
+        raise ValueError(f"İstemci protokolü {data.get('protocol')!r}; sim {PROTOCOL_VERSION} konuşur.")
+    requested = list(data.get("aircraft") or available)
+    unknown = [aircraft_id for aircraft_id in requested if (aircraft_id not in available)]
+    if (unknown):
+        raise ValueError(f"İstemci yönetemeyeceği uçak istedi: {unknown} (boşta: {available})")
+    truth = data.get("truth", "all")
+    if (truth not in TRUTH_MODES):
+        raise ValueError(f"truth {TRUTH_MODES} olmalı.")
+    controller = data.get("controller") or {}
+    info = ControllerInfo(name=str(controller.get("name", "tcp istemcisi")), kind=str(controller.get("kind", "tcp")),
+                          version=str(controller.get("version", "")),
+                          decision_every_ticks=int(data.get("decision_every_ticks", 1)),
+                          channels={aircraft_id: (data.get("annotations") or {}).get(aircraft_id, {}).get("channels", [])
+                                    for aircraft_id in requested})
+    if (info.decision_every_ticks < 1):
+        raise ValueError("decision_every_ticks en az 1 olmalı.")
+    hello_ack = HelloAck(aircraft_ids=requested, truth=truth, info=info)
+    return hello_ack
+
+
+# aircraft_ids: istemcinin yönettiği uçaklar; her biri için tam bir komut beklenir. Dönüş: {uçak id: ControllerOutput}.
+def read_command(data, aircraft_ids):
+    items = data.get("aircraft")
+    if (not isinstance(items, list)):
+        raise ValueError("command.aircraft liste olmalı.")
+    outputs = {}
+    for item in items:
+        aircraft_id = item.get("id") if (isinstance(item, dict)) else None
+        if (aircraft_id not in aircraft_ids):
+            raise ValueError(f"İstemci yönetmediği uçağa komut verdi: {aircraft_id}")
+        outputs[aircraft_id] = ControllerOutput(flight=dict(item["flight"]), launch=list(item.get("launch", [])),
+                                                annotations=dict(item.get("annotations") or {}))
+    missing = [aircraft_id for aircraft_id in aircraft_ids if (aircraft_id not in outputs)]
+    if (missing):
+        raise ValueError(f"Komutta uçak eksik: {missing}")
+    return outputs

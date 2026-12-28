@@ -1,0 +1,265 @@
+
+# Ajan Tarifi: `ajan_v5`
+
+> **Kaynak:** Bu konuşmada kararlaştırdığımız tasarım + `workspace-sade` mevcut altyapısı (`ingredients_claude.md`).
+> Henüz karar verilmeyen alanlar `—` olarak bırakılmıştır.
+
+---
+
+## 0. Kimlik ve Soy Ağacı
+
+| Alan                      | Değer                                                                                                                                                                            |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ajan adı                 | `ajan_v5.0`                                                                                                                                                                     |
+| Durum                     | `kilitli (uygulama öncesi)`                                                                                                                                                     |
+| Tarih                     | `2026-12-28`                                                                                                                                                                    |
+| Depo / Dal / Commit       | `workspace-sade` · `—`                                                                                                                                                      |
+| Üzerine kurulduğu model | `Yok` *(sıfırdan; Aşama 1: `otopilot_cpp_multi_pilot` `standart_skate` taklidi)*                                                                                               |
+| Uçak profili             | `F-16` (art yakıcısız, `throttle_mil = 0.50`, max `4g`)                                                                                                                        |
+| Bilgi modeli              | **Tam bilgi** (`sensors: false`: düşman ve düşman füzeleri gerçek konumla, RWR boş)                                                                                |
+| Boyut                     | **2D — sabit `10.000 m` (`32.808 ft`)**                                                                                                                                         |
+| Gözlem sürümü         | `tam-1` (`129` ham sayı: `45` düz + `4×13` düşman füzesi + `4×8` kendi füzem → Attention Pooling ile `109` giriş) |
+| Hipotez                   | `standart_skate` BC taklidi + 6'lı BC-IOSM rakip takımı + sade/enerji-PBRS ödüllü C++ çapalı PFSP self-play, kural tabanlı müfredattan daha temiz ve öldürücü 2D BVR üretir. |
+
+---
+
+## 1. Ajan (Algoritma ve Hiperparametreler)
+
+### A. Algoritma ve Ağ Mimarisi
+
+```text
+  45 düz girdi (kendim + düşman + sayılar + geçmiş) ──────────────┐
+  4 × 13 düşman füzesi (sıralamasız) ─► Attention Pooling (32) ───┼─► 109 vektör ─┬─► Aktör  [256, 256] ─► [9, 3, 2]
+  4 × 8  kendi füzem   (sıralamasız) ─► Attention Pooling (32) ───┘               └─► Kritik [256, 256] ─► V(s)
+```
+
+| Bileşen | Değer | Açıklama |
+|---|---|---|
+| Algoritma | `PPO` (`stable-baselines3 2.9.2`) | Özel `MaskedActorCriticPolicy` (tetik kilitliyken "at" logit'i `−1e8`) |
+| Hafıza | `Yok` (MLP) | Elle verilen geçmiş: `son_manevra`, `son_itki`, `atis_bekleme`, `atis_onay_sayaci` |
+| Füze Kodlayıcı | `2 × Attention Pooling` (`32` + `32`) | Düşman (`4×13`) ve kendi (`4×8`) füzeleri ayrı kodlanır; boş yuvalar (`var_mi=0`) `−∞` maskeli |
+| Aktör Ağı (Politika) | `[256, 256]` (`Tanh`) | Kritik ağdan ayrı; çıkış `[9 manevra, 3 itki, 2 ateş]` |
+| Kritik Ağı (Değer) | `[256, 256]` (`Tanh`) | Aktör ağdan ayrı; çıkış tek skaler `V(s)` |
+
+### B. PPO ve Eğitim Hiperparametreleri
+
+| Parametre | Değer | Açıklama |
+|---|---|---|
+| `decision_ticks` (karar adımı) | `2.0 s` (`24 tick × 1/12 s`) | Ajanın yeni komut üretme aralığı |
+| `gamma` | `0.995` | Gelecek ödül indirim faktörü |
+| `gae_lambda` | `0.95` | Avantaj (GAE) önyargı–varyans dengesi |
+| `clip_range` | `0.2` | PPO politika güncelleme kırpma sınırı |
+| `vf_coef` / `max_grad_norm` | `0.5` / `0.5` | Değer kaybı ağırlığı ve gradyan kırpma sınırı |
+| `learning_rate` (`lr`) | `0.0003` | Adam öğrenme hızı |
+| `ent_coef` | `0.004` | Keşif (entropi) katsayısı |
+| Kafa entropi çarpanları | `itki × 0.15` · `ateş × 0.05` | Manevraya göre itki ve ateş kafalarının keşif ağırlığı |
+| `n_envs` × `n_steps` | `14 × 512` (`7.168` karar) | Her PPO güncellemesinde toplanan toplam karar sayısı |
+| `batch_size` / `n_epochs` | `256` / `10` | Mini-yığın boyutu ve veri üzerinden geçiş sayısı |
+| `seed` | `0` | Tekrarlanabilirlik tohumu |
+| Kritik ön-ısıtma (BC → PPO) | `50.000` karar | Aşama 2: aktör dondurulup yalnız `V(s)` eğitilir |
+| KL-çapası (BC → PPO) | `β: 0.02 → 0.00` (`300.000` karar) | Aşama 3 başında BC politikasından ani kopmayı önleyen doğrusal sönümlenen KL cezası |
+
+---
+
+## 2. Ortam
+
+- **Simülatör:** `bvr-sim` (Python) + JSBSim F-16; fizik adımı `1/120 s`, tick `1/12 s`
+- **Uçaklar:** Mavi `F-16` · Kırmızı `F-16`
+- **İrtifa:** Sabit **`10.000 m`** (`32.808 ft`, 2D)
+- **Füze:** `AIM-120C5` · Mavi `4` · Kırmızı `4`
+- **Sensörler:** Kapalı (`source: truth`), RWR boş
+- **Saha Sınırı:** Yok (kapalı)
+- **Bölüm Süresi:** `600 s`
+- **Atış Kuralları:** Salvo bekleme `10.0 s` · Atış onayı: art arda `2 adım` "at"
+
+---
+
+## 3. Ödül Fonksiyonu
+
+> Kararlaştırılan sade **1–2–3 paketi**: Terminal sıralama + Zaman maliyeti + Özgül Enerji PBRS & Zarf Tabanı.
+
+### A. Bölüm Sonu (Terminal)
+
+| Sonuç                                 | Değer            | Açıklama                               |
+| -------------------------------------- | ----------------- | ---------------------------------------- |
+| Düşmanı düşürme (`enemy_down`) | `+1.00`         | Mavi sağ, kırmızı vuruldu            |
+| Rafta kalan füze (`missile_value`)  | `+0.04 / füze` | Yalnız `enemy_down` durumunda         |
+| Kimse düşmedi (`no_kill`)          | `-0.45`         | Süre doldu (mavi sağ, kırmızı sağ) |
+| Takas (`trade`)                      | `-0.65`         | İki taraf da düştü                   |
+| Vurulma / Çakılma (`hit`)          | `-1.00`         | En kötü sonuç                         |
+
+### B. Sürekli (Adım-Başı)
+
+| Kalem                                   | Değer              | Koşul / Açıklama                                                                |
+| --------------------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
+| Geçen zaman (`idle_step`)            | `-0.0015 / adım` | Pasif barışı ve süre doldurmayı kapatır                                      |
+| Zarf güvenlik tabanı (`low_energy`) | `-0.004 / adım`  | Güvenli bölgede `0`; yalnız `< 0.50 Mach` (3D'de ek `< 3000 ft`) altında |
+
+### C. Potansiyel — PBRS (`F = γ · Φ(s') − Φ(s)`)
+
+| Potansiyel Bileşeni                     | Formül / Ağırlık                                   | Açıklama                                                                                      |
+| ---------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| **Özgül Enerji (`Φ_enerji`)** | `Φ_enerji = w_E · clip((h + v² / (2g)) / H_ref, 0, 1)` · `w_E = 0.08` · `H_ref = 17.000 m` | Sabit `10 km` 2D'de hızı/enerjiyi korur; dalışı veya tırmanışı bozmaz |
+
+- **PBRS koşulları** (sömürülemezlik garantisi bunlara bağlı):
+  - `F`'deki `γ`, PPO'nun `γ`'sıyla **aynı** olmalı (`0.995`).
+  - `Φ = 0` yalnız **gerçek bitişte** (düşürdü / vuruldu / takas). **Süre dolumunda (truncation) `Φ` sıfırlanmaz**: orada PPO son
+    durumun değerinden tahmin yürütür (bootstrap), `Φ`'yi sıfırlamak küçük bir sapma yaratır.
+
+### D. Olay Ödülleri
+
+- `Yok` *(pitbull / datalink ödülü konmadı)*
+
+---
+
+## 4. Çıktı Kafaları (Eylem Uzayı)
+
+**Toplam Yapı:** `[9 × 3 × 2]` *(3D'de 4. irtifa kafası eklenecek)*
+
+| Kafa                 | Seçenek          | Detay                                                                                                                            |
+| -------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Manevra** | `9` (`turns`) | `sol 4g` · `sol 3g` · `sol 2g` · `sol 1.5g` · `düz` · `sağ 1.5g` · `sağ 2g` · `sağ 3g` · `sağ 4g` |
+| **2. İtki**   | `3`             | `rölanti (0.10)` · `orta (0.30)` · `askeri (0.50)` *(art yakıcısız)*                                               |
+| **3. Ateş**   | `2`             | `atma (0)` · `at (1)` (maskeli: WEZ, radar gimbal, hazır füze, salvo bekleme uygunsa açılır)                           |
+
+---
+
+## 5. Girdiler (Gözlem Uzayı)
+
+> Sürüm: **`tam-1`** — Toplam **`129` ham sayı** (`15 + 14 + 52 + 4 + 32 + 12`).
+> Düşman füzeleri (`4 × 13`) ve kendi füzelerim (`4 × 8`) **sıralamasız** olarak sabit 4 yuvada verilir ve ağ içinde
+> ayrı **Attention Pooling** kodlayıcılarından (`32` + `32` boyut) geçer; boş yuvalar (`var_mi = 0`) maskelenir.
+
+### 5.1. Ortam ve Kendi Uçağım (`15 sayı`)
+
+| # | Girdi Adı | Birim | Normalizasyon / Ölçek | Açıklama |
+|---|---|---|---|---|
+| 1 | `irtifa` | `ft` | `/ 40.000` | Deniz seviyesinden irtifa |
+| 2 | `Mach` | `Mach` | `/ 2.0` | Anlık Mach sayısı |
+| 3 | `g_yuku` | `g` | `/ profile.max_g` | Anlık normal yük faktörü |
+| 4–5 | `yatis (sin, cos)` | `rad` | `sin(φ), cos(φ)` (`[-1, 1]`) | Yatış açısı |
+| 6 | `tirmanma` | `oran` | `sin(γ)` (`[-1, 1]`) | Uçuş yolu eğim açısının sinüsü |
+| 7 | `donus_hizi` | `°/s` | `/ 20.0` | Baş değişim açısal hızı |
+| 8 | `ileri_ivme` | `g` | `× 1.0` | Eksenel ivmelenme |
+| 9 | `gecen_sure` | `s` | `/ 600.0` (`0..1`) | Bölüm başından beri geçen zaman |
+| 10 | `atis_bekleme` | `s` | `/ 10.0` (`0..1`) | İki atış arası kalan salvo bekleme süresi |
+| 11 | `tetik_acik_mi` | `bayrak` | `0` veya `1` | Ateş maskesi açık mı |
+| 12 | `atis_onay_sayaci` | `adım` | `/ 2.0` (`0..1`) | Ardışık "at" onay sayacı |
+| 13 | `yakit_miktari` | `0..1` | `kalan / baslangic` | Kalan yakıt miktarı |
+| 14 | `savas_irtifasina_gore` | `ft` | `(h − h_savas) / 10.000` | Savaş irtifasından sapma |
+| 15 | `kendi_radar_gimbal_payim` | `oran` | `(own_gimbal − abs(ATA)) / own_gimbal` | `+1` tam burunda, `0` radar sınırı (crank), `< 0` radar dışı |
+
+### 5.2. Düşman Uçak (`14 sayı`)
+
+| # | Girdi Adı | Birim | Normalizasyon / Ölçek | Açıklama |
+|---|---|---|---|---|
+| 1 | `gorunur_mu` | `bayrak` | `0` veya `1` | Sensörsüz modda hep `1` |
+| 2 | `menzil` | `NM` | `/ 100.0` | Düşmana 3B mesafe |
+| 3–4 | `ATA (sin, cos)` | `rad` | `sin(ATA), cos(ATA)` (`[-1, 1]`) | Kendi burnumdan düşmana açı |
+| 5 | `irtifa_farki` | `ft` | `Δh / 10.000` | Düşman irtifa farkı |
+| 6–7 | `TA (sin, cos)` | `rad` | `sin(TA), cos(TA)` (`[-1, 1]`) | Düşmanın burnunun bana açısı |
+| 8 | `hiz` | `kt` | `/ 1000.0` | Düşman gerçek hava hızı (TAS) |
+| 9 | `kapanma` | `kt` | `/ 2500.0` | İki uçak arası kapanma hızı |
+| 10 | `menzil / Rmax_im` | `oran` | `min(R / Rmax, 5.0)` | Kendi WEZ azami menziline oran (kendi HUD DLZ) |
+| 11 | `menzil / NEZ_im` | `oran` | `min(R / NEZ, 5.0)` | Kendi NEZ'ime oran (kendi HUD DLZ) |
+| 12 | `dusman_donus_hizi` | `°/s` | `/ 20.0` | Düşmanın baş değişim açısal hızı (işaretli) |
+| 13 | `dusman_dikey_hizi` | `oran` | `sin(γ_düşman)` (`[-1, 1]`) | Düşmanın tırmanış/dalış eğimi |
+| 14 | `son_dusman_atisindan_sure` | `s` | `min(τ, 120.0) / 60.0` (`0..2.0`) | Düşmanın son atışından beri geçen süre |
+
+### 5.3. Düşman Füzeleri (`4 yuva × 13 = 52 sayı` — sıralamasız → Attention Pooling)
+
+| # | Girdi Adı | Birim | Normalizasyon / Ölçek | Açıklama |
+|---|---|---|---|---|
+| 1 | `var_mi` | `bayrak` | `0` veya `1` | Bu yuvada havada füze var mı (`0` ise Attention maskeli) |
+| 2 | `menzil` | `NM` | `/ 100.0` | Füzenin bana 3B mesafesi |
+| 3–4 | `ATA (sin, cos)` | `rad` | `sin(ATA), cos(ATA)` (`[-1, 1]`) | Burnuma göre füzenin konumu |
+| 5 | `irtifa_farki` | `ft` | `Δh / 10.000` | Füzenin irtifa farkı |
+| 6 | `Mach` | `Mach` | `/ 4.0` | Füze hızı |
+| 7 | `kapanma` | `kt` | `/ 2500.0` | Füzenin bana kapanma hızı |
+| 8–9 | `goreli_hiz_yonu (sin, cos)` | `rad` | `sin(ψ_m − ψ_own), cos(ψ_m − ψ_own)` | Füzenin burnumuza göre göreli uçuş yönü |
+| 10 | `los_rate` | `°/s` | `clip(λ̇ / 10.0, -3.0, 3.0)` | Görüş hattı açısal hızı (`≈ 0`: çarpışma rotası) |
+| 11 | `atistan_gecen_sure` | `s` | `min(τ, 120.0) / 60.0` (`0..2.0`) | Füzenin atılmasından beri geçen süre |
+| 12 | `fuze_ivmesi` | `g` | `clip(a_m / 20.0, -2.0, 2.0)` | Füzenin hız değişimi (`+`: motor yanıyor, `−`: enerji kaybı) |
+| 13 | `pitbull_mu` | `bayrak` | `0` veya `1` | Aktif arayıcı açık mı (RWR ikazı) |
+
+### 5.4. Füze Sayıları (`4 sayı`)
+
+| # | Girdi Adı | Birim | Normalizasyon / Ölçek | Açıklama |
+|---|---|---|---|---|
+| 1 | `rafimda_hazir` | `adet` | `/ 6.0` | Atılmaya hazır kendi füzem |
+| 2 | `dusmanin_attigi` | `adet` | `/ 6.0` | Düşmanın toplam attığı füze |
+| 3 | `havada_dusman_fuzesi` | `adet` | `/ 6.0` | Havadaki düşman füzesi |
+| 4 | `havada_kendi_fuzem` | `adet` | `/ 6.0` | Havadaki kendi füzem |
+
+### 5.5. Kendi Füzelerim (`4 yuva × 8 = 32 sayı` — sıralamasız → Attention Pooling)
+
+| # | Girdi Adı | Birim | Normalizasyon / Ölçek | Açıklama |
+|---|---|---|---|---|
+| 1 | `var_mi` | `bayrak` | `0` veya `1` | Bu yuvada havada kendi füzem var mı (`0` ise Attention maskeli) |
+| 2 | `Mach` | `Mach` | `/ 4.0` | Füzemin hızı |
+| 3 | `gudumlu_mu` | `bayrak` | `0` veya `1` | Datalink veya seeker güdümü aktif mi |
+| 4 | `pitbull_mu` | `bayrak` | `0` veya `1` | Aktif arayıcıya geçti mi |
+| 5 | `hedefe_menzil` | `NM` | `/ 100.0` | Füzemin hedefe 3B mesafesi |
+| 6 | `hedefe_kapanma` | `kt` | `/ 2500.0` | Füzemin hedefe kapanma hızı |
+| 7 | `hedefe_kalan_sure` | `s` | `min(TTI, 120.0) / 60.0` (`0..2.0`) | Füzemin hedefe varış süresi (F-16 HUD `T##`) |
+| 8 | `pitbulla_kalan_sure` | `s` | `min(t_pitbull, 120.0) / 60.0` (`0..2.0`) | Pitbull'a kalan süre (F-16 HUD `A##`; `pitbull` ise `0`) |
+
+### 5.6. Geçmiş (`9 + 3 = 12 sayı`)
+
+| # | Girdi Adı | Birim | Normalizasyon / Ölçek | Açıklama |
+|---|---|---|---|---|
+| 1–9 | `son_manevra` | `one-hot` | `0` veya `1` (`9` kanal) | Önceki adımda seçilen manevra |
+| 10–12 | `son_itki` | `one-hot` | `0` veya `1` (`3` kanal) | Önceki adımda seçilen itki |
+
+---
+
+## 6. Eğitim Planı
+
+- **Tür:** `standart_skate` Taklit (`BC`) + 6'lı `BC-IOSM` Rakip Takımı → Kritik Ön-Isıtma → `IOSM + PFSP + 6 C++` Çapalı 2D PPO
+- **C++ Öğretmen / Rakip Motoru:** `projects/otopilot_cpp_multi_pilot/otopilot_bridge.dll` (`6` pilot tipi, `--2d` zarfı: `max_thr = 0.50`, `max_g = 4.0`, sabit `10.000 m`)
+- **Başlangıç Geometrileri (`10 km`):** `30–65 NM` mesafe, kafa-kafaya + sol/sağ çapraz açılar + hafif hız/enerji farkları
+
+| # | Aşama | Tür | Öğretmen / Rakip(ler) & Oran | Miktar | Geçiş / Bitiş Şartı |
+|---|---|---|---|---|---|
+| **0** | Nicemleme Kapısı | Doğrulama | Kuantize `standart_skate` (`turns 4g`, `2.0 s`, `2-adım ateş`) vs. 6 C++ pilotu | `60` maç | Temiz crank/savunma ve makul hayatta kalma; ciddi kayıp yok |
+| **1a** | 6'lı `BC-IOSM` Rakip Takımı | Gözetimli (`BC`) | 6 C++ pilotunun her biri (`jitter = 0.0`) için ayrı BC ağı (`~400` uçuş/pilot) | `6 × 3 = 18` kopya (`ep2–3` acemi, `ep8–10` orta, `ep25` usta) | 6 stilin kademeli, vurulabilir sinir ağı rakipleri hazır |
+| **1b** | Ana Ajan `BC` Ön-Eğitimi | Gözetimli (`BC`) | Mavi: tek öğretmen `standart_skate` (`jitter = 0.0`, `%8` DART gürültüsü) · Kırmızı: 6 C++ pilotu (`jitter = 0.08`) | `1.500` uçuş (`~200k–250k` karar) | `60` maçlık ana sınavda çakılmasız, temiz crank/savunma + BVR-Viewer onayı |
+| **2** | Kritik Ön-Isıtma | PPO (aktör donuk) | `IOSM` + 6 C++ karışımı | `50.000` karar | Değer ağı `V(s)` kararlı hâle gelir |
+| **3** | 2D PPO + Çapalı Self-Play | PPO (`PFSP` + `KL-çapası`) | **`%45` Self-Play (`PFSP`, her `100k`'da kopya)** · **`%30` 6'lı `BC-IOSM` (18 rakip)** · **`%25` Gerçek 6 C++ (`jitter = 0.08`)** | `3.000.000` karar (`KL β: 0.02 → 0` ilk `300k`) | Her `250k` adımda standart karne + Bölüm 7 mezuniyet eşiği |
+
+- **Ateş etiketi (Aşama 0, 1a ve 1b):** C++ ateş ettiği tick'te hemen atar; ajan art arda `2 adım` "at" ister. C++'ın atışı
+  **2 adımlı onaylanmış gibi** etiketlenir:
+  - **BC verisi (1a, 1b; kayıt sonrası):** C++'ın ateş ettiği karar adımı `k` ise `k − 1` ve `k` adımları "at" etiketlenir; böylece
+    ajanın atışı C++ ile aynı adımda çıkar. `k − 1`'de tetik kapalıysa (o adımda "at" seçilemez) `k` ve `k + 1` etiketlenir (atış `2 s` gecikir).
+  - **Kuantize öğretmen (Aşama 0; uçuş sırasında):** Geriye bakılamadığı için C++'ın ateş kararı `k` ve `k + 1` adımlarında "at" olarak
+    uygulanır (atış `2 s` gecikir).
+  - Ateş kafası yalnız **tetik açıkken** öğrenilir (kilitli adımlarda ateş kaybı yok); seyrek olan "at" etiketi ağırlıklandırılır.
+
+---
+
+## 7. Değerlendirme Ölçütleri
+
+Her ara kontrolde (`BC`, `250k`, `500k`, …, `3M`) **birebir aynı sabit senaryolarla (`10 km`, `jitter = 0`, sabit tohumlar)** 4 katmanlı ölçüm yapılır:
+
+1. **Ana Sınav — `60` Maçlık Gerçek C++ Karnesi:**
+   - **6 gerçek C++ pilotu** (`standart_skate`, `kisa_skate`, `banzai`, `uzun_skate`, `flank_notcher`, `tuzak_kacan`) × **10 sabit başlangıç kombinasyonu** (`30 / 45 / 60 NM`, kafa-kafaya + sol/sağ çapraz + açısal avantaj/dezavantaj).
+   - **Metrikler (genel + 6 pilot kırılımı):** `Düşürme%` · `Hayatta Kalma%` · `Takas%` · `Berabere%` · `Ölüm%` · `Ortalama Atış` · `Füze Verimi (düşürme/atış)` · `Ortalama Süre` · `Ortalama Ödül`.
+2. **İlerleme Nabzı — `30` Maçlık `IOSM-Orta` Karnesi:**
+   - 6 `IOSM-Orta` BC rakibi × 5 sabit kombinasyon (özellikle ilk `500k` kararda öldürme becerisinin tırmanışını ölçer).
+3. **Elo Sıralaması:**
+   - Eğitim kontrol noktaları (`BC`, `500k`, `1M`, `1.5M`, `2M`, `2.5M`, `3M`) + 6 gerçek C++ pilotu aynı Elo tablosunda.
+4. **BVR-Viewer & Telemetri Uçuş Denetimi:**
+   - Her rakip tipinden 1–2 kayıt açılır: düz uçuş/dönüş dengesi (zikzak yok, sol/sağ dengeli), gaz (`0.10 / 0.30 / 0.50`) ve `Mach` yönetimi, tehditsiz datalink koparma `≈ 0`, gerçek `Crank → Pitbull → Out/Drag → Recommit` ve yakın bitiricilik kontrol edilir.
+
+### Mezuniyet (Başarı) Eşiği (`ajan_v5.0`)
+- **`IOSM-Orta` (30 maç):** `≥ %65` düşürme, `≤ %15` ölüm.
+- **Gerçek 6 C++ (60 maç):** Genel net skor pozitif (`düşürme > ölüm`), `standart_skate`'e karşı en az başa baş veya üstün, `banzai` ve `kisa_skate`'e karşı belirgin galibiyet.
+- **BVR-Viewer denetimi:** Temiz, hilesiz, gerçekçi 2D BVR uçuşu.
+
+---
+
+## 8. Sapmalar ve Sonuçlar *(Eğitim sırasında ve sonrasında doldurulur)*
+
+- **Sapmalar:** `—`
+- **Sonuç Özeti:** `—`
+- **Sonraki Sürüm Notu (`ajan_v5.1`):** `ajan_v5.0` 2D (`10 km`) mezuniyet eşiğini geçtikten sonra ayrı bir sürüm olarak aynı `tam-1` gözlem düzeninden sıcak başlatmayla 3D (irtifa kafası + `--3d` C++ rakipler) denenebilir.

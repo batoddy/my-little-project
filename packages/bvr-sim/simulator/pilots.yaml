@@ -7,6 +7,7 @@
 #   pilot:<ad ya da yol.yaml> : kurallı pilot dosyası; ad → packages/bvr-pilots/pilotlar/<ad>.yaml (ör. pilot:pilot_v4.1)
 #   model:<yol.zip>           : eğitilmiş RL modeli
 #   python:<modül:fonksiyon>  : kendi kontrolcü fabrikan: fonksiyon(uçak id, senaryo, **args) → Controller
+#                               ör. C++ otopilot süreç içinde (main.exe'siz): python:otopilot_bridge.controller:cpp_controller
 #
 # Uzun biçim, fabrikaya ayar vermek için (ör. pilotun tohumu; kısa biçimde 0):
 #   red: {type: python, factory: "bvr_pilots.controller:pilot_controller", args: {file: pilot_v4.1, seed: 3}}

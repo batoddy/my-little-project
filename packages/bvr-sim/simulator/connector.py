@@ -1,42 +1,11 @@
 """Tek TCP bağlantısında satır başına bir JSON mesajı gönder/al.
 
 Bu dosya simülasyon veya kayıt yapmaz. Python sunucu, C++ istemcidir.
+Mesaj zarfı (Message: kind, tick, data) sözleşmenin parçasıdır: bvr_protocol.message. Burada yalnız TCP taşıması var.
 """
-import json
 import socket
-from dataclasses import asdict, dataclass
 
-MAX_MESSAGE_BYTES = 1024 * 1024  # Satır sonu dahil en fazla 1 MiB.
-
-
-# =============================================================================
-# MESAJ BİÇİMİ — aynı zarfı Python ve C++ kullanır: kind, tick, data
-# =============================================================================
-
-@dataclass
-class Message:
-    kind: str
-    tick: int
-    data: dict
-
-    def __post_init__(self):
-        if self.kind not in ("hello", "hello_ack", "state", "command", "end"):
-            raise ValueError("Mesaj kind alanı hello, hello_ack, state, command veya end olmalı.")
-        if type(self.tick) is not int or self.tick < 0:
-            raise ValueError("Mesaj tick alanı negatif olmayan tam sayı olmalı.")
-        if not isinstance(self.data, dict):
-            raise ValueError("Mesaj data alanı JSON nesnesi olmalı.")
-
-    def encode(self):
-        text = json.dumps(asdict(self), ensure_ascii=False, allow_nan=False)
-        return (text + "\n").encode("utf-8")
-
-    @classmethod
-    def decode(cls, line):
-        value = json.loads(line)
-        if not isinstance(value, dict) or set(value) != {"kind", "tick", "data"}:
-            raise ValueError("Mesaj kind, tick ve data alanlarından oluşmalı.")
-        return cls(**value)
+from bvr_protocol.message import MAX_MESSAGE_BYTES, Message   # noqa: F401  (dışa açık)
 
 
 # =============================================================================

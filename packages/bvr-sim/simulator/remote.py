@@ -10,10 +10,8 @@ Senaryoda TCP'ye bırakılan bütün uçaklar sahiplenilene kadar yeni istemci b
 """
 import socket
 
-from simulator.connector import MAX_MESSAGE_BYTES, Message
-from simulator.session import PROTOCOL_VERSION, Controller, ControllerInfo, ControllerOutput
-
-TRUTH_MODES = ("all", "own")
+from bvr_protocol.controller import Controller, read_command, read_hello_ack
+from bvr_protocol.message import MAX_MESSAGE_BYTES, Message
 
 
 class RemoteClient:
@@ -77,27 +75,11 @@ class TcpGateway(Controller):
             print(f"İstemci bağlandı: {address[0]}:{address[1]} → {', '.join(client.aircraft_ids)} ({client.info.name})", flush=True)
         return infos
 
+    # Kabul kuralları sözleşmede (bvr_protocol.controller.read_hello_ack); burada sonuç istemciye yazılır.
     def accept_hello_ack(self, client, data, available):
-        if (str(data.get("protocol")) != PROTOCOL_VERSION):
-            raise ValueError(f"İstemci protokolü {data.get('protocol')!r}; sim {PROTOCOL_VERSION} konuşur.")
-        requested = list(data.get("aircraft") or available)               # boşsa kalan bütün uçaklar
-        unknown = [aircraft_id for aircraft_id in requested if (aircraft_id not in available)]
-        if (unknown):
-            raise ValueError(f"İstemci yönetemeyeceği uçak istedi: {unknown} (boşta: {available})")
-        truth = data.get("truth", "all")
-        if (truth not in TRUTH_MODES):
-            raise ValueError(f"truth {TRUTH_MODES} olmalı.")
-        controller = data.get("controller") or {}
-        client.aircraft_ids = requested
-        client.truth = truth
-        client.info = ControllerInfo(name=str(controller.get("name", "tcp istemcisi")), kind=str(controller.get("kind", "tcp")),
-                                     version=str(controller.get("version", "")),
-                                     decision_every_ticks=int(data.get("decision_every_ticks", 1)),
-                                     channels={aircraft_id: (data.get("annotations") or {}).get(aircraft_id, {}).get("channels", [])
-                                               for aircraft_id in requested})
-        if (client.info.decision_every_ticks < 1):
-            raise ValueError("decision_every_ticks en az 1 olmalı.")
-        infos = {aircraft_id: client.info for aircraft_id in requested}
+        hello_ack = read_hello_ack(data, available)
+        client.aircraft_ids, client.truth, client.info = hello_ack.aircraft_ids, hello_ack.truth, hello_ack.info
+        infos = {aircraft_id: hello_ack.info for aircraft_id in hello_ack.aircraft_ids}
         return infos
 
     # Karar zamanı gelen her istemciye state, sonra komutlar. packets: bütün uçakların paketleri (wants_all_packets).
@@ -108,23 +90,7 @@ class TcpGateway(Controller):
             client.send("state", tick, dict(time_s=time_s, aircraft=visible))
         outputs = {}
         for client in due:
-            outputs.update(self.read_command(client, client.receive("command", tick)))
-        return outputs
-
-    def read_command(self, client, data):
-        items = data.get("aircraft")
-        if (not isinstance(items, list)):
-            raise ValueError("command.aircraft liste olmalı.")
-        outputs = {}
-        for item in items:
-            aircraft_id = item.get("id") if (isinstance(item, dict)) else None
-            if (aircraft_id not in client.aircraft_ids):
-                raise ValueError(f"İstemci yönetmediği uçağa komut verdi: {aircraft_id}")
-            outputs[aircraft_id] = ControllerOutput(flight=dict(item["flight"]), launch=list(item.get("launch", [])),
-                                                    annotations=dict(item.get("annotations") or {}))
-        missing = [aircraft_id for aircraft_id in client.aircraft_ids if (aircraft_id not in outputs)]
-        if (missing):
-            raise ValueError(f"Komutta uçak eksik: {missing}")
+            outputs.update(read_command(client.receive("command", tick), client.aircraft_ids))
         return outputs
 
     def finish(self, tick, outcome):

@@ -35,6 +35,7 @@ Dosya düzeyinde harita: [README.md](README.md#dizin-haritası).
 | `common/` | Birim, açı, NED, formül yardımcıları | Nadiren |
 | `olcumler/` | Profil katsayılarının ölçüm kaynağı (betik, csv, notlar) | Yeniden ölçüm |
 | `tests/` | `maneuver_test.cpp` (CMake hedefi) | Test eklerken |
+| `bridge/` | `otopilot_bridge.dll`'in C arayüzü (`Sim::start` / `Sim::step`'i sarar); Python: [packages/otopilot-bridge](../../packages/otopilot-bridge/README.md) | C arayüzü değişince: `OTP_API_VERSION` ve `native.py` `API_VERSION` birlikte artar |
 | `third_party/nlohmann/` | JSON kütüphanesi | Dokunulmaz |
 
 Kural: protokol ayrıntısı yalnız `io/` içinde kalır; `control/`, `calculations/` ve `model/` JSON bilmez
@@ -61,8 +62,9 @@ cmake --build projects/otopilot-cpp/build
 ```
 
 `build/` bir kez kurulunca yalnız `cmake --build` yeter. Hedefler: `core` (statik kütüphane), `main` (`main.exe`, proje köküne çıkar),
-`maneuver_test` (`build/maneuver_test.exe`). Kaynaklar `GLOB_RECURSE` ile toplanır (`CONFIGURE_DEPENDS`): yeni `.cpp` dosyasını
-CMake'e yazmak gerekmez. Derleme `-Wall -Wextra`, Release, `-static`'tir (MinGW çalışma zamanı exe'nin içinde).
+`otopilot_bridge` (`otopilot_bridge.dll`, proje köküne çıkar), `maneuver_test` (`build/maneuver_test.exe`). `core`'un kaynakları
+`GLOB_RECURSE` ile toplanır (`CONFIGURE_DEPENDS`): yeni `.cpp` dosyasını CMake'e yazmak gerekmez. `bridge/` bilerek `core`'un dışındadır
+(`main.cpp` gibi bir giriş noktası); kendi hedefinde yazılıdır. Derleme `-Wall -Wextra`, Release, `-static`'tir (MinGW çalışma zamanı exe'nin içinde).
 Include yolları köke göredir: `#include "model/world.hpp"`.
 
 ## Ayarlar

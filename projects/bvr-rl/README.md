@@ -180,6 +180,20 @@ return ReactingPilot(crank_side), f"kovalar, füzeye crank {'sol' if crank_side 
 `exam_flight_index` sınavda uçuş sırasını verir (eğitimde `None`): ör. 7. aşamanın kırmızısı ilk atış doktrinini buna göre sırayla seçer (wez/dor/nez, 24 uçuşta 8/8/8).
 Füze sayısı pilotta değil `episode.yaml` `enemy_missiles`'tedir.
 
+`enemy_pilot` pilot yerine hazır bir **kontrolcü** de döndürebilir (`bvr_protocol.controller.Controller`); `EpisodeRunner` onu
+sarmadan kullanır ve uçağın `Picture`'ını kendisi günceller. Örnek, kırmızıyı C++ otopilot uçursun
+([packages/otopilot-bridge](../../packages/otopilot-bridge/README.md); DLL derlenmiş olmalı):
+
+```python
+from otopilot_bridge.controller import CppController
+from otopilot_agent.settings import load_common
+
+def enemy_pilot(rng, exam_flight_index=None):
+    return CppController(load_common().enemy_id), "C++ otopilot"
+```
+
+Not: `eval.py` kırmızıyı kendi oturumunda `PilotController`'la sarar; hazır kontrolcülü aşama orada henüz desteklenmez.
+
 ### 8. PPO hiperparametreleri
 
 Tüm aşamalar için `common.yaml` `training_defaults`, tek aşama için o aşamanın `train.yaml`'ı (aşama ezer). Sık oynananlar:

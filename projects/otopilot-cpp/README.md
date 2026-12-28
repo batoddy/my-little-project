@@ -6,6 +6,8 @@ Değiştirme ve yapılandırma: [GELISTIRME.md](GELISTIRME.md)
 (`hello` → `hello_ack` → her karar anında `state` / `command` → `end`) ve bir uçağı kurallı durum makinesiyle
 (`OtopilotFSM`, [control/fsm/](control/fsm)) uçurur. Kod kuralları: [KOD_STANDARTLARI.md](KOD_STANDARTLARI.md).
 Sözleşme: [packages/bvr-protocol](../../packages/bvr-protocol/README.md).
+Aynı döngü süreç içinde de çalışır: `otopilot_bridge.dll` ([bridge/](bridge/otopilot_bridge.hpp)) ve Python adaptörü
+[packages/otopilot-bridge](../../packages/otopilot-bridge/README.md); TCP ile birebir aynı kararı verir.
 
 ## Çalıştırma
 
@@ -45,7 +47,8 @@ projects/otopilot-cpp/build/maneuver_test.exe
 ```text
 projects/otopilot-cpp/
 ├── main.cpp                               (komut satırı, bağlantı, state → command döngüsü)
-├── CMakeLists.txt                         (core kütüphanesi, main, maneuver_test)
+├── bridge/otopilot_bridge.hpp / .cpp      (otopilot_bridge.dll: aynı döngünün C arayüzü; Python: packages/otopilot-bridge)
+├── CMakeLists.txt                         (core kütüphanesi, main, otopilot_bridge, maneuver_test)
 ├── README.md / GELISTIRME.md / KOD_STANDARTLARI.md
 ├── control/
 │   ├── sim.hpp / sim.cpp                  (adım sırası, iki OtopilotFSM)

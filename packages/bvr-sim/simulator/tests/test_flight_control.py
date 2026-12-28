@@ -132,5 +132,82 @@ class TurnScenarioTest(unittest.TestCase):
         self.assertLess(abs(model.roll_deg), 5.0)
 
 
+class FakeModel:
+    """AML'nin okuduğu değerleri veren, yazdığı kumandayı tutan model. Türetmeler JSBSimModel'in property'leriyle aynı."""
+
+    def __init__(self, state):
+        self.state = state                               # control_state() düzeni
+        self.controls = None
+
+    def control_state(self):
+        return self.state
+
+    velocity_ned_mps = property(lambda self: list(self.state[0:3]))
+    roll_deg = property(lambda self: self.state[3])
+    pitch_deg = property(lambda self: self.state[4])
+    yaw_deg = property(lambda self: self.state[5])
+    alt_m = property(lambda self: self.state[6])
+    load_factor = property(lambda self: self.state[7])
+    qbar_pa = property(lambda self: self.state[8])
+    body_rates_dps = property(lambda self: [self.state[9], 0.0, 0.0])
+
+    @property
+    def flight_path_deg(self):
+        north, east, down = self.velocity_ned_mps
+        return (math.degrees(math.atan2(-down, math.hypot(north, east))),
+                math.degrees(math.atan2(east, north)) % 360.0)
+
+    def set_controls(self, aileron, elevator, rudder, throttle):
+        self.controls = (aileron, elevator, rudder, throttle)
+
+
+class HotPathEquivalenceTest(unittest.TestCase):
+    """aml.py'nin satır içi hedef yolu (_update_target) başvuru yoluyla (_update_reference) bit düzeyinde aynı kumandayı verir.
+    FBW integrali ve doygunluk süresi adımdan adıma taşınır: doygunluk (g_plane) dalı da sınanır."""
+
+    def random_state(self, rng):
+        speed = rng.uniform(120.0, 480.0)
+        heading, climb = rng.uniform(-math.pi, math.pi), rng.uniform(-0.6, 0.6)
+        return (speed * math.cos(climb) * math.cos(heading), speed * math.cos(climb) * math.sin(heading),
+                -speed * math.sin(climb), rng.uniform(-180.0, 180.0), rng.uniform(-60.0, 60.0), rng.uniform(0.0, 360.0),
+                rng.uniform(500.0, 14000.0), rng.uniform(-1.0, 9.0), rng.uniform(1000.0, 70000.0), rng.uniform(-250.0, 250.0))
+
+    def random_command(self, rng, alt_m):
+        from simulator.flight_control import FlightCommand
+        g_limit = (None, 1.5, 3.0, 6.0, 9.0)[int(rng.integers(5))]
+        return FlightCommand(heading_deg=rng.uniform(-360.0, 360.0), altitude_m=alt_m + rng.uniform(-4000.0, 4000.0),
+                             throttle=rng.uniform(0.0, 1.0), g_limit=g_limit)
+
+    def assert_same_sequence(self, states_and_commands):
+        from simulator.flight_control.aml import AMLController
+        fast, reference = AMLController(), AMLController()
+        for index, (state, command) in enumerate(states_and_commands):
+            fast_model, reference_model = FakeModel(state), FakeModel(state)
+            fast._update_target(command, fast_model)
+            reference._update_reference(command, reference_model)
+            self.assertEqual(fast_model.controls, reference_model.controls, f"adım {index}: kumanda farklı")
+            self.assertEqual((fast.fbw.g_integral, fast.fbw.saturated_s),
+                             (reference.fbw.g_integral, reference.fbw.saturated_s), f"adım {index}: FBW durumu farklı")
+
+    def test_random_sequence(self):
+        rng = np.random.default_rng(7)
+        sequence = []
+        for _ in range(3000):
+            state = tuple(float(x) for x in self.random_state(rng))
+            sequence.append((state, self.random_command(rng, state[6])))
+        self.assert_same_sequence(sequence)
+
+    def test_saturation_and_edge_cases(self):
+        from simulator.flight_control import FlightCommand
+        level = (250.0, 0.0, 0.0, 0.0, 2.0, 0.0, 9000.0, 1.0, 20000.0, 0.0)
+        banked = (250.0, 0.0, 0.0, 83.0, 2.0, 0.0, 9000.0, 1.0, 20000.0, 0.0)  # 9 g dönüş yatışında ama yük 1 g'de kalıyor
+        hard_turn = FlightCommand(heading_deg=180.0, altitude_m=9000.0, throttle=0.5, g_limit=9.0)
+        sequence = [(banked, hard_turn)] * 400                                  # yük ulaşılamıyor: elevator doygun > 1 s
+        vertical = (0.0, 0.0, -300.0, 10.0, 80.0, 45.0, 9000.0, 1.0, 20000.0, 5.0)  # V̂ dikey: level_frame yedek yolu
+        sequence += [(vertical, hard_turn)] * 3
+        sequence += [(level, FlightCommand(heading_deg=0.0, altitude_m=9000.0, throttle=0.5))] * 3   # hedefte, g_limit yok
+        self.assert_same_sequence(sequence)
+
+
 if __name__ == "__main__":
     unittest.main()

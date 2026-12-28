@@ -51,6 +51,8 @@ Her uçağı bir kontrolcü yönetir: [pilots.yaml](pilots.yaml) (varsayılan: b
 Türler: `tcp`, `operator`, `pilot:<ad|yol.yaml>`, `model:<yol.zip>`, `python:<modül:fonksiyon>` (ayrıntı: [GELISTIRME.md](../GELISTIRME.md)).
 `tcp` uçaklarda sim sunucudur, C++ otopilot istemci olarak bağlanır; bir süreç bir uçak yönetir
 (`main.exe --aircraft blue`, `main.exe --aircraft red`). C++'a karşı C++: `--controller red=tcp`.
+C++ otopilot süreç içinde de uçabilir (port ve ikinci terminal yok): `--controller blue=python:otopilot_bridge.controller:cpp_controller`
+([packages/otopilot-bridge](../../otopilot-bridge/README.md); sim bu paketi bilmez, fabrika adıyla yükler).
 
 Aynı süreçte (RL, Python pilotları): `simulator.session.Session(senaryo, controllers={uçak id: Controller}, recorder=None)`;
 `start()`, `step()`, `run()`. Kontrolcü arayüzü `bvr_protocol.controller`'dadır, `session.py` dışa açar.
@@ -76,8 +78,8 @@ packages/bvr-sim/simulator/
   main.py              giriş: CLI, senaryo → kontrolcüler → Session → kayıt
   sim.py               Python arayüzü: Sim, add_aircraft, add_missile, fly, stick, fire
   session.py           oturum döngüsü (aynı süreç ve TCP için tek döngü)
-  remote.py            TCP geçidi (protokol v3: hello / hello_ack / state / command / end)
-  connector.py         TCP + satır başına JSON
+  remote.py            TCP geçidi (protokol v3: hello / hello_ack / state / command / end; kabul kuralları bvr_protocol.controller'da)
+  connector.py         TCP + satır başına JSON (zarf: bvr_protocol.message)
   scenario.py          senaryo okuma, doğrulama, kayıt klasörü
   scenario.yaml        dünya, bağlantı, uçaklar
   simulation.py        Simulation: saat, uçaklar, füzeler; hello / packet / step / fire
