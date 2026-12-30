@@ -21,6 +21,8 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+import numpy as np
+
 WORKSPACE = Path(__file__).resolve().parents[4]
 MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
 if str(MULTI_PILOT_PY) not in sys.path:
@@ -32,6 +34,7 @@ from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NAMES, THROTTLE_COUN
 from otopilot_agent.env.reward import REWARD_PARTS, V5RewardConfig, compute_step_reward, picture_energy_potential
 from otopilot_agent.v5.model_controller import STRAIGHT_INDEX, V5ModelController
 from otopilot_agent.v5.scenarios import CPP_PRESETS, DECISION_TICKS, EXAM_GEOMETRIES_5, EXAM_GEOMETRIES_10, build_scenario
+from otopilot_agent.v5.xray_v5 import DEFAULT_BC_MODEL, compute_model_xray
 from simulator.recorder import Recorder
 from simulator.scenario import RECORDINGS_DIRECTORY
 from simulator.session import PROTOCOL_VERSION, Session
@@ -43,7 +46,11 @@ RECORD_GEOM_INDICES = (0, 7)
 def _run_eval_match(args):
     model_path, opp_kind, opp_spec, opp_label, geom_spec, seed_r, record_dir_str, do_record = args
     sc = build_scenario(geom_spec)
-    ctrl_b = V5ModelController("blue", model_path, deterministic=True, record_insights=do_record)
+    # On-policy rontgen icin C++ maclarinda her 12 kararda bir (~15-20 an/mac) gozlem ornekle
+    ctrl_b = V5ModelController(
+        "blue", model_path, deterministic=True, record_insights=do_record,
+        collect_obs_stride=(12 if opp_kind == "cpp" else 0),
+    )
     if opp_kind == "cpp":
         ctrl_r = MultiPilotController("red", preset=opp_spec, is_2d=True, seed=seed_r, jitter_pct=0.0)
     else:
@@ -161,12 +168,15 @@ def _run_eval_match(args):
 
     # Atis sirasina gore isabet (1., 2., 3., 4. fuze)
     shot_order_hits = [idx + 1 for idx, sl in enumerate(b_launch_slots) if sl in b_hit_slots]
-    # Eger dusman dustu ama hit event'i yakalanmadiysa (nadir kenar durum) en az 1 hit say
     hit_count = len(b_hit_slots)
     if outcome in ("win", "trade") and hit_count == 0 and b_shots > 0:
         hit_count = 1
+        if not shot_order_hits:
+            shot_order_hits = [min(len(b_launch_slots) or 1, b_shots)]
     if outcome in ("loss", "trade") and r_hits == 0 and r_shots > 0:
         r_hits = 1
+
+    obs_samples = np.stack(ctrl_b.collected_obs, axis=0).astype(np.float32) if ctrl_b.collected_obs else None
 
     return {
         "battery": opp_kind,
@@ -194,6 +204,7 @@ def _run_eval_match(args):
         "right_pct": 100.0 * sum(ctrl_b.action_counter[i] for i in range(STRAIGHT_INDEX + 1, ACTION_COUNT)) / tot_a,
         "maneuver_shares": {ACTION_NAMES[i]: 100.0 * ctrl_b.action_counter[i] / tot_a for i in range(ACTION_COUNT)},
         "throttle_shares": {THROTTLE_NAMES[i]: 100.0 * ctrl_b.throttle_counter[i] / tot_t for i in range(THROTTLE_COUNT)},
+        "obs_samples": obs_samples,
     }
 
 
@@ -344,17 +355,53 @@ def evaluate_model(
         key=lambda x: (x["battery"], x["opp"], x["geom"]),
     )
 
+    # On-policy rontgen (C++ ucuslarindan toplanan gercek gozlemlerle)
+    obs_chunks = [r["obs_samples"] for r in results if r.get("obs_samples") is not None]
+    on_policy_obs = np.concatenate(obs_chunks, axis=0) if obs_chunks else None
+    xray = compute_model_xray(model_path, on_policy_obs=on_policy_obs, bc_model_path=DEFAULT_BC_MODEL)
+
     report = {
         "model": Path(model_path).name,
         "elapsed_s": round(time.time() - t0, 1),
         "cpp_60": _pack("cpp"),
         "iosm_30": _pack("iosm"),
         "flights": flights_sorted,
+        "xray": xray,
     }
 
     if not quiet:
         print(format_report(report))
     return report
+
+
+def evaluate_mini(
+    model_path: str | Path,
+    *,
+    workers: int = 12,
+    bc_model_path: str | Path = DEFAULT_BC_MODEL,
+) -> dict:
+    """50k mini-degerlendirme: 12 gercek C++ maci (6 pilot x 2 geometri) + on-policy ag rontgeni (~25-30 sn)."""
+    model_path = str(Path(model_path).resolve())
+    tasks = []
+    for preset in CPP_PRESETS:
+        for gi in RECORD_GEOM_INDICES:
+            tasks.append((model_path, "cpp", preset, preset, EXAM_GEOMETRIES_10[gi], 500 + gi, "", False))
+
+    t0 = time.time()
+    results = []
+    with ProcessPoolExecutor(max_workers=min(workers, len(tasks))) as pool:
+        futs = [pool.submit(_run_eval_match, t) for t in tasks]
+        for fut in as_completed(futs):
+            results.append(fut.result())
+
+    obs_chunks = [r["obs_samples"] for r in results if r.get("obs_samples") is not None]
+    on_policy_obs = np.concatenate(obs_chunks, axis=0) if obs_chunks else None
+    xray = compute_model_xray(model_path, on_policy_obs=on_policy_obs, bc_model_path=bc_model_path)
+    return {
+        "elapsed_s": round(time.time() - t0, 1),
+        "cpp_12": _summarize_rows(results),
+        "xray": xray,
+    }
 
 
 def format_report(report: dict) -> str:

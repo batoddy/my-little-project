@@ -1,6 +1,6 @@
 {
   "model": "bc_init.zip",
-  "elapsed_s": 210.7,
+  "elapsed_s": 189.5,
   "cpp_60": {
     "total": {
       "n": 60,
@@ -52,19 +52,19 @@
         }
       },
       "avg_time_s": 544.5,
-      "avg_reward": -0.814,
+      "avg_reward": -0.235,
       "straight_pct": 60.1,
       "left_pct": 20.2,
       "right_pct": 19.7,
       "reward_parts": {
         "dusuk_enerji": 0.0,
         "fuze_tasarrufu": 0.016,
-        "pbrs_enerji": -0.166,
+        "pbrs_enerji": -0.1025,
         "takas": 0.0,
-        "vuramama": -0.39,
+        "vuramama": -0.1733,
         "vurma": 0.1333,
         "vurulma": 0.0,
-        "zaman": -0.407
+        "zaman": -0.1085
       },
       "maneuver_shares": {
         "sol 4g": 8.69,
@@ -124,19 +124,19 @@
           }
         },
         "avg_time_s": 266.7,
-        "avg_reward": 0.489,
+        "avg_reward": 0.702,
         "straight_pct": 57.3,
         "left_pct": 23.0,
         "right_pct": 19.7,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.096,
-          "pbrs_enerji": -0.1172,
+          "pbrs_enerji": -0.1013,
           "takas": 0.0,
-          "vuramama": -0.09,
+          "vuramama": -0.04,
           "vurma": 0.8,
           "vurulma": 0.0,
-          "zaman": -0.1994
+          "zaman": -0.0532
         },
         "maneuver_shares": {
           "sol 4g": 7.35,
@@ -205,19 +205,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.071,
+        "avg_reward": -0.421,
         "straight_pct": 51.2,
         "left_pct": 22.1,
         "right_pct": 26.7,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1729,
+          "pbrs_enerji": -0.1018,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 9.07,
@@ -271,19 +271,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.082,
+        "avg_reward": -0.423,
         "straight_pct": 85.9,
         "left_pct": 8.0,
         "right_pct": 6.0,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1834,
+          "pbrs_enerji": -0.1038,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 2.4,
@@ -352,19 +352,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.069,
+        "avg_reward": -0.423,
         "straight_pct": 39.8,
         "left_pct": 28.4,
         "right_pct": 31.9,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1708,
+          "pbrs_enerji": -0.1036,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 12.3,
@@ -433,19 +433,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.079,
+        "avg_reward": -0.422,
         "straight_pct": 77.4,
         "left_pct": 13.5,
         "right_pct": 9.1,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.18,
+          "pbrs_enerji": -0.1023,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 6.7,
@@ -504,19 +504,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.07,
+        "avg_reward": -0.422,
         "straight_pct": 49.2,
         "left_pct": 26.3,
         "right_pct": 24.5,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1718,
+          "pbrs_enerji": -0.1021,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 14.33,
@@ -588,19 +588,19 @@
         }
       },
       "avg_time_s": 562.2,
-      "avg_reward": -0.784,
+      "avg_reward": -0.204,
       "straight_pct": 64.8,
       "left_pct": 16.6,
       "right_pct": 18.5,
       "reward_parts": {
         "dusuk_enerji": 0.0,
         "fuze_tasarrufu": 0.0147,
-        "pbrs_enerji": -0.17,
+        "pbrs_enerji": -0.1062,
         "takas": 0.0,
-        "vuramama": -0.375,
+        "vuramama": -0.1667,
         "vurma": 0.1667,
         "vurulma": 0.0,
-        "zaman": -0.4203
+        "zaman": -0.1121
       },
       "maneuver_shares": {
         "sol 4g": 7.12,
@@ -660,19 +660,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.078,
+        "avg_reward": -0.419,
         "straight_pct": 74.3,
         "left_pct": 18.7,
         "right_pct": 6.9,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1794,
+          "pbrs_enerji": -0.0998,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 7.73,
@@ -726,19 +726,19 @@
           }
         },
         "avg_time_s": 457.6,
-        "avg_reward": -0.316,
+        "avg_reward": 0.132,
         "straight_pct": 69.7,
         "left_pct": 15.1,
         "right_pct": 15.1,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.048,
-          "pbrs_enerji": -0.1521,
+          "pbrs_enerji": -0.1044,
           "takas": 0.0,
-          "vuramama": -0.27,
+          "vuramama": -0.12,
           "vurma": 0.4,
           "vurulma": 0.0,
-          "zaman": -0.342
+          "zaman": -0.0912
         },
         "maneuver_shares": {
           "sol 4g": 6.47,
@@ -802,19 +802,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.077,
+        "avg_reward": -0.424,
         "straight_pct": 70.0,
         "left_pct": 14.3,
         "right_pct": 15.7,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1787,
+          "pbrs_enerji": -0.1047,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 6.73,
@@ -883,19 +883,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.069,
+        "avg_reward": -0.419,
         "straight_pct": 42.1,
         "left_pct": 29.3,
         "right_pct": 28.6,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1704,
+          "pbrs_enerji": -0.0992,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 12.47,
@@ -959,19 +959,19 @@
           }
         },
         "avg_time_s": 515.8,
-        "avg_reward": -0.085,
+        "avg_reward": 0.328,
         "straight_pct": 54.0,
         "left_pct": 13.5,
         "right_pct": 32.5,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.04,
-          "pbrs_enerji": -0.1596,
+          "pbrs_enerji": -0.1292,
           "takas": 0.0,
-          "vuramama": -0.18,
+          "vuramama": -0.08,
           "vurma": 0.6,
           "vurulma": 0.0,
-          "zaman": -0.3855
+          "zaman": -0.1028
         },
         "maneuver_shares": {
           "sol 4g": 4.7,
@@ -1030,19 +1030,19 @@
           }
         },
         "avg_time_s": 600.0,
-        "avg_reward": -1.078,
+        "avg_reward": -0.42,
         "straight_pct": 78.8,
         "left_pct": 8.9,
         "right_pct": 12.3,
         "reward_parts": {
           "dusuk_enerji": 0.0,
           "fuze_tasarrufu": 0.0,
-          "pbrs_enerji": -0.1797,
+          "pbrs_enerji": -0.1001,
           "takas": 0.0,
-          "vuramama": -0.45,
+          "vuramama": -0.2,
           "vurma": 0.0,
           "vurulma": 0.0,
-          "zaman": -0.4485
+          "zaman": -0.1196
         },
         "maneuver_shares": {
           "sol 4g": 4.6,
@@ -1076,7 +1076,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 1.026,
       "time_s": 138.5,
-      "reward": 0.924,
+      "reward": 1.0,
       "straight_pct": 51.4
     },
     {
@@ -1091,7 +1091,7 @@
       "first_shot_s": 8.0,
       "mach_avg": 1.265,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.423,
       "straight_pct": 87.7
     },
     {
@@ -1106,7 +1106,7 @@
       "first_shot_s": 48.0,
       "mach_avg": 1.067,
       "time_s": 168.8,
-      "reward": 0.894,
+      "reward": 0.986,
       "straight_pct": 49.4
     },
     {
@@ -1121,7 +1121,7 @@
       "first_shot_s": 44.0,
       "mach_avg": 1.091,
       "time_s": 600.0,
-      "reward": -1.073,
+      "reward": -0.415,
       "straight_pct": 68.0
     },
     {
@@ -1136,7 +1136,7 @@
       "first_shot_s": 44.0,
       "mach_avg": 1.055,
       "time_s": 169.8,
-      "reward": 0.895,
+      "reward": 0.988,
       "straight_pct": 52.9
     },
     {
@@ -1151,7 +1151,7 @@
       "first_shot_s": 46.0,
       "mach_avg": 1.034,
       "time_s": 170.1,
-      "reward": 0.894,
+      "reward": 0.988,
       "straight_pct": 48.8
     },
     {
@@ -1166,7 +1166,7 @@
       "first_shot_s": 82.0,
       "mach_avg": 1.072,
       "time_s": 198.1,
-      "reward": 0.867,
+      "reward": 0.976,
       "straight_pct": 54.0
     },
     {
@@ -1181,7 +1181,7 @@
       "first_shot_s": 80.0,
       "mach_avg": 1.069,
       "time_s": 198.5,
-      "reward": 0.867,
+      "reward": 0.976,
       "straight_pct": 49.0
     },
     {
@@ -1196,7 +1196,7 @@
       "first_shot_s": 78.0,
       "mach_avg": 1.079,
       "time_s": 196.7,
-      "reward": 0.869,
+      "reward": 0.977,
       "straight_pct": 52.5
     },
     {
@@ -1211,7 +1211,7 @@
       "first_shot_s": 112.0,
       "mach_avg": 1.106,
       "time_s": 226.9,
-      "reward": 0.84,
+      "reward": 0.964,
       "straight_pct": 58.8
     },
     {
@@ -1226,7 +1226,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 0.934,
       "time_s": 600.0,
-      "reward": -1.066,
+      "reward": -0.425,
       "straight_pct": 33.3
     },
     {
@@ -1241,7 +1241,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 1.124,
       "time_s": 600.0,
-      "reward": -1.076,
+      "reward": -0.417,
       "straight_pct": 64.0
     },
     {
@@ -1256,7 +1256,7 @@
       "first_shot_s": 40.0,
       "mach_avg": 0.964,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.42,
       "straight_pct": 38.0
     },
     {
@@ -1271,7 +1271,7 @@
       "first_shot_s": 46.0,
       "mach_avg": 0.951,
       "time_s": 600.0,
-      "reward": -1.065,
+      "reward": -0.419,
       "straight_pct": 34.7
     },
     {
@@ -1286,7 +1286,7 @@
       "first_shot_s": 36.0,
       "mach_avg": 0.963,
       "time_s": 600.0,
-      "reward": -1.068,
+      "reward": -0.421,
       "straight_pct": 36.3
     },
     {
@@ -1301,7 +1301,7 @@
       "first_shot_s": 42.0,
       "mach_avg": 0.999,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.423,
       "straight_pct": 48.0
     },
     {
@@ -1316,7 +1316,7 @@
       "first_shot_s": 96.0,
       "mach_avg": 1.19,
       "time_s": 600.0,
-      "reward": -1.079,
+      "reward": -0.421,
       "straight_pct": 79.7
     },
     {
@@ -1331,7 +1331,7 @@
       "first_shot_s": 92.0,
       "mach_avg": 1.186,
       "time_s": 600.0,
-      "reward": -1.079,
+      "reward": -0.421,
       "straight_pct": 78.0
     },
     {
@@ -1346,7 +1346,7 @@
       "first_shot_s": 92.0,
       "mach_avg": 0.982,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.419,
       "straight_pct": 46.3
     },
     {
@@ -1361,7 +1361,7 @@
       "first_shot_s": 148.0,
       "mach_avg": 1.045,
       "time_s": 600.0,
-      "reward": -1.074,
+      "reward": -0.428,
       "straight_pct": 53.3
     },
     {
@@ -1376,7 +1376,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 1.269,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.424,
       "straight_pct": 88.0
     },
     {
@@ -1391,7 +1391,7 @@
       "first_shot_s": 8.0,
       "mach_avg": 1.27,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.424,
       "straight_pct": 85.7
     },
     {
@@ -1406,7 +1406,7 @@
       "first_shot_s": 40.0,
       "mach_avg": 1.261,
       "time_s": 600.0,
-      "reward": -1.084,
+      "reward": -0.425,
       "straight_pct": 86.0
     },
     {
@@ -1421,7 +1421,7 @@
       "first_shot_s": 32.0,
       "mach_avg": 1.255,
       "time_s": 600.0,
-      "reward": -1.079,
+      "reward": -0.421,
       "straight_pct": 86.7
     },
     {
@@ -1436,7 +1436,7 @@
       "first_shot_s": 34.0,
       "mach_avg": 1.254,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.423,
       "straight_pct": 87.0
     },
     {
@@ -1451,7 +1451,7 @@
       "first_shot_s": 36.0,
       "mach_avg": 1.255,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.423,
       "straight_pct": 86.3
     },
     {
@@ -1466,7 +1466,7 @@
       "first_shot_s": 66.0,
       "mach_avg": 1.239,
       "time_s": 600.0,
-      "reward": -1.081,
+      "reward": -0.423,
       "straight_pct": 84.3
     },
     {
@@ -1481,7 +1481,7 @@
       "first_shot_s": 66.0,
       "mach_avg": 1.246,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.423,
       "straight_pct": 84.0
     },
     {
@@ -1496,7 +1496,7 @@
       "first_shot_s": 60.0,
       "mach_avg": 1.254,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.424,
       "straight_pct": 86.0
     },
     {
@@ -1511,7 +1511,7 @@
       "first_shot_s": 88.0,
       "mach_avg": 1.248,
       "time_s": 600.0,
-      "reward": -1.083,
+      "reward": -0.424,
       "straight_pct": 85.3
     },
     {
@@ -1526,7 +1526,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 0.969,
       "time_s": 600.0,
-      "reward": -1.068,
+      "reward": -0.424,
       "straight_pct": 35.7
     },
     {
@@ -1541,7 +1541,7 @@
       "first_shot_s": 8.0,
       "mach_avg": 0.981,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.424,
       "straight_pct": 35.0
     },
     {
@@ -1556,7 +1556,7 @@
       "first_shot_s": 36.0,
       "mach_avg": 0.988,
       "time_s": 600.0,
-      "reward": -1.071,
+      "reward": -0.424,
       "straight_pct": 40.0
     },
     {
@@ -1571,7 +1571,7 @@
       "first_shot_s": 36.0,
       "mach_avg": 0.975,
       "time_s": 600.0,
-      "reward": -1.066,
+      "reward": -0.419,
       "straight_pct": 38.3
     },
     {
@@ -1586,7 +1586,7 @@
       "first_shot_s": 36.0,
       "mach_avg": 0.994,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.422,
       "straight_pct": 38.0
     },
     {
@@ -1601,7 +1601,7 @@
       "first_shot_s": 38.0,
       "mach_avg": 0.992,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.422,
       "straight_pct": 37.0
     },
     {
@@ -1616,7 +1616,7 @@
       "first_shot_s": 66.0,
       "mach_avg": 1.006,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.425,
       "straight_pct": 41.0
     },
     {
@@ -1631,7 +1631,7 @@
       "first_shot_s": 66.0,
       "mach_avg": 1.007,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.426,
       "straight_pct": 41.7
     },
     {
@@ -1646,7 +1646,7 @@
       "first_shot_s": 62.0,
       "mach_avg": 0.992,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.425,
       "straight_pct": 43.3
     },
     {
@@ -1661,7 +1661,7 @@
       "first_shot_s": 90.0,
       "mach_avg": 1.011,
       "time_s": 600.0,
-      "reward": -1.071,
+      "reward": -0.422,
       "straight_pct": 47.7
     },
     {
@@ -1676,7 +1676,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 0.996,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.419,
       "straight_pct": 46.3
     },
     {
@@ -1691,7 +1691,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 1.037,
       "time_s": 600.0,
-      "reward": -1.072,
+      "reward": -0.425,
       "straight_pct": 51.0
     },
     {
@@ -1706,7 +1706,7 @@
       "first_shot_s": 32.0,
       "mach_avg": 1.239,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.424,
       "straight_pct": 86.3
     },
     {
@@ -1721,7 +1721,7 @@
       "first_shot_s": 38.0,
       "mach_avg": 1.22,
       "time_s": 600.0,
-      "reward": -1.078,
+      "reward": -0.419,
       "straight_pct": 83.3
     },
     {
@@ -1736,7 +1736,7 @@
       "first_shot_s": 34.0,
       "mach_avg": 1.235,
       "time_s": 600.0,
-      "reward": -1.081,
+      "reward": -0.422,
       "straight_pct": 86.3
     },
     {
@@ -1751,7 +1751,7 @@
       "first_shot_s": 34.0,
       "mach_avg": 1.231,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.422,
       "straight_pct": 83.7
     },
     {
@@ -1766,7 +1766,7 @@
       "first_shot_s": 66.0,
       "mach_avg": 1.222,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.422,
       "straight_pct": 84.0
     },
     {
@@ -1781,7 +1781,7 @@
       "first_shot_s": 66.0,
       "mach_avg": 1.217,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.421,
       "straight_pct": 83.7
     },
     {
@@ -1796,7 +1796,7 @@
       "first_shot_s": 64.0,
       "mach_avg": 1.228,
       "time_s": 600.0,
-      "reward": -1.081,
+      "reward": -0.422,
       "straight_pct": 85.0
     },
     {
@@ -1811,7 +1811,7 @@
       "first_shot_s": 92.0,
       "mach_avg": 1.226,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.423,
       "straight_pct": 84.3
     },
     {
@@ -1826,7 +1826,7 @@
       "first_shot_s": 8.0,
       "mach_avg": 0.98,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.422,
       "straight_pct": 43.7
     },
     {
@@ -1841,7 +1841,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 0.994,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.413,
       "straight_pct": 48.7
     },
     {
@@ -1856,7 +1856,7 @@
       "first_shot_s": 208.0,
       "mach_avg": 1.012,
       "time_s": 600.0,
-      "reward": -1.072,
+      "reward": -0.424,
       "straight_pct": 50.3
     },
     {
@@ -1871,7 +1871,7 @@
       "first_shot_s": 36.0,
       "mach_avg": 0.996,
       "time_s": 600.0,
-      "reward": -1.068,
+      "reward": -0.418,
       "straight_pct": 47.7
     },
     {
@@ -1886,7 +1886,7 @@
       "first_shot_s": 202.0,
       "mach_avg": 1.006,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.423,
       "straight_pct": 48.0
     },
     {
@@ -1901,7 +1901,7 @@
       "first_shot_s": 226.0,
       "mach_avg": 1.01,
       "time_s": 600.0,
-      "reward": -1.071,
+      "reward": -0.424,
       "straight_pct": 50.0
     },
     {
@@ -1916,7 +1916,7 @@
       "first_shot_s": 62.0,
       "mach_avg": 1.04,
       "time_s": 600.0,
-      "reward": -1.073,
+      "reward": -0.42,
       "straight_pct": 57.0
     },
     {
@@ -1931,7 +1931,7 @@
       "first_shot_s": 62.0,
       "mach_avg": 1.008,
       "time_s": 600.0,
-      "reward": -1.071,
+      "reward": -0.42,
       "straight_pct": 48.7
     },
     {
@@ -1946,7 +1946,7 @@
       "first_shot_s": 210.0,
       "mach_avg": 1.016,
       "time_s": 600.0,
-      "reward": -1.071,
+      "reward": -0.427,
       "straight_pct": 50.0
     },
     {
@@ -1961,7 +1961,7 @@
       "first_shot_s": 250.0,
       "mach_avg": 0.997,
       "time_s": 600.0,
-      "reward": -1.071,
+      "reward": -0.427,
       "straight_pct": 48.0
     },
     {
@@ -1976,7 +1976,7 @@
       "first_shot_s": 8.0,
       "mach_avg": 1.089,
       "time_s": 600.0,
-      "reward": -1.075,
+      "reward": -0.416,
       "straight_pct": 66.0
     },
     {
@@ -1991,7 +1991,7 @@
       "first_shot_s": 52.0,
       "mach_avg": 1.208,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.423,
       "straight_pct": 81.7
     },
     {
@@ -2006,7 +2006,7 @@
       "first_shot_s": 48.0,
       "mach_avg": 1.076,
       "time_s": 600.0,
-      "reward": -1.072,
+      "reward": -0.414,
       "straight_pct": 61.7
     },
     {
@@ -2021,7 +2021,7 @@
       "first_shot_s": 48.0,
       "mach_avg": 1.215,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.422,
       "straight_pct": 80.7
     },
     {
@@ -2036,7 +2036,7 @@
       "first_shot_s": 86.0,
       "mach_avg": 1.214,
       "time_s": 600.0,
-      "reward": -1.081,
+      "reward": -0.422,
       "straight_pct": 81.7
     },
     {
@@ -2051,7 +2051,7 @@
       "first_shot_s": 44.0,
       "mach_avg": 1.052,
       "time_s": 158.9,
-      "reward": 0.905,
+      "reward": 0.992,
       "straight_pct": 55.0
     },
     {
@@ -2066,7 +2066,7 @@
       "first_shot_s": 64.0,
       "mach_avg": 1.22,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.424,
       "straight_pct": 86.3
     },
     {
@@ -2081,7 +2081,7 @@
       "first_shot_s": null,
       "mach_avg": 1.072,
       "time_s": 600.0,
-      "reward": -1.072,
+      "reward": -0.414,
       "straight_pct": 68.0
     },
     {
@@ -2096,7 +2096,7 @@
       "first_shot_s": 58.0,
       "mach_avg": 1.186,
       "time_s": 600.0,
-      "reward": -1.079,
+      "reward": -0.42,
       "straight_pct": 83.0
     },
     {
@@ -2111,7 +2111,7 @@
       "first_shot_s": 230.0,
       "mach_avg": 1.038,
       "time_s": 329.2,
-      "reward": 0.748,
+      "reward": 0.928,
       "straight_pct": 56.4
     },
     {
@@ -2126,7 +2126,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 1.083,
       "time_s": 600.0,
-      "reward": -1.074,
+      "reward": -0.416,
       "straight_pct": 69.7
     },
     {
@@ -2141,7 +2141,7 @@
       "first_shot_s": 44.0,
       "mach_avg": 1.088,
       "time_s": 600.0,
-      "reward": -1.077,
+      "reward": -0.429,
       "straight_pct": 59.0
     },
     {
@@ -2156,7 +2156,7 @@
       "first_shot_s": 32.0,
       "mach_avg": 1.066,
       "time_s": 600.0,
-      "reward": -1.072,
+      "reward": -0.426,
       "straight_pct": 61.3
     },
     {
@@ -2171,7 +2171,7 @@
       "first_shot_s": 34.0,
       "mach_avg": 1.192,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.427,
       "straight_pct": 72.7
     },
     {
@@ -2186,7 +2186,7 @@
       "first_shot_s": 60.0,
       "mach_avg": 1.259,
       "time_s": 600.0,
-      "reward": -1.082,
+      "reward": -0.424,
       "straight_pct": 87.3
     },
     {
@@ -2201,7 +2201,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 0.957,
       "time_s": 600.0,
-      "reward": -1.067,
+      "reward": -0.42,
       "straight_pct": 35.7
     },
     {
@@ -2216,7 +2216,7 @@
       "first_shot_s": 38.0,
       "mach_avg": 0.981,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.421,
       "straight_pct": 41.0
     },
     {
@@ -2231,7 +2231,7 @@
       "first_shot_s": 32.0,
       "mach_avg": 1.023,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.411,
       "straight_pct": 53.7
     },
     {
@@ -2246,7 +2246,7 @@
       "first_shot_s": 34.0,
       "mach_avg": 0.982,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.419,
       "straight_pct": 39.3
     },
     {
@@ -2261,7 +2261,7 @@
       "first_shot_s": 60.0,
       "mach_avg": 0.99,
       "time_s": 600.0,
-      "reward": -1.069,
+      "reward": -0.423,
       "straight_pct": 41.0
     },
     {
@@ -2276,7 +2276,7 @@
       "first_shot_s": 12.0,
       "mach_avg": 1.063,
       "time_s": 600.0,
-      "reward": -1.074,
+      "reward": -0.415,
       "straight_pct": 55.7
     },
     {
@@ -2291,7 +2291,7 @@
       "first_shot_s": 38.0,
       "mach_avg": 1.048,
       "time_s": 581.2,
-      "reward": 0.432,
+      "reward": 0.751,
       "straight_pct": 53.6
     },
     {
@@ -2306,7 +2306,7 @@
       "first_shot_s": 74.0,
       "mach_avg": 1.033,
       "time_s": 600.0,
-      "reward": -1.07,
+      "reward": -0.419,
       "straight_pct": 48.7
     },
     {
@@ -2321,7 +2321,7 @@
       "first_shot_s": 74.0,
       "mach_avg": 1.049,
       "time_s": 393.8,
-      "reward": 0.648,
+      "reward": 0.863,
       "straight_pct": 56.3
     },
     {
@@ -2336,7 +2336,7 @@
       "first_shot_s": 98.0,
       "mach_avg": 1.056,
       "time_s": 403.8,
-      "reward": 0.638,
+      "reward": 0.859,
       "straight_pct": 55.9
     },
     {
@@ -2351,7 +2351,7 @@
       "first_shot_s": 6.0,
       "mach_avg": 1.223,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.422,
       "straight_pct": 82.7
     },
     {
@@ -2366,7 +2366,7 @@
       "first_shot_s": 30.0,
       "mach_avg": 1.193,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.422,
       "straight_pct": 80.7
     },
     {
@@ -2381,7 +2381,7 @@
       "first_shot_s": 28.0,
       "mach_avg": 1.182,
       "time_s": 600.0,
-      "reward": -1.076,
+      "reward": -0.417,
       "straight_pct": 80.7
     },
     {
@@ -2396,7 +2396,7 @@
       "first_shot_s": 28.0,
       "mach_avg": 1.217,
       "time_s": 600.0,
-      "reward": -1.08,
+      "reward": -0.421,
       "straight_pct": 84.7
     },
     {
@@ -2411,8 +2411,265 @@
       "first_shot_s": 70.0,
       "mach_avg": 1.084,
       "time_s": 600.0,
-      "reward": -1.075,
+      "reward": -0.417,
       "straight_pct": 65.3
     }
-  ]
+  ],
+  "xray": {
+    "obs_source": "ref_bc",
+    "obs_count": 1500,
+    "fire_profile": {
+      "unlocked_count": 377,
+      "p_fire_mean": 8.5,
+      "p_fire_p90": 17.5,
+      "p_fire_far": 0.0,
+      "p_fire_mid": 11.3,
+      "p_fire_close": 7.8,
+      "p_fire_nez": 0.0,
+      "p_fire_good_geom": 19.0,
+      "p_fire_bad_geom": 0.7
+    },
+    "threat_reflex": {
+      "hard_turn_no_threat_pct": 22.0,
+      "hard_turn_with_threat_pct": 36.6
+    },
+    "input_importance": {
+      "manevra": {
+        "groups": {
+          "dusman ucak": 29.5,
+          "dusman fuzeleri": 28.2,
+          "kendim": 27.9,
+          "kendi fuzelerim": 8.7,
+          "son eylem": 2.8,
+          "son itki": 1.6,
+          "fuze sayilari": 1.3
+        },
+        "top10": [
+          {
+            "feature": "kendim: ben: kendi_radar_gimbal_payim",
+            "pct": 15.61
+          },
+          {
+            "feature": "dusman ucak: dusman: ATA sin",
+            "pct": 9.66
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 ATA sin",
+            "pct": 5.94
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 atistan_gecen_sure",
+            "pct": 5.63
+          },
+          {
+            "feature": "dusman ucak: dusman: son_dusman_atisindan_sure",
+            "pct": 4.44
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 var_mi",
+            "pct": 3.55
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 ATA cos",
+            "pct": 3.3
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 pitbull_mu",
+            "pct": 3.19
+          },
+          {
+            "feature": "kendi fuzelerim: fuzem 1 gudumlu_mu",
+            "pct": 2.99
+          },
+          {
+            "feature": "dusman ucak: dusman: menzil / NEZ_im",
+            "pct": 2.97
+          }
+        ]
+      },
+      "itki": {
+        "groups": {
+          "dusman ucak": 29.7,
+          "dusman fuzeleri": 29.4,
+          "kendim": 23.5,
+          "kendi fuzelerim": 6.2,
+          "son itki": 3.2,
+          "son eylem": 2.4,
+          "fuze sayilari": 1.7
+        },
+        "top10": [
+          {
+            "feature": "kendim: ben: kendi_radar_gimbal_payim",
+            "pct": 11.04
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 atistan_gecen_sure",
+            "pct": 6.49
+          },
+          {
+            "feature": "dusman ucak: dusman: ATA sin",
+            "pct": 6.21
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 ATA sin",
+            "pct": 5.41
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 var_mi",
+            "pct": 4.21
+          },
+          {
+            "feature": "dusman ucak: dusman: menzil / Rmax_im",
+            "pct": 4.2
+          },
+          {
+            "feature": "dusman ucak: dusman: menzil / NEZ_im",
+            "pct": 4.14
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 ATA cos",
+            "pct": 3.46
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 pitbull_mu",
+            "pct": 3.28
+          },
+          {
+            "feature": "kendim: ben: yakit_miktari",
+            "pct": 3.2
+          }
+        ]
+      },
+      "ateş": {
+        "groups": {
+          "dusman ucak": 64.6,
+          "kendim": 15.9,
+          "dusman fuzeleri": 10.1,
+          "kendi fuzelerim": 6.4,
+          "son eylem": 1.1,
+          "fuze sayilari": 1.1,
+          "son itki": 0.8
+        },
+        "top10": [
+          {
+            "feature": "dusman ucak: dusman: menzil / NEZ_im",
+            "pct": 14.26
+          },
+          {
+            "feature": "dusman ucak: dusman: hiz",
+            "pct": 13.51
+          },
+          {
+            "feature": "dusman ucak: dusman: menzil / Rmax_im",
+            "pct": 13.44
+          },
+          {
+            "feature": "dusman ucak: dusman: ATA cos",
+            "pct": 5.58
+          },
+          {
+            "feature": "dusman ucak: dusman: menzil",
+            "pct": 5.54
+          },
+          {
+            "feature": "kendim: ben: kendi_radar_gimbal_payim",
+            "pct": 3.97
+          },
+          {
+            "feature": "dusman ucak: dusman: ATA sin",
+            "pct": 3.22
+          },
+          {
+            "feature": "dusman ucak: dusman: kapanma",
+            "pct": 2.9
+          },
+          {
+            "feature": "kendim: ben: yatis cos",
+            "pct": 2.81
+          },
+          {
+            "feature": "kendim: ben: Mach",
+            "pct": 2.79
+          }
+        ]
+      },
+      "beklenti": {
+        "groups": {
+          "dusman ucak": 37.1,
+          "dusman fuzeleri": 25.4,
+          "kendim": 19.0,
+          "son eylem": 7.0,
+          "kendi fuzelerim": 6.3,
+          "fuze sayilari": 3.4,
+          "son itki": 1.7
+        },
+        "top10": [
+          {
+            "feature": "dusman ucak: dusman: gorunur_mu",
+            "pct": 11.13
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 ATA cos",
+            "pct": 9.37
+          },
+          {
+            "feature": "dusman ucak: dusman: son_dusman_atisindan_sure",
+            "pct": 7.39
+          },
+          {
+            "feature": "dusman ucak: dusman: menzil / Rmax_im",
+            "pct": 6.93
+          },
+          {
+            "feature": "dusman fuzeleri: tehdit 1 var_mi",
+            "pct": 4.37
+          },
+          {
+            "feature": "son eylem: son: düz",
+            "pct": 4.33
+          },
+          {
+            "feature": "kendim: ben: kendi_radar_gimbal_payim",
+            "pct": 4.13
+          },
+          {
+            "feature": "dusman ucak: dusman: menzil / NEZ_im",
+            "pct": 3.42
+          },
+          {
+            "feature": "kendim: ben: tetik_acik_mi",
+            "pct": 3.26
+          },
+          {
+            "feature": "kendim: ben: yatis sin",
+            "pct": 2.97
+          }
+        ]
+      }
+    },
+    "entropy": {
+      "turn": 0.16,
+      "throttle": 0.0,
+      "fire": 0.036
+    },
+    "bc_drift": {
+      "kl_turn": 0.0,
+      "kl_throttle": -0.0,
+      "kl_fire": -0.0,
+      "diff_turn_no_threat_pct": 0.0,
+      "diff_turn_with_threat_pct": 0.0
+    },
+    "value_calibration": {
+      "v_no_threat": 0.127,
+      "v_with_threat": 0.061,
+      "v_diff": -0.066,
+      "v_std": 0.351
+    },
+    "neuron_health": {
+      "activation": "Tanh",
+      "tanh_sat_pct": 70.6,
+      "actor_weight_norm": 62.08,
+      "critic_weight_norm": 27.02
+    }
+  }
 }

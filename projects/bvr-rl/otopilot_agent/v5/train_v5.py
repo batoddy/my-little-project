@@ -26,7 +26,7 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.vec_env import SubprocVecEnv
 
 from otopilot_agent.training.policy import MaskedActorCriticPolicy
-from otopilot_agent.v5.eval_v5 import evaluate_model, format_report
+from otopilot_agent.v5.eval_v5 import evaluate_mini, evaluate_model, format_report
 from otopilot_agent.v5.report_v5 import generate_v5_report
 from otopilot_agent.v5.v5_env import V5CombatEnv
 from simulator.scenario import RECORDINGS_DIRECTORY
@@ -51,6 +51,11 @@ class KLAnchoredPPO(PPO):
         self.kl_decay_steps = max(1, int(kl_decay_steps))
         self.current_kl_beta = float(kl_beta_start) if bc_policy is not None else 0.0
         self.last_kl_value = 0.0
+        self.last_policy_loss = 0.0
+        self.last_value_loss = 0.0
+        self.last_clip_fraction = 0.0
+        self.last_approx_kl = 0.0
+        self.last_explained_variance = 0.0
 
     def _kl_to_bc(self, obs_tensor: torch.Tensor) -> torch.Tensor:
         if self.bc_policy is None or self.current_kl_beta <= 0.0:
@@ -77,7 +82,7 @@ class KLAnchoredPPO(PPO):
         self._update_learning_rate(self.policy.optimizer)
         clip_range = self.clip_range(self._current_progress_remaining)
 
-        kl_vals = []
+        kl_vals, pg_vals, vf_vals, clip_vals, akl_vals = [], [], [], [], []
         for _ in range(self.n_epochs):
             for rollout_data in self.rollout_buffer.get(self.batch_size):
                 actions = rollout_data.actions.long()
@@ -88,7 +93,8 @@ class KLAnchoredPPO(PPO):
                 if self.normalize_advantage and len(advantages) > 1:
                     advantages = (advantages - advantages.mean()) / (advantages.std() + 1e-8)
 
-                ratio = torch.exp(log_prob - rollout_data.old_log_prob)
+                log_ratio = log_prob - rollout_data.old_log_prob
+                ratio = torch.exp(log_ratio)
                 policy_loss = -torch.min(
                     advantages * ratio,
                     advantages * torch.clamp(ratio, 1.0 - clip_range, 1.0 + clip_range),
@@ -98,6 +104,11 @@ class KLAnchoredPPO(PPO):
 
                 kl_term = self._kl_to_bc(rollout_data.observations)
                 kl_vals.append(float(kl_term.detach().cpu().item()))
+                pg_vals.append(float(policy_loss.detach().cpu().item()))
+                vf_vals.append(float(value_loss.detach().cpu().item()))
+                with torch.no_grad():
+                    clip_vals.append(float(((ratio - 1.0).abs() > clip_range).float().mean().item()))
+                    akl_vals.append(float(((ratio - 1.0) - log_ratio).mean().item()))
                 loss = policy_loss + self.ent_coef * entropy_loss + self.vf_coef * value_loss + self.current_kl_beta * kl_term
 
                 self.policy.optimizer.zero_grad()
@@ -107,6 +118,15 @@ class KLAnchoredPPO(PPO):
 
         self._n_updates += self.n_epochs
         self.last_kl_value = float(np.mean(kl_vals)) if kl_vals else 0.0
+        self.last_policy_loss = float(np.mean(pg_vals)) if pg_vals else 0.0
+        self.last_value_loss = float(np.mean(vf_vals)) if vf_vals else 0.0
+        self.last_clip_fraction = float(np.mean(clip_vals)) if clip_vals else 0.0
+        self.last_approx_kl = float(np.mean(akl_vals)) if akl_vals else 0.0
+        # Explained variance: kritik agi gercek getirinin ne kadarini acikliyor (1.0=mukemmel, <=0=kor)
+        y_pred = self.rollout_buffer.values.flatten()
+        y_true = self.rollout_buffer.returns.flatten()
+        var_y = float(np.var(y_true))
+        self.last_explained_variance = float(1.0 - np.var(y_true - y_pred) / var_y) if var_y > 1e-8 else 0.0
 
 
 class _TeeStream:
@@ -149,9 +169,11 @@ class V5MonitorCallback(BaseCallback):
         sp_interval: int = 0,
         sp_min_survive: float = 65.0,
         sp_min_reward: float = -0.60,
+        mini_eval_interval: int = 50_000,
         eval_interval: int = 250_000,
         eval_workers: int = 12,
         record_eval: bool = True,
+        bc_ref_path: Path | None = None,
         phase_label: str = "A3-PPO",
     ):
         super().__init__()
@@ -162,9 +184,11 @@ class V5MonitorCallback(BaseCallback):
         self.sp_interval = sp_interval
         self.sp_min_survive = sp_min_survive
         self.sp_min_reward = sp_min_reward
+        self.mini_eval_interval = mini_eval_interval
         self.eval_interval = eval_interval
         self.eval_workers = eval_workers
         self.record_eval = record_eval
+        self.bc_ref_path = bc_ref_path
         self.phase_label = phase_label
 
         self.window = collections.deque(maxlen=160)
@@ -172,6 +196,7 @@ class V5MonitorCallback(BaseCallback):
         self.opp_ema: dict[str, float] = {}
         self.history: list[dict] = []
         self.next_sp_step = sp_interval
+        self.next_mini_step = mini_eval_interval
         self.next_eval_step = eval_interval
         self.t0 = time.time()
 
@@ -230,6 +255,11 @@ class V5MonitorCallback(BaseCallback):
             "straight_pct": round(straight_pct, 1),
             "kl_beta": round(float(beta), 4),
             "kl_value": round(kl_val, 4),
+            "policy_loss": round(float(getattr(self.model, "last_policy_loss", 0.0)), 5),
+            "value_loss": round(float(getattr(self.model, "last_value_loss", 0.0)), 5),
+            "clip_fraction": round(float(getattr(self.model, "last_clip_fraction", 0.0)), 4),
+            "approx_kl": round(float(getattr(self.model, "last_approx_kl", 0.0)), 5),
+            "explained_variance": round(float(getattr(self.model, "last_explained_variance", 0.0)), 4),
         }
         self.history.append(row)
         with (self.run_dir / "egitim_gunlugu.jsonl").open("a", encoding="utf-8") as f:
@@ -242,7 +272,9 @@ class V5MonitorCallback(BaseCallback):
             print(f"  >> Self-Play havuzuna eklendi: {sp_path.name}", flush=True)
             self.next_sp_step += self.sp_interval
 
+        ran_full_eval = False
         if self.eval_interval > 0 and self.num_timesteps >= self.next_eval_step:
+            ran_full_eval = True
             step_k = self.num_timesteps // 1000
             ckpt = self.run_dir / "checkpoints" / f"ajan_v5_{step_k}k.zip"
             ckpt.parent.mkdir(parents=True, exist_ok=True)
@@ -276,6 +308,28 @@ class V5MonitorCallback(BaseCallback):
             generate_v5_report(self.run_dir)
             self.next_eval_step += self.eval_interval
 
+        if self.mini_eval_interval > 0 and self.num_timesteps >= self.next_mini_step:
+            while self.next_mini_step <= self.num_timesteps:
+                self.next_mini_step += self.mini_eval_interval
+            if not ran_full_eval:
+                tmp_zip = self.run_dir / "_mini_tmp.zip"
+                self.model.save(str(tmp_zip))
+                mini = evaluate_mini(tmp_zip, workers=self.eval_workers, bc_model_path=self.bc_ref_path or Path("ajanlar/ajan_v5/models/bc_init.zip"))
+                tmp_zip.unlink(missing_ok=True)
+                mini["steps"] = int(self.num_timesteps)
+                with (self.run_dir / "mini_sinavlar.jsonl").open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(mini) + "\n")
+                c12 = mini["cpp_12"]
+                xr = mini.get("xray") or {}
+                drift = xr.get("bc_drift") or {}
+                print(
+                    f"  >> [MINI-SINAV {self.num_timesteps//1000}k | 12 C++ ({mini['elapsed_s']:.0f}s)] "
+                    f"dus %{c12['win_pct']:4.1f} olm %{c12['loss_pct']:4.1f} odul {c12['avg_reward']:+5.2f} "
+                    f"| KL_donus={drift.get('kl_turn', 0):.3f} BC_fark=%{drift.get('diff_turn_no_threat_pct', 0):.1f}",
+                    flush=True,
+                )
+                generate_v5_report(self.run_dir)
+
 
 def _make_env_fn(iosm_dir, sp_dir, pfsp_file, seed):
     def _init():
@@ -299,6 +353,8 @@ def main():
     parser.add_argument("--kl-decay-steps", type=int, default=800_000)
     parser.add_argument("--sp-min-survive", type=float, default=65.0)
     parser.add_argument("--sp-min-reward", type=float, default=-0.60)
+    parser.add_argument("--mini-eval-interval", type=int, default=50_000,
+                        help="Mini C++ (12 mac) + ag rontgeni araligi (0=kapali, varsayilan: 50000).")
     parser.add_argument("--eval-interval", type=int, default=250_000)
     parser.add_argument("--eval-workers", type=int, default=12)
     parser.add_argument("--record-eval", action=argparse.BooleanOptionalAction, default=True,
@@ -378,7 +434,7 @@ def main():
             set_actor_trainable(model.policy, False)
             cb_warm = V5MonitorCallback(
                 run_dir=args.run_dir, self_play_dir=sp_dir, iosm_dir=args.iosm_dir,
-                pfsp_stats_file=pfsp_file, sp_interval=0, eval_interval=0, phase_label="A2-WARM",
+                pfsp_stats_file=pfsp_file, sp_interval=0, mini_eval_interval=0, eval_interval=0, phase_label="A2-WARM",
             )
             model.learn(total_timesteps=args.warmup_steps, callback=cb_warm, reset_num_timesteps=True)
             set_actor_trainable(model.policy, True)
@@ -395,8 +451,9 @@ def main():
                 run_dir=args.run_dir, self_play_dir=sp_dir, iosm_dir=args.iosm_dir,
                 pfsp_stats_file=pfsp_file, sp_interval=0,
                 sp_min_survive=args.sp_min_survive, sp_min_reward=args.sp_min_reward,
-                eval_interval=args.eval_interval, eval_workers=args.eval_workers,
-                record_eval=args.record_eval, phase_label="A3-PPO",
+                mini_eval_interval=args.mini_eval_interval, eval_interval=args.eval_interval,
+                eval_workers=args.eval_workers, record_eval=args.record_eval,
+                bc_ref_path=kl_ref_path, phase_label="A3-PPO",
             )
             model.learn(total_timesteps=args.total_steps, callback=cb_main, reset_num_timesteps=True)
             final_path = args.run_dir / "ajan_v5_final.zip"

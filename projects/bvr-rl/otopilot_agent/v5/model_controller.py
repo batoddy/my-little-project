@@ -52,6 +52,7 @@ class V5ModelController(Controller):
         record_insights: bool = False,
         duration_s: float = DURATION_S,
         decision_ticks: int = DECISION_TICKS,
+        collect_obs_stride: int = 0,
     ):
         self.aircraft_ids = (aircraft_id,)
         self.model_path = str(Path(model_path).resolve())
@@ -60,6 +61,7 @@ class V5ModelController(Controller):
         self.record_insights = record_insights
         self.duration_s = duration_s
         self.decision_ticks = decision_ticks
+        self.collect_obs_stride = int(collect_obs_stride)
 
         self.agent_pilot = AgentPilot(build_actions(), fire_cooldown_s=FIRE_COOLDOWN_S, fire_confirm_steps=FIRE_CONFIRM_STEPS)
         self.picture: Picture | None = None
@@ -71,6 +73,8 @@ class V5ModelController(Controller):
         self.last_throttle_action = THROTTLE_COUNT - 1
         self.action_counter: Counter[int] = Counter()
         self.throttle_counter: Counter[int] = Counter()
+        self._decision_idx = 0
+        self.collected_obs: list = []
 
     def start(self, hello, packets):
         aid = self.aircraft_ids[0]
@@ -116,6 +120,9 @@ class V5ModelController(Controller):
                 throttle_count=THROTTLE_COUNT,
                 obs_state=self.obs_state,
             )
+            if self.collect_obs_stride > 0 and (self._decision_idx % self.collect_obs_stride == 0):
+                self.collected_obs.append(obs.copy())
+            self._decision_idx += 1
 
             action, _ = self.model.predict(obs, deterministic=self.deterministic)
             turn_idx, thr_idx, fire_idx = int(action[0]), int(action[1]), int(action[2])

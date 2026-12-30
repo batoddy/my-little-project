@@ -1,8 +1,13 @@
-r"""ajan_v5 Kapsamli ve Interaktif Gorsel Analiz Raporu (SVG + saf JS, sifir dis bagimlilik, acik/koyu tema).
+r"""ajan_v5 3 Sekmeli Interaktif Uzman Analiz Raporu (SVG + saf JS, sifir dis bagimlilik, acik/koyu tema).
+
+Sekmeler:
+  1. Savas & Basari                  : 60 C++ / 30 IOSM-Orta, Dort Soru, Isi Haritasi, McNemar, PFSP, Elo, Ucuslar
+  2. Karar Dinamikleri (Beyin)       : 4 kafa girdi onemi, ates ozguveni & menzil profili, tehdit refleksi, manevra/itki
+  3. Egitim Sagligi & Ag Rontgeni    : KL bagi, BC'den farklilasma, PPO loss/clip/EV, 3 kafa entropi, V(s) kalibrasyonu, noron sagligi
 
 Kullanim (workspace-sade klasorunden):
   .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\report_v5.py `
-      --run-dir ajanlar\ajan_v5\runs\v5_0
+      --run-dir ajanlar\ajan_v5\runs\v5_1
 """
 from __future__ import annotations
 
@@ -42,6 +47,13 @@ OUTCOME_LABELS = {
     "draw": "Berabere",
 }
 
+HEAD_LABELS = {
+    "manevra": "Manevra Kararı (Dönüş)",
+    "itki": "İtki Kararı (Gaz)",
+    "ateş": "Ateş Kararı (Tetik Açıkken)",
+    "beklenti": "Beklenti V(s) (Kritik Ağı)",
+}
+
 STYLE = """
 :root {
   color-scheme: light dark;
@@ -68,28 +80,47 @@ STYLE = """
 }
 * { box-sizing: border-box; }
 body {
-  margin: 0; padding: 22px 28px 56px; background: var(--bg); color: var(--text);
+  margin: 0; padding: 20px 28px 56px; background: var(--bg); color: var(--text);
   font: 13.5px/1.55 system-ui, "Segoe UI", Roboto, sans-serif;
 }
 h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -0.01em; }
-h2 { font-size: 16.5px; margin: 30px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+h2 { font-size: 16.5px; margin: 26px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 h3 { font-size: 14px; margin: 0 0 4px; font-weight: 600; }
-.meta { color: var(--muted); font-size: 12.5px; margin-bottom: 14px; }
-.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.meta { color: var(--muted); font-size: 12.5px; margin-bottom: 12px; }
+.main-tabs {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px;
+  padding-bottom: 10px; border-bottom: 2px solid var(--border);
+}
+.main-tab {
+  font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px;
+  border-radius: 9px; border: 1px solid var(--border);
+  background: var(--card); color: var(--muted); cursor: pointer; transition: all 0.15s ease;
+}
+.main-tab:hover { border-color: var(--s1); color: var(--text); }
+.main-tab.active { background: var(--s1); border-color: var(--s1); color: #0b1220; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+.expert-box {
+  background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--s1);
+  border-radius: 10px; padding: 12px 16px; margin-bottom: 16px;
+}
+.expert-box h3 { margin: 0 0 6px; font-size: 14px; }
+.expert-list { margin: 0; padding-left: 18px; font-size: 13px; }
+.expert-list li { margin: 4px 0; }
+.expert-list li.good::marker { color: var(--good); }
+.expert-list li.warn::marker { color: var(--warn); }
+.expert-list li.bad::marker { color: var(--bad); }
+.tag-good { color: var(--good); font-weight: 600; }
+.tag-warn { color: var(--warn); font-weight: 600; }
+.tag-bad { color: var(--bad); font-weight: 600; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 16px; }
 .kpi {
   background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px;
 }
 .kpi .label { font-size: 11.5px; color: var(--muted); font-weight: 600; }
-.kpi .val { font-size: 22px; font-weight: 700; margin: 3px 0; }
+.kpi .val { font-size: 21px; font-weight: 700; margin: 3px 0; }
 .kpi .sub { font-size: 11.5px; color: var(--muted); }
 .good { color: var(--good); } .warn { color: var(--warn); } .bad { color: var(--bad); }
-.alerts { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 18px; }
-.alert {
-  padding: 10px 14px; border-radius: 8px; border-left: 4px solid var(--warn);
-  background: var(--card); font-size: 13px;
-}
-.alert.bad { border-left-color: var(--bad); }
-.alert.good { border-left-color: var(--good); }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(540px, 1fr)); gap: 16px; }
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
@@ -161,11 +192,12 @@ summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
 .glossary { margin: 8px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--muted); }
 .glossary li { margin: 4px 0; }
 .glossary b { color: var(--text); }
+.empty-msg { color: var(--muted); padding: 18px; background: var(--card); border: 1px dashed var(--border); border-radius: 10px; }
 #v5-tip {
   position: fixed; z-index: 9999; pointer-events: none; display: none;
   background: var(--tip-bg); color: #f8fafc; border: 1px solid var(--tip-border);
   border-radius: 7px; padding: 7px 10px; font-size: 12px; line-height: 1.4;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); max-width: 300px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); max-width: 320px;
 }
 #v5-tip .t-title { font-weight: 700; margin-bottom: 2px; }
 #v5-tip .t-val { color: #38bdf8; font-weight: 600; }
@@ -173,6 +205,20 @@ summary { cursor: pointer; font-weight: 600; font-size: 13.5px; }
 
 SCRIPT = """
 (function() {
+  // 0. Ana 3 sekme degistirici (URL hash ile yenilemede korunur)
+  const mainBtns = Array.from(document.querySelectorAll('.main-tab'));
+  const mainPanes = Array.from(document.querySelectorAll('.tab-pane'));
+  function activateMainTab(id) {
+    if (!mainPanes.some(p => p.id === id)) id = mainPanes[0]?.id;
+    mainBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === id));
+    mainPanes.forEach(p => p.classList.toggle('active', p.id === id));
+    if (id && history.replaceState) history.replaceState(null, '', '#' + id);
+  }
+  mainBtns.forEach(b => b.addEventListener('click', () => activateMainTab(b.getAttribute('data-tab'))));
+  const initHash = (window.location.hash || '').replace('#', '');
+  activateMainTab(initHash || 'tab-savas');
+
+  // 1. Floating tooltip
   const tip = document.getElementById('v5-tip');
   function showTip(ev, title, body) {
     tip.innerHTML = '<div class="t-title">' + title + '</div><div class="t-val">' + body + '</div>';
@@ -190,8 +236,6 @@ SCRIPT = """
     tip.style.top = Math.max(6, y) + 'px';
   }
   function hideTip() { tip.style.display = 'none'; }
-
-  // 1. Floating tooltip tum [data-tip-title] ogelerinde
   document.addEventListener('mouseover', function(ev) {
     const el = ev.target.closest('[data-tip-title]');
     if (el) showTip(ev, el.getAttribute('data-tip-title'), el.getAttribute('data-tip-val') || '');
@@ -201,7 +245,7 @@ SCRIPT = """
     if (ev.target.closest('[data-tip-title]')) hideTip();
   });
 
-  // 2. Grafik ici seri vurgulama (hover) + lejant tiklama (gizle/goster)
+  // 2. Seri vurgulama (hover) + lejant tiklama (gizle/goster)
   document.querySelectorAll('.v5-chart-box').forEach(function(box) {
     function setHover(si) {
       const has = si !== null;
@@ -231,13 +275,13 @@ SCRIPT = """
     });
   });
 
-  // 3. Sekme / Dropdown panel degistirici (Rakip secici & Isi haritasi kontrol noktasi secici)
+  // 3. Alt panel degistiriciler (rakip secici, isi haritasi, kafa secici)
   document.querySelectorAll('[data-switcher]').forEach(function(wrap) {
     const panels = Array.from(wrap.querySelectorAll(':scope > .v5-switch-panel'));
-    const pills = Array.from(wrap.querySelectorAll('.pill[data-target]'));
-    const sel = wrap.querySelector('select[data-switch-select]');
-    const prevBtn = wrap.querySelector('[data-step-prev]');
-    const nextBtn = wrap.querySelector('[data-step-next]');
+    const pills = Array.from(wrap.querySelectorAll(':scope > .card-head .pill[data-target], :scope > .pill-bar .pill[data-target]'));
+    const sel = wrap.querySelector(':scope > .card-head select[data-switch-select]');
+    const prevBtn = wrap.querySelector(':scope > .card-head [data-step-prev]');
+    const nextBtn = wrap.querySelector(':scope > .card-head [data-step-next]');
     let keys = panels.map(p => p.getAttribute('data-panel'));
     let cur = keys[keys.length - 1];
     const initPanel = wrap.getAttribute('data-init-panel');
@@ -340,7 +384,6 @@ def _step_from_karne_name(path: Path) -> int:
 
 
 def _format_pfsp_tag(tag: str) -> tuple[str, str, str]:
-    """(kategori_kodu, rozet_metni, acik_turkce_ad)"""
     if tag.startswith("cpp:"):
         return "cpp", "Gerçek C++", tag[4:]
     if tag.startswith("iosm:"):
@@ -367,7 +410,6 @@ def _render_line_svg(
     refs: list[tuple[float, str, str]] | None = None,
     x_labels: list[str] | None = None,
 ) -> tuple[str, str]:
-    """(svg_html, legend_html) dondurur; her seri hover-vurgulu ve tiklanabilir."""
     flat = [v for _, ys in series for v in ys if v is not None]
     if refs:
         flat.extend(r[0] for r in refs)
@@ -424,7 +466,7 @@ def _render_line_svg(
             svg.append(
                 f'<line x1="{ML}" y1="{yy:.1f}" x2="{CHART_W - MR}" y2="{yy:.1f}" '
                 f'stroke="{rcolor}" stroke-width="1.4" stroke-dasharray="5,4" opacity="0.85" '
-                f'data-tip-title="Referans Çizgisi" data-tip-val="{_esc(rlabel)}"/>'
+                f'data-tip-title="Referans" data-tip-val="{_esc(rlabel)}"/>'
             )
 
     leg_items = []
@@ -493,7 +535,6 @@ def _svg_switchable_result_chart(
     note: str = "",
     include_trade: bool = True,
 ) -> str:
-    """Toplam + her rakip icin secilebilir Sonuc Dagilimi (%) grafigi."""
     if not exams:
         return ""
     ex_steps = [e[0] for e in exams]
@@ -504,9 +545,8 @@ def _svg_switchable_result_chart(
 
     options = [("__all__", "Tümü (Toplam)")] + [(o, o) for o in opps]
     opt_html = "".join(f'<option value="{_esc(k)}">{_esc(lbl)}</option>' for k, lbl in options)
-
     panels = []
-    for key, lbl in options:
+    for key, _ in options:
         tots = []
         for _, _, _, d in exams:
             sec = d.get(battery_key) or {}
@@ -603,17 +643,55 @@ def _svg_stacked_bar_chart(
     return f'<div class="card v5-chart-box"><h3>{_esc(title)}</h3>{note_html}{"".join(svg)}<div class="legend">{leg}</div></div>'
 
 
+def _horiz_bars_card(title: str, items: list[tuple[str, float]], *, note: str = "", color: str = "var(--s1)") -> str:
+    if not items:
+        return ""
+    vmax = max(1e-6, max(v for _, v in items))
+    rows = []
+    for lbl, val in items:
+        w = min(100.0, val / vmax * 100.0)
+        rows.append(
+            f"<tr><td class='left'>{_esc(lbl)}</td>"
+            f"<td style='width:55%'><div class='bar-wrap'><div class='bar-bg'>"
+            f"<div class='bar-fill' style='width:{w:.1f}%;background:{color}'></div></div>"
+            f"<span>%{val:4.1f}</span></div></td></tr>"
+        )
+    note_html = f'<div class="note">{_esc(note)}</div>' if note else ""
+    return f'<div class="card"><h3>{_esc(title)}</h3>{note_html}<table><tbody>{"".join(rows)}</tbody></table></div>'
+
+
 def _load_run_data(run_dir: Path, bc_karne_path: Path | None = None) -> dict:
     history: list[dict] = []
     jsonl_path = run_dir / "egitim_gunlugu.jsonl"
     if jsonl_path.is_file():
         for line in jsonl_path.read_text(encoding="utf-8").splitlines():
             line = line.strip()
-            if line:
-                try:
-                    history.append(json.loads(line))
-                except json.JSONDecodeError:
-                    pass
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if history and row.get("steps", 0) <= history[-1].get("steps", 0):
+                history = [row]
+            else:
+                history.append(row)
+
+    mini_evals: list[dict] = []
+    mini_path = run_dir / "mini_sinavlar.jsonl"
+    if mini_path.is_file():
+        for line in mini_path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if mini_evals and row.get("steps", 0) <= mini_evals[-1].get("steps", 0):
+                mini_evals = [row]
+            else:
+                mini_evals.append(row)
 
     exams: list[tuple[int, str, str, dict]] = []
     if bc_karne_path is None:
@@ -654,7 +732,97 @@ def _load_run_data(run_dir: Path, bc_karne_path: Path | None = None) -> dict:
             except json.JSONDecodeError:
                 pass
 
-    return {"history": history, "exams": exams, "pfsp": pfsp, "elo": elo_data}
+    return {"history": history, "mini_evals": mini_evals, "exams": exams, "pfsp": pfsp, "elo": elo_data}
+
+
+def _collect_xray_series(exams: list[tuple[int, str, str, dict]], mini_evals: list[dict]) -> list[tuple[int, str, dict]]:
+    """Tam sinav + 50k mini-sinav rontgen noktalarini adim sirasina gore birlestirir."""
+    by_step: dict[int, tuple[str, dict]] = {}
+    for m in mini_evals:
+        if m.get("xray"):
+            st = int(m["steps"])
+            by_step[st] = (_fmt_step_short(st), m["xray"])
+    for step, short_l, _, d in exams:
+        if d.get("xray"):
+            by_step[step] = (short_l, d["xray"])
+    return [(st, lbl, xr) for st, (lbl, xr) in sorted(by_step.items())]
+
+
+def _build_expert_commentary(
+    exams: list[tuple[int, str, str, dict]],
+    xray_pts: list[tuple[int, str, dict]],
+    pfsp: dict[str, float],
+) -> str:
+    """Sanki uzman bir RL muhendisi modeli inceleyip ozetliyormus gibi duz Turkce analiz."""
+    notes: list[tuple[str, str]] = []
+    if not exams:
+        return ""
+    bc = next((d for s, _, _, d in exams if s == 0), None)
+    lat_step, _, lat_long, lat_d = exams[-1]
+    lc = lat_d["cpp_60"]["total"]
+
+    # 1. Savunma & Genel Sonuc
+    if "red_missile_survival_pct" in lc:
+        surv_m = lc["red_missile_survival_pct"]
+        if surv_m >= 95.0:
+            notes.append(("good", f"<span class='tag-good'>Savunma çok sağlam ({lat_long}):</span> Düşmanın attığı {lc['red_shots_total']} füzeden %{surv_m:.1f} oranında kurtuldu (C++ vurulma: %{lc['loss_pct']:.1f})."))
+        elif surv_m < 80.0:
+            notes.append(("bad", f"<span class='tag-bad'>Savunma zayıflamış ({lat_long}):</span> Kırmızı füzelerinden kurtulma %{surv_m:.1f}, C++ vurulma %{lc['loss_pct']:.1f}. Ajan füze savunmasından erken kopuyor."))
+
+    if bc and lat_step > 0:
+        bc_c = bc["cpp_60"]["total"]
+        d_loss = lc["loss_pct"] - bc_c["loss_pct"]
+        d_win = lc["win_pct"] - bc_c["win_pct"]
+        if d_loss >= 20.0:
+            notes.append(("bad", f"<span class='tag-bad'>BC'ye göre savunma çöküşü:</span> Vurulma oranı +{d_loss:.1f} puan arttı (%{bc_c['loss_pct']:.1f} → %{lc['loss_pct']:.1f}). Ödül dengesi veya KL çapası yetersiz."))
+        elif d_win >= 10.0 and d_loss <= 10.0:
+            notes.append(("good", f"<span class='tag-good'>Sağlıklı hücum artışı:</span> BC Başlangıç'a göre düşürme +{d_win:.1f} puan arttı (%{bc_c['win_pct']:.1f} → %{lc['win_pct']:.1f}) ve savunma korundu."))
+
+    # 2. Sol/Sag & Itki
+    lr_diff = abs(lc.get("left_pct", 0.0) - lc.get("right_pct", 0.0))
+    if lr_diff >= 15.0:
+        notes.append(("warn", f"<span class='tag-warn'>Sol/Sağ dönüş asimetrisi:</span> Sol %{lc['left_pct']:.1f} vs Sağ %{lc['right_pct']:.1f} ({lr_diff:.1f} puan fark) — tek yöne kilitlenme eğilimi var."))
+    thr = lc.get("throttle_shares") or {}
+    if thr.get("rölanti", 0.0) >= 2.0:
+        notes.append(("warn", f"<span class='tag-warn'>Gereksiz rölanti itkisi:</span> Ajan kararların %{thr['rölanti']:.1f}'inde rölanti seçip hız/enerji kaybediyor (ort. {lc.get('mach_avg', 0):.2f} Mach)."))
+
+    # 3. Ag Rontgeni (KL, BC farklilasma, V(s), Tanh doygunluk)
+    if xray_pts and xray_pts[-1][0] > 0:
+        _, x_lbl, xr = xray_pts[-1]
+        drift = xr.get("bc_drift") or {}
+        if drift:
+            d_avg = 0.5 * (drift.get("diff_turn_no_threat_pct", 0.0) + drift.get("diff_turn_with_threat_pct", 0.0))
+            kl_t = drift.get("kl_turn", 0.0)
+            if d_avg < 8.0:
+                notes.append(("warn", f"<span class='tag-warn'>Ajan BC'ye fazla kilitli ({x_lbl}):</span> Aynı durumlarda BC Başlangıç'tan yalnız %{d_avg:.1f} farklı dönüyor (KL={kl_t:.3f}). Savunma temiz ama yeni hücum taktiği keşfi yavaş — KL çapası biraz sıkı olabilir."))
+            elif d_avg > 70.0:
+                notes.append(("bad", f"<span class='tag-bad'>BC'den aşırı kopma ({x_lbl}):</span> Aynı durumların %{d_avg:.1f}'inde BC'den farklı karar veriyor (KL={kl_t:.2f}). Temel BVR refleksleri bozulmuş olabilir."))
+            else:
+                notes.append(("good", f"<span class='tag-good'>Sağlıklı politika değişimi ({x_lbl}):</span> BC Başlangıç'tan %{d_avg:.1f} farklılaşmış (KL={kl_t:.3f}) — temel uçuşu bozmadan yeni hamleler deniyor."))
+
+        vc = xr.get("value_calibration") or {}
+        if vc and vc.get("v_diff", 0.0) > 0.05:
+            notes.append(("bad", f"<span class='tag-bad'>Kritik ağı V(s) ters yönde:</span> Düşman füzesi VARKEN ({vc['v_with_threat']:+.2f}) tehdit YOKKEN ({vc['v_no_threat']:+.2f}) durumundan daha yüksek değer tahmin ediyor (fark {vc['v_diff']:+.2f}). Ödül/zaman dengesi gözden geçirilmeli."))
+
+        nh = xr.get("neuron_health") or {}
+        if nh.get("activation") == "Tanh" and nh.get("tanh_sat_pct", 0.0) >= 60.0:
+            notes.append(("warn", f"<span class='tag-warn'>Nöron doygunluğu (Tanh):</span> Gizli katmanın %{nh['tanh_sat_pct']:.1f}'i doygunlukta (|h|>0.98) — öğrenme esnekliği sınırlanıyor (bir sonraki mimaride LayerNorm + SiLU önerilir)."))
+
+        fp = xr.get("fire_profile") or {}
+        if fp.get("p_fire_good_geom") is not None and fp.get("p_fire_bad_geom") is not None:
+            notes.append(("good" if fp["p_fire_good_geom"] > fp["p_fire_bad_geom"] else "warn",
+                          f"<b>Ateş disiplini ({x_lbl}):</b> İyi geometride P(at) %{fp['p_fire_good_geom']:.1f}, uzak/hizasız geometride %{fp['p_fire_bad_geom']:.1f}, tepe özgüven (P90) %{fp.get('p_fire_p90', 0):.1f}."))
+
+    # 4. PFSP SP vs C++ dengesizligi
+    sp_vals = [v for k, v in pfsp.items() if k.startswith("sp:")]
+    cpp_vals = [v for k, v in pfsp.items() if k.startswith("cpp:") and k != "cpp:banzai"]
+    if sp_vals and cpp_vals and (sum(sp_vals) / len(sp_vals) - sum(cpp_vals) / len(cpp_vals)) > 0.35:
+        notes.append(("bad", f"<span class='tag-bad'>Self-Play dengesizliği:</span> Ajan kendi eski SP kopyalarına karşı ort. %{100*sum(sp_vals)/len(sp_vals):.0f}, gerçek C++ (banzai hariç) rakiplerine %{100*sum(cpp_vals)/len(cpp_vals):.0f} skor alıyor."))
+
+    if not notes:
+        return ""
+    lis = "".join(f"<li class='{cls}'>{msg}</li>" for cls, msg in notes)
+    return f'<div class="expert-box"><h3>Otomatik Uzman Analizi</h3><ul class="expert-list">{lis}</ul></div>'
 
 
 def _build_four_questions(exams: list[tuple[int, str, str, dict]], elo_data) -> str:
@@ -720,7 +888,7 @@ def _build_four_questions(exams: list[tuple[int, str, str, dict]], elo_data) -> 
     )
     return (
         f'<div class="card" style="margin-bottom:16px"><h3>Dört Soru — Yönetici Özeti ({_esc(lat_long)})</h3>'
-        '<div class="note">Köşeli parantez içindeki aralıklar %95 Wilson güven aralığıdır (örneklem belirsizliğini gösterir).</div>'
+        '<div class="note">Köşeli parantez içindeki aralıklar %95 Wilson güven aralığıdır.</div>'
         '<div class="scroll"><table><thead><tr>'
         '<th class="left">Soru</th><th class="left">Ölçüt</th><th class="left">Değer</th>'
         f'</tr></thead><tbody>{tr_html}</tbody></table></div></div>'
@@ -756,7 +924,6 @@ def _render_single_heat_table(d: dict) -> str:
 
 
 def _build_heat_table_switcher(exams: list[tuple[int, str, str, dict]]) -> str:
-    """Ucus verisi bulunan TUM kontrol noktalari icin sekmeli 6x10 Isi Haritasi."""
     with_flights = [(step, short_l, long_l, d) for step, short_l, long_l, d in exams if d.get("flights")]
     if not with_flights:
         return ""
@@ -765,7 +932,7 @@ def _build_heat_table_switcher(exams: list[tuple[int, str, str, dict]]) -> str:
         for step, short_l, _, _ in with_flights
     )
     panels = []
-    for step, short_l, long_l, d in with_flights:
+    for step, _, long_l, d in with_flights:
         t = d["cpp_60"]["total"]
         sub = (
             f'<div class="note" style="margin-top:6px"><b>{_esc(long_l)}</b> — '
@@ -780,8 +947,7 @@ def _build_heat_table_switcher(exams: list[tuple[int, str, str, dict]]) -> str:
         '<div class="card-head"><h3>6 Gerçek C++ Rakibi × 10 Başlangıç Geometrisi Isı Haritası (Gelişim Takibi)</h3>'
         f'<div class="pill-bar"><button type="button" class="pill" data-step-prev="1">◀ Önceki</button>'
         f'{pills}<button type="button" class="pill" data-step-next="1">Sonraki ▶</button></div></div>'
-        '<div class="note">Kontrol noktaları arasında tıklayarak veya Önceki/Sonraki tuşlarıyla ajanın hangi rakip ve geometride nasıl değiştiğini takip edebilirsin. '
-        'Yeşil: Düşürdü · Sarı: Berabere · Turuncu: Takas · Kırmızı: Vuruldu.</div>'
+        '<div class="note">Yeşil: Düşürdü · Sarı: Berabere · Turuncu: Takas · Kırmızı: Vuruldu. Hücreye gelince detay açılır.</div>'
         f'{"".join(panels)}</div>'
     )
 
@@ -834,8 +1000,7 @@ def _build_paired_comparison(exams: list[tuple[int, str, str, dict]]) -> str:
         return ""
     return (
         f'<div class="card"><h3>Eşleştirilmiş Karşılaştırma: {_esc(bc_long)} (A) ↔ {_esc(lat_long)} (B)</h3>'
-        '<div class="note">Birebir aynı uçuşlar eşleştirilir. "Yalnız A": yalnız BC Başlangıç\'ta görülen; "Yalnız B": yalnız son modelde görülen. '
-        'Kesin McNemar <b>p &lt; 0.05 (*)</b> ise fark rastgele gürültü değil, istatistiksel olarak anlamlıdır.</div>'
+        '<div class="note">Birebir aynı uçuşlar eşleştirilir. Kesin McNemar <b>p &lt; 0.05 (*)</b> ise fark istatistiksel olarak anlamlıdır.</div>'
         '<div class="scroll"><table><thead><tr>'
         '<th class="left">Sınav / Ölçüt</th><th>Eşleşen Maç</th><th>A (BC)</th><th>B (Son)</th>'
         '<th>Fark (B − A)</th><th>Yalnız A</th><th>Yalnız B</th><th>McNemar p</th>'
@@ -843,52 +1008,319 @@ def _build_paired_comparison(exams: list[tuple[int, str, str, dict]]) -> str:
     )
 
 
-def _build_diagnostics(exams: list[tuple[int, str, str, dict]]) -> list[tuple[str, str]]:
-    alerts: list[tuple[str, str]] = []
-    if not exams:
-        return alerts
-    bc = next((d for s, _, _, d in exams if s == 0), None)
-    latest_step, _, latest_long, latest = exams[-1]
-    lc = latest.get("cpp_60", {}).get("total")
-    if not lc:
-        return alerts
+def _build_tab2_brain(exams: list[tuple[int, str, str, dict]], xray_pts: list[tuple[int, str, dict]]) -> str:
+    """Sekme 2: Karar Dinamikleri (Modelin Beyni)."""
+    parts = []
+    if not xray_pts:
+        return (
+            '<div class="empty-msg">Bu koşu için henüz ağ röntgeni (<code>xray</code>) verisi yok. '
+            'Üretmek için: <code>.\\.venv\\Scripts\\python.exe projects\\bvr-rl\\otopilot_agent\\v5\\xray_v5.py --run-dir &lt;kosu&gt;</code></div>'
+        )
 
-    if bc and latest_step > 0:
-        bc_c = bc["cpp_60"]["total"]
-        d_loss = lc["loss_pct"] - bc_c["loss_pct"]
-        d_win = lc["win_pct"] - bc_c["win_pct"]
-        d_rew = lc["avg_reward"] - bc_c["avg_reward"]
-        if d_loss >= 20.0:
-            alerts.append((
-                "bad",
-                f"Savunma bozulması tespit edildi ({latest_long}): Gerçek C++ pilotlarına karşı vurulma oranı "
-                f"BC Başlangıç modeline göre +{d_loss:.1f} puan arttı (%{bc_c['loss_pct']:.1f} → %{lc['loss_pct']:.1f}), "
-                f"ortalama ödül {bc_c['avg_reward']:+.2f} → {lc['avg_reward']:+.2f} oldu. "
-                f"Muhtemel sebepler: beraberlik/ölüm ödül farkının dar olması, zayıf KL çapası veya zayıf self-play kopyaları.",
-            ))
-        elif d_win >= 10.0 and d_loss <= 10.0:
-            alerts.append((
-                "good",
-                f"Güçlü ilerleme ({latest_long}): Gerçek C++ düşürme oranı +{d_win:.1f} puan arttı "
-                f"(%{bc_c['win_pct']:.1f} → %{lc['win_pct']:.1f}), ortalama ödül {d_rew:+.2f} iyileşti.",
-            ))
+    x_steps = [p[0] for p in xray_pts]
+    x_labels = [p[1] for p in xray_pts]
+    _, lat_lbl, lat_xr = xray_pts[-1]
+    src_note = "ajanın kendi sınav uçuşları (on-policy)" if lat_xr.get("obs_source") == "on_policy" else "sabit 1500 referans savaş anı"
 
-    lr_diff = abs(lc.get("left_pct", 0.0) - lc.get("right_pct", 0.0))
-    if lr_diff >= 15.0:
-        alerts.append((
-            "warn",
-            f"Sol / Sağ dönüş dengesizliği ({latest_long}): Ajan kararların %{lc['left_pct']:.1f}'inde sola, "
-            f"%{lc['right_pct']:.1f}'inde sağa dönüyor (fark {lr_diff:.1f} puan). Politika tek yöne kilitlenmiş olabilir.",
+    # 1. Ates ozguveni & menzil/geometri profili
+    fire_charts = []
+    fire_charts.append(_svg_line_chart(
+        "Ateş Olasılığı — Menzil / Rmax Bantlarına Göre P(at) (%)",
+        x_steps,
+        [
+            ("Uzak (>0.85 Rmax)", [(p[2].get("fire_profile") or {}).get("p_fire_far") for p in xray_pts]),
+            ("Orta (0.60–0.85 Rmax)", [(p[2].get("fire_profile") or {}).get("p_fire_mid") for p in xray_pts]),
+            ("Yakın (<0.60 Rmax)", [(p[2].get("fire_profile") or {}).get("p_fire_close") for p in xray_pts]),
+            ("NEZ İçi (≤ NEZ)", [(p[2].get("fire_profile") or {}).get("p_fire_nez") for p in xray_pts]),
+        ],
+        ymin=0, ymax=100, unit="%", x_labels=x_labels,
+        note=f"Tetik açıkken farklı menzil bantlarında ajanın 'at' deme olasılığı ({src_note}). Uzakta düşük, yakın/NEZ'de yüksek olması sağlıklıdır.",
+    ))
+
+    fire_charts.append(_svg_line_chart(
+        "Ateş Özgüveni & Geometri Disiplini — P(at) (%)",
+        x_steps,
+        [
+            ("Tepe Özgüven (P90)", [(p[2].get("fire_profile") or {}).get("p_fire_p90") for p in xray_pts]),
+            ("İyi Geometri (|ATA|≤15°, R≤0.75)", [(p[2].get("fire_profile") or {}).get("p_fire_good_geom") for p in xray_pts]),
+            ("Erken / Hizasız (|ATA|>20° veya R>0.85)", [(p[2].get("fire_profile") or {}).get("p_fire_bad_geom") for p in xray_pts]),
+            ("Genel Ort. P(at)", [(p[2].get("fire_profile") or {}).get("p_fire_mean") for p in xray_pts]),
+        ],
+        ymin=0, ymax=100, unit="%", x_labels=x_labels,
+        refs=[(50.0, "Deterministik atış eşiği (%50)", "var(--muted)")],
+        note="Tepe özgüven %90+ ise karar keskin, %50 civarı ise kararsızdır. İyi geometrinin erken/hizasızdan belirgin yüksek olması beklenir.",
+    ))
+
+    fire_charts.append(_svg_line_chart(
+        "Tehdit Refleksi — Sert Dönüş (3g / 4g) Oranı (%)",
+        x_steps,
+        [
+            ("Düşman Füzesi VARKEN Sert Dönüş", [(p[2].get("threat_reflex") or {}).get("hard_turn_with_threat_pct") for p in xray_pts]),
+            ("Düşman Füzesi YOKKEN Sert Dönüş", [(p[2].get("threat_reflex") or {}).get("hard_turn_no_threat_pct") for p in xray_pts]),
+        ],
+        ymin=0, ymax=100, unit="%", x_labels=x_labels,
+        note="Havada düşman füzesi varken ajanın 3g/4g savunma dönüşlerini ne kadar artırdığını gösterir.",
+    ))
+
+    # 2. Manevra & Itki davranis grafikleri (sinavlardan)
+    if exams:
+        ex_steps = [e[0] for e in exams]
+        ex_labels = [e[1] for e in exams]
+        cpp_tots = [e[3]["cpp_60"]["total"] for e in exams]
+        fire_charts.append(_svg_line_chart(
+            "Manevra Yönelim Dengesi — Düz / Sol / Sağ (60 C++)",
+            ex_steps,
+            [
+                ("Düz Uçuş (%)", [t["straight_pct"] for t in cpp_tots]),
+                ("Sola Dönüş (%)", [t["left_pct"] for t in cpp_tots]),
+                ("Sağa Dönüş (%)", [t["right_pct"] for t in cpp_tots]),
+            ],
+            ymin=0, ymax=100, unit="%", x_labels=ex_labels,
+            note="Sol ve Sağ dönüş oranlarının yakın olması beklenir; büyük fark tek yöne kilitlenmeyi gösterir.",
         ))
 
-    if lc.get("avg_shots", 0.0) >= 3.4 and lc.get("missile_eff", 0.0) < 0.06:
-        alerts.append((
-            "warn",
-            f"Yüksek füze harcaması / düşük verim ({latest_long}): Maç başına ortalama {lc['avg_shots']:.2f} füze atılıyor, "
-            f"ancak füze verimi %{lc['missile_eff'] * 100:.1f}.",
+        ms_exams = [(lbl, t["maneuver_shares"]) for _, lbl, _, d in exams for t in [d["cpp_60"]["total"]] if t.get("maneuver_shares")]
+        if ms_exams:
+            ms_keys = list(ms_exams[-1][1].keys())
+            ms_series = [(k, [float(ms.get(k, 0.0)) for _, ms in ms_exams]) for k in ms_keys]
+            fire_charts.append(_svg_stacked_bar_chart(
+                "9-Kafa Manevra Payları (60 C++, %)",
+                [lbl for lbl, _ in ms_exams], ms_series, percent=True,
+                note="Sınav kararlarında sol 4g .. düz .. sağ 4g eylemlerinin dağılımı.",
+            ))
+
+        th_exams = [(lbl, t["throttle_shares"]) for _, lbl, _, d in exams for t in [d["cpp_60"]["total"]] if t.get("throttle_shares")]
+        if th_exams:
+            th_keys = list(th_exams[-1][1].keys())
+            th_series = [(k, [float(th.get(k, 0.0)) for _, th in th_exams]) for k in th_keys]
+            fire_charts.append(_svg_stacked_bar_chart(
+                "3-Kafa İtki Payları & Enerji Disiplini (60 C++, %)",
+                [lbl for lbl, _ in th_exams], th_series, percent=True,
+                note="2D BVR'da genelde %95–100 'askeri' gaz beklenir; rölanti artışı enerji kaybı işaretidir.",
+            ))
+
+    parts.append('<h2>1. Ateş Özgüveni, Tehdit Refleksi ve Manevra/İtki Profili</h2><div class="grid">' + "".join(fire_charts) + "</div>")
+
+    # 3. Ajan Neye Bakiyor? (4 kafa sekmeli)
+    head_pills = "".join(
+        f'<button type="button" class="pill" data-target="head_{h}">{_esc(HEAD_LABELS[h])}</button>'
+        for h in ("manevra", "itki", "ateş", "beklenti")
+    )
+    head_panels = []
+    for h in ("manevra", "itki", "ateş", "beklenti"):
+        # Grup bazli seyir
+        all_groups = sorted({g for _, _, xr in xray_pts for g in ((xr.get("input_importance") or {}).get(h) or {}).get("groups", {}).keys()})
+        grp_chart = _svg_line_chart(
+            f"Girdi Gruplarının Payı — {HEAD_LABELS[h]} (%)",
+            x_steps,
+            [(g, [((xr.get("input_importance") or {}).get(h) or {}).get("groups", {}).get(g) for _, _, xr in xray_pts]) for g in all_groups],
+            ymin=0, unit="%", x_labels=x_labels,
+            note="Gradyan × girdi yöntemiyle her girdi grubunun bu kafanın kararına toplam etkisi (%100'e tamamlanır).",
+        )
+        # Son modelin ilk 10 tekil girdisi
+        top10 = (((lat_xr.get("input_importance") or {}).get(h) or {}).get("top10") or [])
+        top_card = _horiz_bars_card(
+            f"En Etkili 10 Tekil Girdi ({lat_lbl}) — {HEAD_LABELS[h]}",
+            [(it["feature"], it["pct"]) for it in top10],
+            note=f"Veri kaynağı: {src_note} ({lat_xr.get('obs_count', 0)} an). Yüzde yüksekse ajan bu kararında o girdiye güçlü bakıyor demektir.",
+            color="var(--s5)" if h == "beklenti" else ("var(--s3)" if h == "ateş" else "var(--s1)"),
+        )
+        head_panels.append(f'<div class="v5-switch-panel" data-panel="head_{h}"><div class="grid">{grp_chart}{top_card}</div></div>')
+
+    parts.append(
+        '<h2>2. Ajan Neye Bakıyor? (4 Kafa İçin Girdi Duyarlılığı — Gradyan × Girdi)</h2>'
+        '<div class="card" data-switcher="1" data-init-panel="head_manevra">'
+        f'<div class="card-head"><h3>Karar Kafası Seç</h3><div class="pill-bar">{head_pills}</div></div>'
+        '<div class="note">Her kafa için ajanın 129 girdiden en çok hangilerine bakarak karar verdiğini ve bunun eğitim boyunca nasıl değiştiğini görebilirsin.</div>'
+        f'{"".join(head_panels)}</div>'
+    )
+    return "".join(parts)
+
+
+def _build_tab3_health(
+    history: list[dict],
+    mini_evals: list[dict],
+    xray_pts: list[tuple[int, str, dict]],
+) -> str:
+    """Sekme 3: Egitim Sagligi & Ag Rontgeni."""
+    parts = []
+
+    # 1. Ag Rontgeni grafikleri (sabit referans + 50k mini-sinav)
+    if xray_pts:
+        x_steps = [p[0] for p in xray_pts]
+        x_labels = [p[1] for p in xray_pts]
+        xr_charts = []
+
+        if any(p[2].get("bc_drift") for p in xray_pts):
+            xr_charts.append(_svg_line_chart(
+                "BC Başlangıç'tan Farklı Karar Oranı (%)",
+                x_steps,
+                [
+                    ("Tehdit YOKKEN Farklı Dönüş (%)", [(p[2].get("bc_drift") or {}).get("diff_turn_no_threat_pct") for p in xray_pts]),
+                    ("Tehdit VARKEN Farklı Dönüş (%)", [(p[2].get("bc_drift") or {}).get("diff_turn_with_threat_pct") for p in xray_pts]),
+                ],
+                ymin=0, ymax=100, unit="%", x_labels=x_labels,
+                refs=[(15.0, "Sağlıklı hareket alt sınırı (%15)", "var(--s2)"), (55.0, "Aşırı kopma uyarısı (%55)", "var(--s3)")],
+                note="Aynı 1.500 savaş anında modelin BC Başlangıç'tan kaçta kaç farklı dönüş seçtiği. <%8 fazla kilitli, %15–55 sağlıklı öğrenme, >%70 aşırı kopma.",
+            ))
+            xr_charts.append(_svg_line_chart(
+                "BC Başlangıç'a Göre KL Uzaklığı (Sabit Referans)",
+                x_steps,
+                [
+                    ("KL (Manevra / Dönüş)", [(p[2].get("bc_drift") or {}).get("kl_turn") for p in xray_pts]),
+                    ("KL (Ateş — Tetik Açık)", [(p[2].get("bc_drift") or {}).get("kl_fire") for p in xray_pts]),
+                    ("KL (İtki)", [(p[2].get("bc_drift") or {}).get("kl_throttle") for p in xray_pts]),
+                ],
+                ymin=0, x_labels=x_labels,
+                note="KL = 0 ise BC ile birebir aynı. Kontrollü yükselme (0.2–1.5) öğrenmeyi, aşırı fırlama (>4.0) BC'den kopmayı gösterir.",
+            ))
+
+        xr_charts.append(_svg_line_chart(
+            "3 Kafa Entropi (Keşif) Seyri",
+            x_steps,
+            [
+                ("Manevra Entropisi", [(p[2].get("entropy") or {}).get("turn") for p in xray_pts]),
+                ("Ateş Entropisi (Tetik Açık)", [(p[2].get("entropy") or {}).get("fire") for p in xray_pts]),
+                ("İtki Entropisi", [(p[2].get("entropy") or {}).get("throttle") for p in xray_pts]),
+            ],
+            ymin=0, x_labels=x_labels,
+            note="Entropi keşif canlılığını ölçer. Manevrada 0.25–0.65 sağlıklıdır; 0'a yakınsa donuk, >0.85 ise aşırı dağınık/rastgele demektir.",
         ))
 
-    return alerts
+        xr_charts.append(_svg_line_chart(
+            "Kritik Ağı V(s) Tehdit Kalibrasyonu",
+            x_steps,
+            [
+                ("Tehdit YOKKEN Ort. V(s)", [(p[2].get("value_calibration") or {}).get("v_no_threat") for p in xray_pts]),
+                ("Tehdit VARKEN Ort. V(s)", [(p[2].get("value_calibration") or {}).get("v_with_threat") for p in xray_pts]),
+            ],
+            x_labels=x_labels,
+            note="Sağlıklı kritik ağı düşman füzesi havadayken (turuncu/yeşil) daha DÜŞÜK değer tahmin etmelidir. Tersi çıkarsa ödül/zaman dengesi bozuktur.",
+        ))
+
+        xr_charts.append(_svg_line_chart(
+            "Nöron Sağlığı — Aktivasyon Doygunluğu (%)",
+            x_steps,
+            [("Doygun Nöron (|h| > 0.98)", [(p[2].get("neuron_health") or {}).get("tanh_sat_pct") for p in xray_pts])],
+            ymin=0, ymax=100, unit="%", x_labels=x_labels,
+            refs=[(60.0, "Yüksek doygunluk uyarısı (%60)", "var(--s4)")],
+            note="Tanh gizli katmanında ±1 uçlarına yapışıp gradyanı sönen nöron oranı. Yüksek değer öğrenme esnekliğini azaltır.",
+        ))
+
+        xr_charts.append(_svg_line_chart(
+            "Ağırlık L2 Normu (Aktör & Kritik MLP)",
+            x_steps,
+            [
+                ("Aktör MLP Normu", [(p[2].get("neuron_health") or {}).get("actor_weight_norm") for p in xray_pts]),
+                ("Kritik MLP Normu", [(p[2].get("neuron_health") or {}).get("critic_weight_norm") for p in xray_pts]),
+            ],
+            ymin=0, x_labels=x_labels,
+            note="Ağırlıkların kontrollü büyümesi normaldir; aşırı hızlı şişme aşırı öğrenme (overfitting) veya kararsızlık işaretidir.",
+        ))
+
+        parts.append('<h2>1. Ağ Röntgeni: KL Bağı, BC Farklılaşması, Entropi, V(s) ve Nöron Sağlığı</h2><div class="grid">' + "".join(xr_charts) + "</div>")
+
+    # 2. 50k Mini-Sinav Seyri (varsa)
+    if mini_evals:
+        m_xs = [int(m["steps"]) for m in mini_evals]
+        m_charts = [
+            _svg_line_chart(
+                "50k Mini-Sınav Nabzı (12 Gerçek C++ Maçı — Sonuç %)",
+                m_xs,
+                [
+                    ("Düşürme (%)", [m["cpp_12"]["win_pct"] for m in mini_evals]),
+                    ("Hayatta Kalma (%)", [m["cpp_12"]["survive_pct"] for m in mini_evals]),
+                    ("Vurulma (%)", [m["cpp_12"]["loss_pct"] for m in mini_evals]),
+                ],
+                ymin=0, ymax=100, unit="%",
+                note="Her 50k adımda 6 C++ pilotu × 2 geometri (12 maç) ile hızlı deterministik nabız.",
+            ),
+            _svg_line_chart(
+                "50k Mini-Sınav Nabzı — Ortalama Ödül & Atış",
+                m_xs,
+                [
+                    ("Ort. Ödül", [m["cpp_12"]["avg_reward"] for m in mini_evals]),
+                    ("Ort. Atış / 4", [m["cpp_12"]["avg_shots"] / 4.0 for m in mini_evals]),
+                ],
+                note="50k çözünürlükte ödül ve normalize atış (atis / 4) seyri.",
+            ),
+        ]
+        parts.append('<h2>2. 50k Mini-Sınav Nabzı (12 Gerçek C++)</h2><div class="grid">' + "".join(m_charts) + "</div>")
+
+    # 3. PPO Optimizasyon Kayiplari & Canli Egitim Penceresi
+    if history:
+        stride = max(1, len(history) // 240)
+        h_sub = history[::stride]
+        if h_sub[-1] is not history[-1]:
+            h_sub.append(history[-1])
+        h_xs = [r["steps"] for r in h_sub]
+        opt_charts = []
+
+        if any("value_loss" in r for r in h_sub):
+            opt_charts.append(_svg_line_chart(
+                "PPO Kayıpları — Value Loss & Policy Loss",
+                h_xs,
+                [
+                    ("Value Loss (Kritik Hatası)", [r.get("value_loss") for r in h_sub]),
+                    ("Policy Loss", [r.get("policy_loss") for r in h_sub]),
+                ],
+                note="Value Loss düştükçe kritik ağı V(s) gerçek getirileri daha iyi tahmin ediyor demektir.",
+            ))
+            opt_charts.append(_svg_line_chart(
+                "PPO Optimizasyon Sağlığı — Explained Variance & Clip Fraction (%)",
+                h_xs,
+                [
+                    ("Explained Variance (%)", [r["explained_variance"] * 100.0 if "explained_variance" in r else None for r in h_sub]),
+                    ("Clip Fraction (%)", [r["clip_fraction"] * 100.0 if "clip_fraction" in r else None for r in h_sub]),
+                ],
+                unit="%",
+                refs=[(25.0, "Clip Fraction üst bandı (%25)", "var(--s4)")],
+                note="Explained Variance %70+ ise kritik çok güçlüdür; Clip Fraction %5–25 sağlıklı, >%40 ise öğrenme hızı (lr) fazla yüksektir.",
+            ))
+
+        if any("kl_beta" in r for r in h_sub):
+            opt_charts.append(_svg_line_chart(
+                "Eğitim İçi KL-Çapası (β) ve Rollout KL Değeri",
+                h_xs,
+                [
+                    ("KL Değeri (Eğitim Batch)", [r.get("kl_value") for r in h_sub]),
+                    ("KL-Çapası β (×10 ölçekli)", [r["kl_beta"] * 10.0 if "kl_beta" in r else None for r in h_sub]),
+                ],
+                ymin=0,
+                note="KL-Çapası β zamanla azalırken (×10 ölçekli; ör. 1.2 = β 0.12) eğitim içi KL değerinin kontrollü seyretmesi beklenir.",
+            ))
+
+        opt_charts.append(_svg_line_chart(
+            "Canlı Eğitim Penceresi (Son 160 Bölüm) — Sonuç Oranları (%)",
+            h_xs,
+            [
+                ("Düşürme (%)", [r["win_pct"] for r in h_sub]),
+                ("Hayatta Kalma (%)", [r["survive_pct"] for r in h_sub]),
+                ("Beraberlik (%)", [r["draw_pct"] for r in h_sub]),
+            ],
+            ymin=0, ymax=100, unit="%",
+            note="Eğitim sırasında stokastik politika ile karışık rakiplere (C++ + IOSM + PFSP) karşı son 160 bölümün hareketli ortalaması.",
+        ))
+        opt_charts.append(_svg_line_chart(
+            "Canlı Eğitim Penceresi — Ortalama Bölüm Ödülü",
+            h_xs,
+            [("Ortalama Ödül", [r["avg_reward"] for r in h_sub])],
+            note="Son 160 eğitim bölümünün ortalama toplam ödülü.",
+        ))
+        opt_charts.append(_svg_line_chart(
+            "Canlı Eğitim Penceresi — Düz Uçuş (%) ve Ortalama Atış",
+            h_xs,
+            [
+                ("Düz Uçuş (%)", [r["straight_pct"] for r in h_sub]),
+                ("Ort. Atış (×20 ölçekli)", [r["avg_shots"] * 20.0 for r in h_sub]),
+            ],
+            ymin=0, ymax=100, unit="%",
+            note="Ortalama Atış aynı eksende görmek için 20 ile çarpılmıştır (ör. %80 = maç başına 4.0 füze).",
+        ))
+
+        parts.append('<h2>3. PPO Optimizasyon Kayıpları &amp; Canlı Eğitim Penceresi</h2><div class="grid">' + "".join(opt_charts) + "</div>")
+
+    return "".join(parts) or '<div class="empty-msg">Henüz eğitim günlüğü veya röntgen verisi yok.</div>'
 
 
 def generate_v5_report(
@@ -902,17 +1334,20 @@ def generate_v5_report(
     out = Path(out_path) if out_path else (run_dir / "rapor.html")
     data = _load_run_data(run_dir, bc_karne_path=bc_karne_path)
     history = data["history"]
+    mini_evals = data["mini_evals"]
     exams = data["exams"]
     pfsp = data["pfsp"]
     elo_data = data["elo"]
+    xray_pts = _collect_xray_series(exams, mini_evals)
 
-    run_title = title or f"ajan_v5 ({run_dir.name}) — Eğitim ve Sınav Analiz Raporu"
+    run_title = title or f"ajan_v5 ({run_dir.name}) — Uzman Eğitim ve Sınav Analiz Paneli"
     latest_step = history[-1]["steps"] if history else (exams[-1][0] if exams else 0)
     total_eps = history[-1]["episodes"] if history else 0
 
-    kpis = [
-        ("Toplam Eğitim Adımı", f"{latest_step:,}", f"{total_eps:,} eğitim bölümü · {len(exams)} sınav karnesi", ""),
-    ]
+    expert_html = _build_expert_commentary(exams, xray_pts, pfsp)
+
+    # ================= SEKME 1: SAVAS & BASARI =================
+    kpis = [("Toplam Eğitim Adımı", f"{latest_step:,}", f"{total_eps:,} bölüm · {len(exams)} tam sınav · {len(mini_evals)} mini sınav", "")]
     if exams:
         bc_row = next((d for s, _, _, d in exams if s == 0), None)
         best_cpp = max(exams, key=lambda e: e[3]["cpp_60"]["total"]["avg_reward"])
@@ -920,17 +1355,16 @@ def generate_v5_report(
         _, lat_short, lat_long, lat_d = exams[-1]
         lc = lat_d["cpp_60"]["total"]
         li = lat_d.get("iosm_30", {}).get("total")
-
         cls_win = "good" if lc["win_pct"] >= 35 else ("warn" if lc["win_pct"] >= 15 else "bad")
         cls_loss = "good" if lc["loss_pct"] <= 15 else ("warn" if lc["loss_pct"] <= 35 else "bad")
-        kpis.append((f"Son C++ Düşürme ({lat_short})", f"%{lc['win_pct']:.1f}", f"Hayatta Kalma: %{lc['survive_pct']:.1f} · Berabere: %{lc['draw_pct']:.1f}", cls_win))
+        kpis.append((f"Son C++ Düşürme ({lat_short})", f"%{lc['win_pct']:.1f}", f"Hayatta: %{lc['survive_pct']:.1f} · Berabere: %{lc['draw_pct']:.1f}", cls_win))
         kpis.append((f"Son C++ Vurulma ({lat_short})", f"%{lc['loss_pct']:.1f}", f"Takas: %{lc['trade_pct']:.1f} · Ort. Ödül: {lc['avg_reward']:+.2f}", cls_loss))
         kpis.append((f"En İyi Ort. Ödül ({best_cpp[1]})", f"{best_cpp[3]['cpp_60']['total']['avg_reward']:+.2f}",
                      f"Düşürme %{best_cpp[3]['cpp_60']['total']['win_pct']:.1f} · Vurulma %{best_cpp[3]['cpp_60']['total']['loss_pct']:.1f}", ""))
         kpis.append((f"En Yüksek Düşürme ({best_win[1]})", f"%{best_win[3]['cpp_60']['total']['win_pct']:.1f}",
-                     f"Vurulma %{best_win[3]['cpp_60']['total']['loss_pct']:.1f} · Ort. Atış: {best_win[3]['cpp_60']['total']['avg_shots']:.2f}", ""))
+                     f"Vurulma %{best_win[3]['cpp_60']['total']['loss_pct']:.1f} · Atış: {best_win[3]['cpp_60']['total']['avg_shots']:.2f}", ""))
         if li:
-            kpis.append((f"Son IOSM-Orta ({lat_short})", f"%{li['win_pct']:.1f}", f"Vurulma %{li['loss_pct']:.1f} · Ort. Ödül: {li['avg_reward']:+.2f}", ""))
+            kpis.append((f"Son IOSM-Orta ({lat_short})", f"%{li['win_pct']:.1f}", f"Vurulma %{li['loss_pct']:.1f} · Ödül: {li['avg_reward']:+.2f}", ""))
         if bc_row:
             bc_c = bc_row["cpp_60"]["total"]
             kpis.append(("BC Başlangıç Referansı", f"{bc_c['avg_reward']:+.2f}", f"Düşürme %{bc_c['win_pct']:.1f} · Vurulma %{bc_c['loss_pct']:.1f}", ""))
@@ -941,29 +1375,18 @@ def generate_v5_report(
     ) + "</div>"
 
     four_q_html = _build_four_questions(exams, elo_data)
-    alerts = _build_diagnostics(exams)
-    alerts_html = ""
-    if alerts:
-        alerts_html = '<div class="alerts">' + "".join(
-            f'<div class="alert {cls}">{_esc(msg)}</div>' for cls, msg in alerts
-        ) + "</div>"
 
     glossary_html = """
 <details>
   <summary>Bu Rapor Nasıl Okunur? (Metrik Sözlüğü &amp; İnteraktif İpuçları)</summary>
   <ul class="glossary">
-    <li><b>Grafik Etkileşimi:</b> Herhangi bir çizginin, sütunun veya alttaki lejantın <b>üzerine gelince</b> o seri parlar, diğerleri silikleşir ve anlık değer kutusu açılır. Lejanta <b>tıklayarak</b> istediğin seriyi gizleyip açabilirsin.</li>
-    <li><b>BC Başlangıç (0 adım):</b> PPO başlamadan önce C++ <code>standart_skate</code> öğretmenini taklit ederek eğitilmiş başlangıç modeli (<code>bc_init.zip</code>).</li>
-    <li><b>Ana Sınav (60 Gerçek C++ Maçı):</b> 6 kurallı C++ pilotu × 10 sabit 10 km geometri (deterministik, jitter=0).</li>
-    <li><b>İlerleme Nabzı (30 IOSM-Orta Maçı):</b> 6 stilin orta zorluktaki (ep10) BC sinir ağı kopyaları × 5 sabit geometri.</li>
-    <li><b>Self-Play (<code>sp</code>):</b> Eğitim sırasında her 100 bin adımda bir ajanın kendi kendisinin dondurulmuş kopyası havuza eklenir; ajan kendi eski kopyalarına karşı da maç yapar.</li>
-    <li><b>İsabet (Pk) / Pitbull / NEZ İçinden:</b> Atılan füzelerin yüzde kaçı hedefi vurdu (Pk), kaçı aktif arayıcıya geçti (Pitbull), kaçı kaçışsız bölgeden (NEZ) atıldı.</li>
-    <li><b>Ortalama Uçuş Süresi (sn / dk):</b> Maçların ortalama bitiş süresi (üst sınır 600 sn = 10 dk). Düşük süre erken ölüm veya hızlı düşürme anlamına gelir.</li>
+    <li><b>Grafik Etkileşimi:</b> Herhangi bir çizginin, sütunun veya lejantın <b>üzerine gelince</b> o seri parlar, diğerleri silikleşir ve anlık değer kutusu açılır. Lejanta <b>tıklayarak</b> seriyi gizleyip açabilirsin.</li>
+    <li><b>3 Sekme:</b> <b>1. Savaş &amp; Başarı</b> (maç sonuçları, ısı haritası, rakipler), <b>2. Karar Dinamikleri</b> (ajan neye bakıyor, ateş özgüveni, tehdit refleksi), <b>3. Eğitim Sağlığı</b> (KL, BC farklılaşması, PPO loss, V(s) ve nöron sağlığı).</li>
+    <li><b>Self-Play (<code>sp</code>):</b> Kalite kapısını geçen geçmiş kopyaların havuzu. <b>BC-IOSM:</b> 6 C++ pilotunun acemi/orta/usta sinir ağı kopyaları.</li>
   </ul>
 </details>
 """
 
-    # --- Bolum 1: Sinav Grafikleri ---
     exam_charts = []
     if exams:
         ex_steps = [e[0] for e in exams]
@@ -975,16 +1398,14 @@ def generate_v5_report(
         exam_charts.append(_svg_switchable_result_chart(
             "Ana Sınav (60 Gerçek C++) — Maç Sonuç Dağılımı (%)",
             "cpp_60", exams, include_trade=True,
-            note="Sağ üstten tüm rakipleri veya tek bir C++ pilotunu seçebilirsin. Düşürme ve Hayatta Kalma yukarı, Vurulma aşağı gitmelidir.",
+            note="Sağ üstten tüm rakipleri veya tek bir C++ pilotunu seçebilirsin.",
         ))
-
         if any(iosm_tots):
             exam_charts.append(_svg_switchable_result_chart(
                 "İlerleme Nabzı (30 IOSM-Orta Maçı) — Sonuç Dağılımı (%)",
                 "iosm_30", exams, include_trade=False,
-                note="Sağ üstten tüm IOSM rakiplerini veya tek bir IOSM rakibini seçerek kırılımı izleyebilirsin.",
+                note="Sağ üstten tüm IOSM rakiplerini veya tek bir rakibi seçebilirsin.",
             ))
-
         exam_charts.append(_svg_line_chart(
             "Ortalama Maç Ödülü (60 C++ vs 30 IOSM-Orta)",
             ex_steps,
@@ -994,9 +1415,8 @@ def generate_v5_report(
             ],
             x_labels=ex_labels,
             refs=[(bc_ref_rew, f"BC Başlangıç ({bc_ref_rew:+.2f})", "var(--s1)")] if bc_ref_rew is not None else None,
-            note="Maç başına toplam ortalama ödül (yukarı daha iyi). Noktaların üzerine gelerek tam değeri görebilirsin.",
+            note="Maç başına toplam ortalama ödül (yukarı daha iyi).",
         ))
-
         exam_charts.append(_svg_line_chart(
             "Füze Harcaması ve Ortalama Uçuş Süresi (60 C++)",
             ex_steps,
@@ -1005,9 +1425,8 @@ def generate_v5_report(
                 ("Ortalama Uçuş Süresi (dakika)", [t["avg_time_s"] / 60.0 for t in cpp_tots]),
             ],
             ymin=0, x_labels=ex_labels,
-            note="Mavi uçakta 4 füze vardır; maç süresi üst sınırı 10 dakikadır (600 sn).",
+            note="Mavi uçakta 4 füze vardır; üst süre sınırı 10 dakikadır (600 sn).",
         ))
-
         if any("pk_pct" in t for t in cpp_tots):
             exam_charts.append(_svg_line_chart(
                 "Atış ve Savunma Kalitesi (60 C++, %)",
@@ -1021,19 +1440,6 @@ def generate_v5_report(
                 ymin=0, ymax=100, unit="%", x_labels=ex_labels,
                 note="Pitbull yüksek ama Pk düşükse füzeler uzak/zayıf geometriden atılıyor demektir.",
             ))
-
-        exam_charts.append(_svg_line_chart(
-            "Manevra Yönelim Dengesi — Düz / Sol / Sağ (60 C++)",
-            ex_steps,
-            [
-                ("Düz Uçuş (%)", [t["straight_pct"] for t in cpp_tots]),
-                ("Sola Dönüş (%)", [t["left_pct"] for t in cpp_tots]),
-                ("Sağa Dönüş (%)", [t["right_pct"] for t in cpp_tots]),
-            ],
-            ymin=0, ymax=100, unit="%", x_labels=ex_labels,
-            note="Sol ve Sağ dönüş oranlarının dengeli olması beklenir; büyük fark tek yöne kilitlenmeyi gösterir.",
-        ))
-
         rp_exams = [(lbl, t["reward_parts"]) for _, lbl, _, d in exams for t in [d["cpp_60"]["total"]] if t.get("reward_parts")]
         if rp_exams:
             rp_keys = sorted({k for _, rp in rp_exams for k in rp.keys()})
@@ -1046,20 +1452,9 @@ def generate_v5_report(
                 exam_charts.append(_svg_stacked_bar_chart(
                     "Ödül Dökümü — Kalem Kalem Ortalama Katkı (60 C++)",
                     [lbl for lbl, _ in rp_exams], rp_series,
-                    note="Her sütun diliminin üzerine gelerek o kalemin tam ortalama ödül katkısını görebilirsin (pozitifler yukarı, negatifler aşağı).",
+                    note="Her dilimin üzerine gelerek tam ortalama ödül katkısını görebilirsin.",
                 ))
 
-        ms_exams = [(lbl, t["maneuver_shares"]) for _, lbl, _, d in exams for t in [d["cpp_60"]["total"]] if t.get("maneuver_shares")]
-        if ms_exams:
-            ms_keys = list(ms_exams[-1][1].keys())
-            ms_series = [(k, [float(ms.get(k, 0.0)) for _, ms in ms_exams]) for k in ms_keys]
-            exam_charts.append(_svg_stacked_bar_chart(
-                "Manevra Seçim Payları — 9 Dönüş Sınıfı (60 C++, %)",
-                [lbl for lbl, _ in ms_exams], ms_series, percent=True,
-                note="Sınav kararlarında 9 dönüş eyleminin yüzde dağılımı. Üzerine gelince o manevra vurgulanır.",
-            ))
-
-    # --- Bolum 2: Son Sinav Derin Analizi & 6 C++ Pilotu Kirilimi ---
     pilot_charts = []
     deep_blocks = []
     if exams:
@@ -1071,23 +1466,19 @@ def generate_v5_report(
             ex_steps,
             [(opp, [e[3]["cpp_60"]["by_opp"].get(opp, {}).get("win_pct") for e in exams]) for opp in opps],
             ymin=0, ymax=100, unit="%", x_labels=ex_labels,
-            note="Her bir gerçek C++ rakip tipine karşı 10 maçlık düşürme yüzdesi. Çizginin veya lejantın üzerine gelerek tek rakibi vurgulayabilirsin.",
         ))
         pilot_charts.append(_svg_line_chart(
             "6 C++ Pilotuna Karşı Vurulma / Ölüm Oranı (%)",
             ex_steps,
             [(opp, [e[3]["cpp_60"]["by_opp"].get(opp, {}).get("loss_pct") for e in exams]) for opp in opps],
             ymin=0, ymax=100, unit="%", x_labels=ex_labels,
-            note="Hangi C++ pilotlarının ajanı en çok vurduğunu gösterir (aşağı daha iyi).",
         ))
 
-        _, lat_short, lat_long, lat_d = exams[-1]
+        _, _, lat_long, lat_d = exams[-1]
         bc_d = next((d for s, _, _, d in exams if s == 0), None)
-
         heat_html = _build_heat_table_switcher(exams)
         if heat_html:
             deep_blocks.append(heat_html)
-
         paired_html = _build_paired_comparison(exams)
         if paired_html:
             deep_blocks.append(paired_html)
@@ -1144,7 +1535,6 @@ def generate_v5_report(
             f'<th>Ort. Atış</th>{tel_hdr}<th>Ort. Uçuş Süresi</th><th>Ort. Ödül</th><th>Düz Uçuş</th><th>Sol / Sağ</th>'
             f'</tr></thead><tbody>{"".join(rows)}</tbody></table></div></div>'
         )
-
         so = t.get("shot_order") or {}
         if so:
             so_rows = "".join(
@@ -1153,49 +1543,12 @@ def generate_v5_report(
             )
             deep_blocks.append(
                 f'<div class="card"><h3>Atış Sırasına Göre İsabet Oranı — {_esc(lat_long)} (60 C++)</h3>'
-                '<div class="note">İlk atış mı yoksa takip atışları mı vuruyor? 1. füzede %0 olup 3.–4. füzede artış varsa ajan erken/uzak ilk atış yapıyor demektir.</div>'
+                '<div class="note">1. füze mi yoksa takip atışları mı vuruyor?</div>'
                 '<div class="scroll"><table><thead><tr>'
                 '<th class="left">Füze Sırası</th><th>Atış Sayısı</th><th>İsabet</th><th>İsabet Oranı (Pk)</th>'
                 f'</tr></thead><tbody>{so_rows}</tbody></table></div></div>'
             )
 
-    # --- Bolum 3: Canli Egitim Penceresi ---
-    train_charts = []
-    if history:
-        stride = max(1, len(history) // 240)
-        h_sub = history[::stride]
-        if h_sub[-1] is not history[-1]:
-            h_sub.append(history[-1])
-        h_xs = [r["steps"] for r in h_sub]
-        train_charts.append(_svg_line_chart(
-            "Eğitim Penceresi (Son 160 Bölüm) — Sonuç Oranları (%)",
-            h_xs,
-            [
-                ("Düşürme (%)", [r["win_pct"] for r in h_sub]),
-                ("Hayatta Kalma (%)", [r["survive_pct"] for r in h_sub]),
-                ("Beraberlik (%)", [r["draw_pct"] for r in h_sub]),
-            ],
-            ymin=0, ymax=100, unit="%",
-            note="Eğitim sırasında stokastik politika ile karışık rakiplere (PFSP + IOSM + C++) karşı son 160 bölümün hareketli ortalaması.",
-        ))
-        train_charts.append(_svg_line_chart(
-            "Eğitim Penceresi — Ortalama Bölüm Ödülü",
-            h_xs,
-            [("Ortalama Ödül", [r["avg_reward"] for r in h_sub])],
-            note="Son 160 eğitim bölümünün ortalama toplam ödülü.",
-        ))
-        train_charts.append(_svg_line_chart(
-            "Eğitim Penceresi — Düz Uçuş (%) ve Ortalama Atış",
-            h_xs,
-            [
-                ("Düz Uçuş (%)", [r["straight_pct"] for r in h_sub]),
-                ("Ort. Atış (×20 ölçekli)", [r["avg_shots"] * 20.0 for r in h_sub]),
-            ],
-            ymin=0, ymax=100, unit="%",
-            note="Aynı eksende görmek için Ortalama Atış 20 ile çarpılmıştır (ör. %80 = maç başına 4.0 füze).",
-        ))
-
-    # --- Bolum 4: PFSP Rakip Havuzu ---
     pfsp_html = ""
     if pfsp:
         sorted_opp = sorted(pfsp.items(), key=lambda kv: kv[1])
@@ -1211,45 +1564,39 @@ def generate_v5_report(
                 f"<span>%{pct:5.1f}</span></div></td></tr>"
             )
         pfsp_html = (
-            '<h2>4. PFSP Rakip Havuzu — Ajanın Her Rakibe Karşı Başarısı (En Zor Rakipler Üstte)</h2>'
+            '<h2>PFSP Rakip Havuzu — Ajanın Her Rakibe Karşı Başarısı</h2>'
             '<div class="card">'
-            '<div class="card-head"><h3>Rakip Havuzu Galibiyet Skorları</h3>'
+            '<div class="card-head"><h3>Rakip Havuzu Galibiyet Skorları (En Zor Üstte)</h3>'
             '<div class="pill-bar" data-pfsp-filter="1">'
             '<button type="button" class="pill active" data-cat="all">Tümü</button>'
             '<button type="button" class="pill" data-cat="cpp">Gerçek C++</button>'
             '<button type="button" class="pill" data-cat="iosm">BC-IOSM</button>'
             '<button type="button" class="pill" data-cat="sp">Self-Play (Kendi Kopyaları)</button>'
             '</div></div>'
-            '<div class="note"><b>Self-Play:</b> Eğitim sırasında her 100 bin adımda bir ajanın kendi kendisinin dondurulmuş kopyası havuza eklenir. '
-            '<b>BC-IOSM:</b> 6 C++ pilotunun acemi/orta/usta BC sinir ağı kopyaları. <b>Gerçek C++:</b> Kural tabanlı C++ pilotları. '
-            'Düşük skorlu (zor) rakipler PFSP tarafından daha sık seçilir.</div>'
+            '<div class="note"><b>Self-Play:</b> Kalite kapısını geçen eski kopyalar. <b>BC-IOSM:</b> 6 stilin acemi/orta/usta sinir ağları. <b>Gerçek C++:</b> Kural tabanlı pilotlar.</div>'
             '<div class="scroll"><table><thead><tr><th class="left">Rakip</th><th class="left">Üstel Hareketli Galibiyet Skoru (%)</th></tr></thead>'
             f'<tbody>{"".join(p_rows)}</tbody></table></div></div>'
         )
 
-    # --- Bolum 5: Elo Tablosu ---
     elo_html = ""
     if elo_data and isinstance(elo_data, dict) and elo_data.get("ratings"):
-        e_rows = []
-        for idx, item in enumerate(elo_data["ratings"], 1):
-            e_rows.append(
-                f"<tr><td>{idx}</td><td class='left'>{_esc(item.get('agent', ''))}</td>"
-                f"<td>{item.get('elo', 1500):.1f}</td><td>{item.get('games', 0)}</td>"
-                f"<td>{item.get('wins', 0)}-{item.get('losses', 0)}-{item.get('trades', 0)}-{item.get('draws', 0)}</td></tr>"
-            )
+        e_rows = "".join(
+            f"<tr><td>{idx}</td><td class='left'>{_esc(item.get('agent', ''))}</td>"
+            f"<td>{item.get('elo', 1500):.1f}</td><td>{item.get('games', 0)}</td>"
+            f"<td>{item.get('wins', 0)}-{item.get('losses', 0)}-{item.get('trades', 0)}-{item.get('draws', 0)}</td></tr>"
+            for idx, item in enumerate(elo_data["ratings"], 1)
+        )
         elo_html = (
-            '<h2>5. Elo Lig Sıralaması</h2>'
-            '<div class="card"><div class="note">Çapa: <code>cpp:standart_skate = 1500.0</code>. W-L-T-D = Düşürme-Vurulma-Takas-Beraberlik.</div>'
-            '<div class="scroll"><table><thead><tr>'
-            '<th>Sıra</th><th class="left">Ajan</th><th>Elo Puanı</th><th>Maç Sayısı</th><th>W-L-T-D</th>'
-            f'</tr></thead><tbody>{"".join(e_rows)}</tbody></table></div></div>'
+            '<h2>Elo Lig Sıralaması</h2>'
+            '<div class="card"><div class="note">Çapa: <code>cpp:standart_skate = 1500.0</code>.</div>'
+            '<div class="scroll"><table><thead><tr><th>Sıra</th><th class="left">Ajan</th><th>Elo</th><th>Maç</th><th>W-L-T-D</th></tr></thead>'
+            f'<tbody>{e_rows}</tbody></table></div></div>'
         )
 
-    # --- Bolum 6: Tum Checkpoint Karneleri ---
     all_ckpt_html = ""
     if exams:
         c_rows = []
-        for step, short_lbl, long_lbl, d in exams:
+        for step, _, long_lbl, d in exams:
             c = d["cpp_60"]["total"]
             i = d.get("iosm_30", {}).get("total") or {}
             rcls = "base" if step == 0 else ("hl" if long_lbl == exams[-1][2] else "")
@@ -1263,16 +1610,14 @@ def generate_v5_report(
                 f"<td>%{i.get('win_pct', 0.0):.1f}</td><td>%{i.get('loss_pct', 0.0):.1f}</td><td>{i.get('avg_reward', 0.0):+.2f}</td></tr>"
             )
         all_ckpt_html = (
-            '<h2>6. Tüm Kontrol Noktalarının Sınav Karneleri (60 C++ & 30 IOSM-Orta)</h2>'
-            '<div class="card"><div class="note">Yeşil satır BC Başlangıç referansı, mavi satır en güncel kontrol noktasıdır.</div>'
-            '<div class="scroll"><table><thead><tr>'
+            '<h2>Tüm Kontrol Noktalarının Sınav Karneleri</h2>'
+            '<div class="card"><div class="scroll"><table><thead><tr>'
             '<th class="left">Kontrol Noktası</th><th>C++ Düşürme</th><th>C++ Vurulma</th><th>Takas</th><th>Beraberlik</th>'
-            '<th>Ort. Ödül</th><th>Ort. Atış</th><th>İsabet (Pk)</th><th>Ort. Mach</th><th>Ort. Uçuş Süresi</th>'
+            '<th>Ort. Ödül</th><th>Ort. Atış</th><th>İsabet (Pk)</th><th>Ort. Mach</th><th>Ort. Süre</th>'
             '<th>Düz Uçuş</th><th>Sol / Sağ</th><th>IOSM Düşürme</th><th>IOSM Vurulma</th><th>IOSM Ödül</th>'
             f'</tr></thead><tbody>{"".join(c_rows)}</tbody></table></div></div>'
         )
 
-    # --- Son Sinav Tekil Ucus Dokumu ---
     flights_html = ""
     if exams and exams[-1][3].get("flights"):
         f_rows = []
@@ -1291,11 +1636,21 @@ def generate_v5_report(
         flights_html = (
             f'<details><summary>Son Sınavın Tekil Uçuş Dökümü ({len(f_rows)} maç — {_esc(exams[-1][2])})</summary>'
             '<div class="scroll"><table><thead><tr>'
-            '<th class="left">Sınav Grubu</th><th class="left">Rakip</th><th class="left">Başlangıç Geometrisi</th>'
+            '<th class="left">Sınav Grubu</th><th class="left">Rakip</th><th class="left">Geometri</th>'
             '<th>Sonuç</th><th>Mavi Atış</th><th>Kırmızı Atış</th><th>Pitbull</th><th>İlk Atış</th>'
-            '<th>Ort. Mach</th><th>Uçuş Süresi</th><th>Maç Ödülü</th><th>Düz Uçuş</th>'
+            '<th>Ort. Mach</th><th>Süre</th><th>Ödül</th><th>Düz Uçuş</th>'
             f'</tr></thead><tbody>{"".join(f_rows)}</tbody></table></div></details>'
         )
+
+    tab1_html = (
+        f"{kpi_html}{four_q_html}{glossary_html}"
+        + ("<h2>Sabit Sınav Karneleri Seyri (60 Gerçek C++ &amp; 30 IOSM-Orta)</h2><div class='grid'>" + "".join(exam_charts) + "</div>" if exam_charts else "")
+        + ("<h2>6 Gerçek C++ Pilotu &amp; Derin Sınav Analizi</h2><div class='grid'>" + "".join(pilot_charts) + "</div><div style='margin-top:16px'>" + "".join(deep_blocks) + "</div>" if pilot_charts else "")
+        + f"{pfsp_html}{elo_html}{all_ckpt_html}{flights_html}"
+    )
+
+    tab2_html = _build_tab2_brain(exams, xray_pts)
+    tab3_html = _build_tab3_health(history, mini_evals, xray_pts)
 
     html_doc = f"""<!doctype html>
 <html lang="tr">
@@ -1309,17 +1664,15 @@ def generate_v5_report(
 <div id="v5-tip"></div>
 <h1>{_esc(run_title)}</h1>
 <div class="meta">Koşu klasörü: <code>{_esc(run_dir)}</code> · Terminal günlüğü: <code>konsol.txt</code> · Otomatik yenileme: {REFRESH_SECONDS} sn</div>
-{kpi_html}
-{four_q_html}
-{alerts_html}
-{glossary_html}
-{"<h2>1. Sabit Sınav Karneleri Seyri (60 Gerçek C++ & 30 IOSM-Orta)</h2><div class='grid'>" + "".join(exam_charts) + "</div>" if exam_charts else ""}
-{"<h2>2. Son Sınav Derin Analizi &amp; 6 Gerçek C++ Pilotu Kırılımı</h2><div class='grid'>" + "".join(pilot_charts) + "</div><div style='margin-top:16px'>" + "".join(deep_blocks) + "</div>" if pilot_charts else ""}
-{"<h2>3. Canlı Eğitim Penceresi (Son 160 Bölüm)</h2><div class='grid'>" + "".join(train_charts) + "</div>" if train_charts else ""}
-{pfsp_html}
-{elo_html}
-{all_ckpt_html}
-{flights_html}
+<div class="main-tabs">
+  <button type="button" class="main-tab active" data-tab="tab-savas">1. Savaş &amp; Başarı</button>
+  <button type="button" class="main-tab" data-tab="tab-beyin">2. Karar Dinamikleri (Modelin Beyni)</button>
+  <button type="button" class="main-tab" data-tab="tab-saglik">3. Eğitim Sağlığı &amp; Ağ Röntgeni</button>
+</div>
+{expert_html}
+<div id="tab-savas" class="tab-pane active">{tab1_html}</div>
+<div id="tab-beyin" class="tab-pane">{tab2_html}</div>
+<div id="tab-saglik" class="tab-pane">{tab3_html}</div>
 <script>{SCRIPT}</script>
 </body>
 </html>
@@ -1329,8 +1682,8 @@ def generate_v5_report(
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ajan_v5 kapsamli interaktif HTML rapor uretici.")
-    parser.add_argument("--run-dir", type=Path, required=True, help="Egitim kosusu klasoru (or. ajanlar/ajan_v5/runs/v5_0).")
+    parser = argparse.ArgumentParser(description="ajan_v5 3 sekmeli interaktif HTML rapor uretici.")
+    parser.add_argument("--run-dir", type=Path, required=True, help="Egitim kosusu klasoru (or. ajanlar/ajan_v5/runs/v5_1).")
     parser.add_argument("--out", type=Path, default=None, help="Cikti HTML dosyasi (varsayilan: <run-dir>/rapor.html).")
     parser.add_argument("--bc-karne", type=Path, default=None, help="Baz BC baslangic karne.json yolu (otomatik aranir).")
     args = parser.parse_args()
