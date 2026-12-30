@@ -10,10 +10,10 @@
 
 | Alan                      | Değer                                                                                                                                                                            |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ajan adı                 | `ajan_v5.0`                                                                                                                                                                     |
-| Durum                     | `kilitli (uygulama öncesi)`                                                                                                                                                     |
-| Tarih                     | `2026-12-28`                                                                                                                                                                    |
-| Depo / Dal / Commit       | `workspace-sade` · `—`                                                                                                                                                      |
+| Ajan adı                 | `ajan_v5.2` *(aktif sürüm; `v5.0` → `v5.1` → `v5.2` evrimi Bölüm 9'da)*                                                                           |
+| Durum                     | `hazır (eğitim öncesi — LayerNorm + SiLU + v5_env bootstrap düzeltmesi)`                                                                         |
+| Tarih                     | `2026-12-30`                                                                                                                                      |
+| Depo / Dal / Commit       | `workspace-sade` · `main` (`8451332`)                                                                                                             |
 | Üzerine kurulduğu model | `Yok` *(sıfırdan; Aşama 1: `otopilot_cpp_multi_pilot` `standart_skate` taklidi)*                                                                                               |
 | Uçak profili             | `F-16` (art yakıcısız, `throttle_mil = 0.50`, max `4g`)                                                                                                                        |
 | Bilgi modeli              | **Tam bilgi** (`sensors: false`: düşman ve düşman füzeleri gerçek konumla, RWR boş)                                                                                |
@@ -50,14 +50,14 @@
 | `gae_lambda` | `0.95` | Avantaj (GAE) önyargı–varyans dengesi |
 | `clip_range` | `0.2` | PPO politika güncelleme kırpma sınırı |
 | `vf_coef` / `max_grad_norm` | `0.5` / `0.5` | Değer kaybı ağırlığı ve gradyan kırpma sınırı |
-| `learning_rate` (`lr`) | `0.0003` | Adam öğrenme hızı |
-| `ent_coef` | `0.004` | Keşif (entropi) katsayısı |
+| `learning_rate` (`lr`) | `0.00015` (`1.5e-4`) | Adam öğrenme hızı (`v5.0: 3e-4`, `v5.1: 1e-4`) |
+| `ent_coef` | `0.002` | Keşif (entropi) katsayısı (`v5.0: 0.004`, `v5.1: 0.0015`) |
 | Kafa entropi çarpanları | `itki × 0.15` · `ateş × 0.05` | Manevraya göre itki ve ateş kafalarının keşif ağırlığı |
 | `n_envs` × `n_steps` | `14 × 512` (`7.168` karar) | Her PPO güncellemesinde toplanan toplam karar sayısı |
 | `batch_size` / `n_epochs` | `256` / `10` | Mini-yığın boyutu ve veri üzerinden geçiş sayısı |
 | `seed` | `0` | Tekrarlanabilirlik tohumu |
 | Kritik ön-ısıtma (BC → PPO) | `50.000` karar | Aşama 2: aktör dondurulup yalnız `V(s)` eğitilir |
-| KL-çapası (BC → PPO) | `β: 0.02 → 0.00` (`300.000` karar) | Aşama 3 başında BC politikasından ani kopmayı önleyen doğrusal sönümlenen KL cezası |
+| KL-çapası (BC → PPO) | `β: 0.06 → 0.00` (`500.000` karar) | Aşama 3 başında BC savunmasını koruyup `500k`'da manevra keşfini tamamen serbest bırakan KL cezası |
 
 ---
 
@@ -84,15 +84,15 @@
 | -------------------------------------- | ----------------- | ---------------------------------------- |
 | Düşmanı düşürme (`enemy_down`) | `+1.00`         | Mavi sağ, kırmızı vuruldu            |
 | Rafta kalan füze (`missile_value`)  | `+0.04 / füze` | Yalnız `enemy_down` durumunda         |
-| Kimse düşmedi (`no_kill`)          | `-0.45`         | Süre doldu (mavi sağ, kırmızı sağ) |
-| Takas (`trade`)                      | `-0.65`         | İki taraf da düştü                   |
-| Vurulma / Çakılma (`hit`)          | `-1.00`         | En kötü sonuç                         |
+| Kimse düşmedi (`no_kill`)          | `-0.20`         | Süre doldu (mavi sağ, kırmızı sağ) |
+| Takas (`trade`)                      | `-0.85`         | İki taraf da düştü                   |
+| Vurulma / Çakılma (`hit`)          | `-1.60`         | En kötü sonuç                         |
 
 ### B. Sürekli (Adım-Başı)
 
 | Kalem                                   | Değer              | Koşul / Açıklama                                                                |
 | --------------------------------------- | ------------------- | ---------------------------------------------------------------------------------- |
-| Geçen zaman (`idle_step`)            | `-0.0015 / adım` | Pasif barışı ve süre doldurmayı kapatır                                      |
+| Geçen zaman (`idle_step`)            | `-0.0004 / adım` | Savunmayı bozmadan pasif barışı ve süre doldurmayı engeller              |
 | Zarf güvenlik tabanı (`low_energy`) | `-0.004 / adım`  | Güvenli bölgede `0`; yalnız `< 0.50 Mach` (3D'de ek `< 3000 ft`) altında |
 
 ### C. Potansiyel — PBRS (`F = γ · Φ(s') − Φ(s)`)
@@ -101,10 +101,10 @@
 | ---------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | **Özgül Enerji (`Φ_enerji`)** | `Φ_enerji = w_E · clip((h + v² / (2g)) / H_ref, 0, 1)` · `w_E = 0.08` · `H_ref = 17.000 m` | Sabit `10 km` 2D'de hızı/enerjiyi korur; dalışı veya tırmanışı bozmaz |
 
-- **PBRS koşulları** (sömürülemezlik garantisi bunlara bağlı):
+- **PBRS & 600s Bitiş Koşulları:**
   - `F`'deki `γ`, PPO'nun `γ`'sıyla **aynı** olmalı (`0.995`).
-  - `Φ = 0` yalnız **gerçek bitişte** (düşürdü / vuruldu / takas). **Süre dolumunda (truncation) `Φ` sıfırlanmaz**: orada PPO son
-    durumun değerinden tahmin yürütür (bootstrap), `Φ`'yi sıfırlamak küçük bir sapma yaratır.
+  - `reward.py` içinde `Φ = 0` yalnız **vurma / vurulma / takas** anında uygulanır; 600s süre dolumunda (`no_kill`) `Φ` sıfırlanmaz.
+  - `v5_env.py` içinde 600s sonu gerçek sonlu-ufuk bitişi olduğu ve `no_kill = -0.20` terminal ödülü verildiği için `terminated = True, truncated = False` dönülür (aksi hâlde SB3 PPO `-0.20` üstüne `γ·V(s_600)` bootstrap ekleyerek `V(s_600) → -40` kaçağına girer).
 
 ### D. Olay Ödülleri
 
@@ -225,7 +225,7 @@
 | **1a** | 6'lı `BC-IOSM` Rakip Takımı | Gözetimli (`BC`) | 6 C++ pilotunun her biri (`jitter = 0.0`) için ayrı BC ağı (`~400` uçuş/pilot) | `6 × 3 = 18` kopya (`ep2–3` acemi, `ep8–10` orta, `ep25` usta) | 6 stilin kademeli, vurulabilir sinir ağı rakipleri hazır |
 | **1b** | Ana Ajan `BC` Ön-Eğitimi | Gözetimli (`BC`) | Mavi: tek öğretmen `standart_skate` (`jitter = 0.0`, `%8` DART gürültüsü) · Kırmızı: 6 C++ pilotu (`jitter = 0.08`) | `1.500` uçuş (`~200k–250k` karar) | `60` maçlık ana sınavda çakılmasız, temiz crank/savunma + BVR-Viewer onayı |
 | **2** | Kritik Ön-Isıtma | PPO (aktör donuk) | `IOSM` + 6 C++ karışımı | `50.000` karar | Değer ağı `V(s)` kararlı hâle gelir |
-| **3** | 2D PPO + Çapalı Self-Play | PPO (`PFSP` + `KL-çapası`) | **`%45` Self-Play (`PFSP`, her `100k`'da kopya)** · **`%30` 6'lı `BC-IOSM` (18 rakip)** · **`%25` Gerçek 6 C++ (`jitter = 0.08`)** | `3.000.000` karar (`KL β: 0.02 → 0` ilk `300k`) | Her `250k` adımda standart karne + Bölüm 7 mezuniyet eşiği |
+| **3** | 2D PPO + Çapalı Self-Play | PPO (`PFSP` + `KL-çapası`) | **`%45` Gerçek 6 C++ (`jitter = 0.08`)** · **`%35` 6'lı `BC-IOSM` (18 rakip, `%50` det)** · **`%20` Self-Play (`PFSP`, kalite kapılı `hay ≥ %65, ödül ≥ -0.60`)** | `1M–3M` karar (`KL β: 0.06 → 0` ilk `500k`) | Her `50k` mini-sınav + her `250k` tam karne + Bölüm 7 mezuniyet eşiği |
 
 - **Ateş etiketi (Aşama 0, 1a ve 1b):** C++ ateş ettiği tick'te hemen atar; ajan art arda `2 adım` "at" ister. C++'ın atışı
   **2 adımlı onaylanmış gibi** etiketlenir:
@@ -313,9 +313,11 @@ Her ara kontrolde (`BC`, `250k`, `500k`, …, `3M`) **birebir aynı sabit senary
 | **v5_1 @ 501k** | `%15.0` | `%5.0` | `%80.0` | `-0.28` | `1.97` | `%7.6` | `%80.5` | `%1.7` | `%97.2` | `1.13` | `%10.0 / %3.3` |
 
 - **Çözülenler:** `v5_0`'daki çöküş tamamen bitti (`%97.2` füze kurtulma, `1.13 Mach`), hem `sp_250k` hem `sp_501k` Self-Play kalite kapısından temiz geçti, ateş kafası uyandı (`KL(ateş): 0.026 → 0.319`, ateş özgüveni `P90: %17.5 → %91.1`, yakın `P(at): %7.8 → %18.2`, ilk `NEZ` atışları `%1.7`).
-- **Kalan 2 Tıkanma (Röntgen Teşhisi):**
-  1. **Manevra kafası BC'ye kilitli:** `501k`'da `KL(dönüş) = 0.101`, `BC_fark = %4.1 / %6.9` (sağlıklı keşif bandı `%15–55`), `Tanh` doygunluğu `%71.0`. Manevra değişmediği için `banzai` dışındaki 5 C++ pilotu kırılamadı (`%0`), hafif sağ yanlılığı (`%12.9` sol / `%22.7` sağ) ve `flank_notcher`'a `3/10` kayıp oluştu.
-  2. **Kritik `V(s)` negatif kayma ve tehdit körlüğü:** Gerçek ödül `-0.20 .. -0.28` iken `V(s)` `250k`'da `-0.67` → `501k`'da `-1.14`'e kaydı; tehdit yok (`-1.140`) ile tehdit var (`-1.139`) / pitbull (`-1.127`) arasında fark göremedi.
+- **Kalan 2 Tıkanma ve Uçuş Kaydı Analizi (`recordings/ajan_v5/v5_1/ppo_501k`):**
+  1. **`v5_env.py` `truncated=True` Bootstrap Kaçağı (Kod Hatası):** Kayıtlarda `banzai` kazanırken `V(s) → +0.91`, `flank_notcher` ölürken `V(s) → -0.98` doğru çalışsa da 600s berabere maçlarında `V(s)` `-2.61`'e çakılıyordu (`no_kill=-0.20` üstüne SB3 bootstrap eklenince `V(s_600) → -40` sonsuz döngüsü). Bu hata `v5_2` öncesi kapatıldı.
+  2. **Manevra kafası BC'ye kilitli:** `501k`'da `KL(dönüş) = 0.101`, `BC_fark = %4.1 / %6.9` (sağlıklı keşif bandı `%15–55`), `Tanh` doygunluğu `%71.0`.
+  3. **`flank_notcher` ölüm otopsisi (`30nm_headon`, `t=219.4s`):** Yeni uyanan ateş kafası düşman füzesi havadayken `23.5 NM`'den açgözlü 2. atış yaptı; düşman füzesi Pitbull (`t=188.7s`) olduktan sonra kendi 2. füzesinin datalink'ini tutmak için 20 saniye geç soğuğa dönünce vuruldu.
+  4. **`kisa_skate` / `tuzak_kacan` sonsuz kaçış (`Cold Drag`) ve 28 NM metronom dansı:** `kisa_skate_30nm`'de `t=136s`'de tehdit bitmesine rağmen `600s`'ye kadar 7.5 dk düz kaçtı (`%93.3` Cold, `1.28 Mach`); 5 savunmacı C++ pilotuna atılan `25/25` füze NEZ dışından (`23.5–31.1 NM`) atıldı. Bunlar BC'den miras alışkanlıklar olup `v5_2`'de ödül yaması yerine `LayerNorm + SiLU` + serbest manevra keşfiyle kırılması hedefleniyor.
 
 ### `ajan_v5.2` Revizyon Paketi *(Mevcut kodda uygulandı; mimari değiştiği için `bc_init.zip` ve 18 `IOSM` modeli mevcut `.npz` verilerinden yeniden eğitilir)*
 
