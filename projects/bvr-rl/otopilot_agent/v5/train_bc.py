@@ -56,7 +56,7 @@ def build_v5_ppo_model(device: str = "auto", seed: int = 0) -> PPO:
     """ingredients.md'de kilitlenen ajan_v5.0 mimarisiyle taze PPO nesnesi olusturur."""
     policy_kwargs = dict(
         net_arch=dict(pi=[256, 256], vf=[256, 256]),
-        activation_fn=torch.nn.Tanh,
+        activation_fn=torch.nn.SiLU,
         share_features_extractor=False,
     )
     model = PPO(

@@ -894,8 +894,10 @@ def _build_expert_commentary(
             notes.append(("bad", f"<span class='tag-bad'>Kritik ağı V(s) ters yönde:</span> Düşman füzesi VARKEN ({vc['v_with_threat']:+.2f}) tehdit YOKKEN ({vc['v_no_threat']:+.2f}) durumundan daha yüksek değer tahmin ediyor (fark {vc['v_diff']:+.2f}). Ödül/zaman dengesi gözden geçirilmeli."))
 
         nh = xr.get("neuron_health") or {}
-        if nh.get("activation") == "Tanh" and nh.get("tanh_sat_pct", 0.0) >= 60.0:
-            notes.append(("warn", f"<span class='tag-warn'>Nöron doygunluğu (Tanh):</span> Gizli katmanın %{nh['tanh_sat_pct']:.1f}'i doygunlukta (|h|>0.98) — öğrenme esnekliği sınırlanıyor (bir sonraki mimaride LayerNorm + SiLU önerilir)."))
+        if nh.get("activation") == "Tanh" and (nh.get("tanh_sat_pct") or 0.0) >= 60.0:
+            notes.append(("warn", f"<span class='tag-warn'>Nöron doygunluğu (Tanh):</span> Gizli katmanın %{nh['tanh_sat_pct']:.1f}'i doygunlukta (|h|>0.98) — öğrenme esnekliği sınırlanıyor (LayerNorm + SiLU önerilir)."))
+        elif nh.get("activation") == "SiLU" and (nh.get("dead_pct") or 0.0) >= 35.0:
+            notes.append(("warn", f"<span class='tag-warn'>Sönük nöron uyarısı (SiLU):</span> Gizli katmanın %{nh['dead_pct']:.1f}'i sıfıra yakın (|h|<0.01)."))
 
         fp = xr.get("fire_profile") or {}
         if fp.get("p_fire_good_geom") is not None and fp.get("p_fire_bad_geom") is not None:
@@ -1338,14 +1340,25 @@ def _build_tab3_health(
             note="Sağlıklı kritik ağı düşman füzesi havadayken (turuncu/yeşil) daha DÜŞÜK değer tahmin etmelidir. Tersi çıkarsa ödül/zaman dengesi bozuktur.",
         ))
 
-        xr_charts.append(_svg_line_chart(
-            "Nöron Sağlığı — Aktivasyon Doygunluğu (%)",
-            x_steps,
-            [("Doygun Nöron (|h| > 0.98)", [(p[2].get("neuron_health") or {}).get("tanh_sat_pct") for p in xray_pts])],
-            ymin=0, ymax=100, unit="%", x_labels=x_labels,
-            refs=[(60.0, "Yüksek doygunluk uyarısı (%60)", "var(--s4)")],
-            note="Tanh gizli katmanında ±1 uçlarına yapışıp gradyanı sönen nöron oranı. Yüksek değer öğrenme esnekliğini azaltır.",
-        ))
+        latest_act = ((xray_pts[-1][2].get("neuron_health") or {}).get("activation")) or "SiLU"
+        if latest_act == "Tanh":
+            xr_charts.append(_svg_line_chart(
+                "Nöron Sağlığı — Tanh Aktivasyon Doygunluğu (%)",
+                x_steps,
+                [("Doygun Nöron (|h| > 0.98)", [(p[2].get("neuron_health") or {}).get("tanh_sat_pct") for p in xray_pts])],
+                ymin=0, ymax=100, unit="%", x_labels=x_labels,
+                refs=[(60.0, "Yüksek doygunluk uyarısı (%60)", "var(--s4)")],
+                note="Tanh gizli katmanında ±1 uçlarına yapışıp gradyanı sönen nöron oranı. Yüksek değer öğrenme esnekliğini azaltır.",
+            ))
+        else:
+            xr_charts.append(_svg_line_chart(
+                f"Nöron Sağlığı — {latest_act} Sönük Nöron Oranı (%)",
+                x_steps,
+                [(f"Sönük Nöron (|h| < 0.01, {latest_act})", [(p[2].get("neuron_health") or {}).get("dead_pct") for p in xray_pts])],
+                ymin=0, ymax=100, unit="%", x_labels=x_labels,
+                refs=[(35.0, "Sönük nöron uyarısı (%35)", "var(--s4)")],
+                note="LayerNorm + SiLU gizli katmanında sıfıra çok yakın kalan pasif nöron oranı. Düşük değer (%5–%20) sağlıklı aktif temsil demektir.",
+            ))
 
         xr_charts.append(_svg_line_chart(
             "Ağırlık L2 Normu (Aktör & Kritik MLP)",

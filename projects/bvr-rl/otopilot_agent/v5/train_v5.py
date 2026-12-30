@@ -39,9 +39,9 @@ class KLAnchoredPPO(PPO):
         self,
         *args,
         bc_policy=None,
-        kl_beta_start: float = 0.12,
-        kl_beta_min: float = 0.01,
-        kl_decay_steps: int = 800_000,
+        kl_beta_start: float = 0.06,
+        kl_beta_min: float = 0.00,
+        kl_decay_steps: int = 500_000,
         **kwargs,
     ):
         super().__init__(*args, **kwargs)
@@ -346,11 +346,11 @@ def main():
     parser.add_argument("--n-envs", type=int, default=14)
     parser.add_argument("--warmup-steps", type=int, default=50_000)
     parser.add_argument("--total-steps", type=int, default=3_000_000)
-    parser.add_argument("--lr", type=float, default=1e-4)
-    parser.add_argument("--ent-coef", type=float, default=0.0015)
-    parser.add_argument("--kl-beta", type=float, default=0.12)
-    parser.add_argument("--kl-beta-min", type=float, default=0.01)
-    parser.add_argument("--kl-decay-steps", type=int, default=800_000)
+    parser.add_argument("--lr", type=float, default=1.5e-4)
+    parser.add_argument("--ent-coef", type=float, default=0.002)
+    parser.add_argument("--kl-beta", type=float, default=0.06)
+    parser.add_argument("--kl-beta-min", type=float, default=0.00)
+    parser.add_argument("--kl-decay-steps", type=int, default=500_000)
     parser.add_argument("--sp-min-survive", type=float, default=65.0)
     parser.add_argument("--sp-min-reward", type=float, default=-0.60)
     parser.add_argument("--mini-eval-interval", type=int, default=50_000,
@@ -420,7 +420,7 @@ def main():
             ent_coef=args.ent_coef,
             vf_coef=0.5,
             max_grad_norm=0.5,
-            policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256]), activation_fn=torch.nn.Tanh, share_features_extractor=False),
+            policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256]), activation_fn=torch.nn.SiLU, share_features_extractor=False),
             seed=args.seed,
             device=args.device,
         )

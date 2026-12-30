@@ -41,9 +41,11 @@ class MaskedAttentionPool(nn.Module):
         super().__init__()
         self.encoder = nn.Sequential(
             nn.Linear(input_dim, embed_dim),
-            nn.Tanh(),
+            nn.LayerNorm(embed_dim),
+            nn.SiLU(),
             nn.Linear(embed_dim, embed_dim),
-            nn.Tanh(),
+            nn.LayerNorm(embed_dim),
+            nn.SiLU(),
         )
         self.score = nn.Linear(embed_dim, 1)
 
@@ -95,6 +97,51 @@ class MissileAttentionExtractor(BaseFeaturesExtractor):
         return torch.cat([flat, enemy_ctx, own_ctx], dim=1)
 
 
+class LayerNormMlpExtractor(nn.Module):
+    """Aktor ve kritik icin her gizli katmanda Linear -> LayerNorm -> SiLU uygulayan MLP cikarici."""
+
+    def __init__(
+        self,
+        feature_dim: int,
+        net_arch: list[int] | dict[str, list[int]],
+        activation_fn: type[nn.Module] = nn.SiLU,
+        device: torch.device | str = "auto",
+    ):
+        super().__init__()
+        if isinstance(net_arch, dict):
+            pi_dims = list(net_arch.get("pi", []))
+            vf_dims = list(net_arch.get("vf", []))
+        else:
+            pi_dims = list(net_arch)
+            vf_dims = list(net_arch)
+
+        pi_layers: list[nn.Module] = []
+        last_pi = feature_dim
+        for dim in pi_dims:
+            pi_layers.extend([nn.Linear(last_pi, dim), nn.LayerNorm(dim), activation_fn()])
+            last_pi = dim
+
+        vf_layers: list[nn.Module] = []
+        last_vf = feature_dim
+        for dim in vf_dims:
+            vf_layers.extend([nn.Linear(last_vf, dim), nn.LayerNorm(dim), activation_fn()])
+            last_vf = dim
+
+        self.latent_dim_pi = last_pi
+        self.latent_dim_vf = last_vf
+        self.policy_net = nn.Sequential(*pi_layers).to(device)
+        self.value_net = nn.Sequential(*vf_layers).to(device)
+
+    def forward(self, features: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        return self.forward_actor(features), self.forward_critic(features)
+
+    def forward_actor(self, features: torch.Tensor) -> torch.Tensor:
+        return self.policy_net(features)
+
+    def forward_critic(self, features: torch.Tensor) -> torch.Tensor:
+        return self.value_net(features)
+
+
 class MaskedActorCriticPolicy(ActorCriticPolicy):
     masked_logit_index = FIRE_LOGIT_INDEX
     mask_observation_index = CAN_FIRE_INDEX
@@ -104,7 +151,16 @@ class MaskedActorCriticPolicy(ActorCriticPolicy):
     def __init__(self, *args, **kwargs):
         kwargs.setdefault("features_extractor_class", MissileAttentionExtractor)
         kwargs.setdefault("features_extractor_kwargs", {"missile_embed_dim": 32})
+        kwargs.setdefault("activation_fn", nn.SiLU)
         super().__init__(*args, **kwargs)
+
+    def _build_mlp_extractor(self) -> None:
+        self.mlp_extractor = LayerNormMlpExtractor(
+            self.features_dim,
+            net_arch=self.net_arch,
+            activation_fn=self.activation_fn,
+            device=self.device,
+        )
 
     def _masked_distribution(self, obs, latent_pi):
         index = self.masked_logit_index

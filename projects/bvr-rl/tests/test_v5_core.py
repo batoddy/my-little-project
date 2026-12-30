@@ -153,7 +153,7 @@ def test_masked_policy_and_insight_gradients():
     model = PPO(
         MaskedActorCriticPolicy,
         _DummyEnv(),
-        policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256]), activation_fn=torch.nn.Tanh),
+        policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256]), activation_fn=torch.nn.SiLU),
         device="cpu",
     )
     pic = _make_dummy_picture()
@@ -284,7 +284,7 @@ def test_v5_env_and_kl_ppo_warmup():
         n_steps=8,
         batch_size=4,
         n_epochs=2,
-        policy_kwargs=dict(net_arch=dict(pi=[32, 32], vf=[32, 32]), activation_fn=torch.nn.Tanh, share_features_extractor=False),
+        policy_kwargs=dict(net_arch=dict(pi=[32, 32], vf=[32, 32]), activation_fn=torch.nn.SiLU, share_features_extractor=False),
         device="cpu",
         seed=0,
     )

@@ -254,10 +254,12 @@ def compute_model_xray(
         v_no = float(vals[~has_threat_r].mean()) if np.any(~has_threat_r) else 0.0
         v_yes = float(vals[has_threat_r].mean()) if np.any(has_threat_r) else 0.0
 
-        # Aktivasyon doygunlugu (policy_net cikisi)
+        # Aktivasyon sagligi (policy_net cikisi): Tanh icin doygunluk (|h|>0.98), SiLU icin sonuk/olu noron (|h|<0.01)
         pi_feat = policy.pi_features_extractor(eval_t) if not policy.share_features_extractor else policy.features_extractor(eval_t)
         h_pi = policy.mlp_extractor.policy_net(pi_feat)
-        tanh_sat_pct = round(float(100.0 * (h_pi.abs() > 0.98).float().mean().item()), 1)
+        act_name = getattr(policy, "activation_fn", torch.nn.SiLU).__name__
+        tanh_sat_pct = round(float(100.0 * (h_pi.abs() > 0.98).float().mean().item()), 1) if act_name == "Tanh" else None
+        dead_pct = round(float(100.0 * (h_pi.abs() < 0.01).float().mean().item()), 1)
 
         # BC referansiyla kiyas
         bc_drift = {}
@@ -284,7 +286,6 @@ def compute_model_xray(
                 "diff_turn_with_threat_pct": round(diff_yes, 1),
             }
 
-    act_name = getattr(policy, "activation_fn", torch.nn.Tanh).__name__
     return {
         "obs_source": "on_policy" if use_on_policy else "ref_bc",
         "obs_count": int(len(dyn_obs)),
@@ -307,6 +308,7 @@ def compute_model_xray(
         "neuron_health": {
             "activation": act_name,
             "tanh_sat_pct": tanh_sat_pct,
+            "dead_pct": dead_pct,
             "actor_weight_norm": _l2_norm(policy.mlp_extractor.policy_net),
             "critic_weight_norm": _l2_norm(policy.mlp_extractor.value_net),
         },
