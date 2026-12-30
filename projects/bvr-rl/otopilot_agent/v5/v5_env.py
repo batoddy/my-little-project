@@ -242,8 +242,11 @@ class V5CombatEnv(gym.Env):
             self.ep_reward_parts[k] += v
         step_rew = float(sum(parts.values()))
 
-        terminated = is_over and (is_agent_down or is_enemy_down)
-        truncated = is_over and not terminated
+        # 600s sonu gercek sonlu-ufuk bitisidir ve no_kill (-0.20) terminal odulu verir.
+        # truncated=True donulurse SB3 PPO -0.20 ustune gamma*V(s_T) bootstrap ekleyip V(s_600) -> -40'a kacar!
+        # PBRS phi_after ise reward.py icinde yalniz vurma/vurulmada sifirlanmaya devam eder.
+        terminated = bool(is_over)
+        truncated = False
         obs = self._build_obs()
         info = {}
 

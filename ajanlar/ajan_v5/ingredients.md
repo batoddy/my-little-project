@@ -325,5 +325,6 @@ Her ara kontrolde (`BC`, `250k`, `500k`, …, `3M`) **birebir aynı sabit senary
 | **KL-Çapası** | `0.12 → 0.01` (`800k`) | **`0.06 → 0.00` (`500k`)** | İlk `150–200k`'da savunmayı koruyup `500k`'ya gelmeden manevra keşfini serbest bırakmak |
 | **Öğrenme Hızı & Entropi** | `lr=1e-4`, `ent=0.0015` | **`lr=1.5e-4`, `ent=0.002`** | Manevra kafasının yeni saldırı geometrileri denemesini hızlandırmak |
 | **Gözlemlenebilirlik** | Yalnız `250k` tam sınav | **`50k` mini-sınav (`12` C++) + canlı `explained_variance` / `value_loss` / `clip_fraction` + 8 taktik fazlı röntgen** | Kritik kalibrasyonu ve politika değişimini erken yakalamak |
+| **600s Bitiş (`v5_env.py`)** | `truncated=True` + `no_kill=-0.20` | **`terminated=bool(is_over)`, `truncated=False`** | SB3 bootstrap kaçağını (`V(s_600) = -0.20 + 0.995·V → -40`) tamamen kapatmak |
 
 - **Sonraki Büyük Sürüm Notu (3D):** `ajan_v5.2` 2D (`10 km`) mezuniyet eşiğini geçtikten sonra aynı `tam-1` gözlem düzeninden sıcak başlatmayla 3D (irtifa kafası + `--3d` C++ rakipler) denenebilir.
