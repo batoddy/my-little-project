@@ -27,7 +27,13 @@ import torch
 from stable_baselines3 import PPO
 
 from otopilot_agent.env.actions import ACTION_NAMES, THROTTLE_NAMES
-from otopilot_agent.env.observation import CAN_FIRE_INDEX, observation_feature_names
+from otopilot_agent.env.observation import (
+    CAN_FIRE_INDEX,
+    ENEMY_MISSILE_SIZE,
+    ENEMY_MISSILE_SLOTS,
+    ENEMY_MISSILE_START,
+    observation_feature_names,
+)
 from otopilot_agent.training.insight import decision_insights
 
 DEFAULT_REF_DATA = Path("ajanlar/ajan_v5/bc_data/main_standart_skate.npz")
@@ -137,32 +143,56 @@ def compute_model_xray(
         "hard_turn_with_threat_pct": _safe_mean_pct(is_hard_turn.astype(np.float32), has_threat_d),
     }
 
-    # Gradyan x Girdi (4 kafa)
+    # Gradyan x Girdi (4 kafa x 4 taktik faz + tum 129 girdi)
     n_ins = min(insight_samples, len(dyn_obs))
     step = max(1, len(dyn_obs) // n_ins)
     ins_obs = dyn_obs[::step][:n_ins]
     ins = decision_insights(model, ins_obs)
     feat_names = observation_feature_names(ACTION_NAMES, THROTTLE_NAMES)
 
+    ins_threat = ins_obs[:, IDX_ENEMY_MISSILES_AIR] > 0.01
+    pit_cols = [ENEMY_MISSILE_START + s * ENEMY_MISSILE_SIZE + (ENEMY_MISSILE_SIZE - 1) for s in range(ENEMY_MISSILE_SLOTS)]
+    ins_pitbull = np.any(ins_obs[:, pit_cols] > 0.5, axis=1)
+    phase_masks = {
+        "tumu": np.ones(len(ins_obs), dtype=bool),
+        "yaklasma": ~ins_threat,
+        "fuze_oncesi": ins_threat & ~ins_pitbull,
+        "pitbull": ins_threat & ins_pitbull,
+    }
+
+    def _pack_imp(vec: np.ndarray) -> dict:
+        g_sum: dict[str, float] = {}
+        for (g, _), v in zip(feat_names, vec):
+            g_sum[g] = g_sum.get(g, 0.0) + float(v)
+        all_items = sorted(
+            (
+                {"group": g, "name": n, "feature": f"{g}: {n}", "pct": round(float(v) * 100.0, 2)}
+                for (g, n), v in zip(feat_names, vec)
+            ),
+            key=lambda x: -x["pct"],
+        )
+        return {
+            "groups": {k: round(v * 100.0, 1) for k, v in sorted(g_sum.items(), key=lambda kv: -kv[1])},
+            "all": all_items,
+            "top10": all_items[:10],
+        }
+
     input_importance = {}
     for head in ("manevra", "itki", "ateş", "beklenti"):
         arr = ins["importance"][head]
-        if head == "ateş":
-            ul_mask = ins_obs[:, CAN_FIRE_INDEX] > 0.5
-            imp_vec = arr[ul_mask].mean(axis=0) if np.any(ul_mask) else arr.mean(axis=0)
-        else:
-            imp_vec = arr.mean(axis=0)
-        g_sum: dict[str, float] = {}
-        for (g, _), v in zip(feat_names, imp_vec):
-            g_sum[g] = g_sum.get(g, 0.0) + float(v)
-        top10 = sorted(
-            ({"feature": f"{g}: {n}", "pct": round(float(v) * 100.0, 2)} for (g, n), v in zip(feat_names, imp_vec)),
-            key=lambda x: -x["pct"],
-        )[:10]
-        input_importance[head] = {
-            "groups": {k: round(v * 100.0, 1) for k, v in sorted(g_sum.items(), key=lambda kv: -kv[1])},
-            "top10": top10,
-        }
+        base_mask = (ins_obs[:, CAN_FIRE_INDEX] > 0.5) if head == "ateş" else np.ones(len(ins_obs), dtype=bool)
+        if not np.any(base_mask):
+            base_mask = np.ones(len(ins_obs), dtype=bool)
+        tumu_pack = _pack_imp(arr[base_mask].mean(axis=0))
+        by_phase = {}
+        for pk, pmask in phase_masks.items():
+            m = base_mask & pmask
+            if np.any(m):
+                p_pack = _pack_imp(arr[m].mean(axis=0))
+                p_pack["n"] = int(m.sum())
+                by_phase[pk] = p_pack
+        tumu_pack["by_phase"] = by_phase
+        input_importance[head] = tumu_pack
 
     # --- 2. AG SAGLIGI & BC FARKLILASMA (sabit referans seti) ---
     eval_obs = ref_obs if len(ref_obs) > 0 else dyn_obs

@@ -54,6 +54,32 @@ HEAD_LABELS = {
     "beklenti": "Beklenti V(s) (Kritik Ağı)",
 }
 
+PHASE_LABELS = {
+    "tumu": "Tümü (Genel Ortalama)",
+    "yaklasma": "Yaklaşma (Tehdit Yok)",
+    "fuze_oncesi": "Füze Geliyor (Pitbull Öncesi)",
+    "pitbull": "Pitbull Tehdidi (Aktif Füze!)",
+}
+
+# Girdi grubu -> sabit renk (hem grup grafigi hem tekil 129 girdi cubuklari birebir ayni renk!)
+GROUP_COLORS = {
+    "kendim": "var(--s1)",
+    "düşman uçak": "var(--s2)",
+    "dusman ucak": "var(--s2)",
+    "düşman füzeleri": "var(--s3)",
+    "dusman fuzeleri": "var(--s3)",
+    "kendi füzelerim": "var(--s4)",
+    "kendi fuzelerim": "var(--s4)",
+    "füze sayıları": "var(--s5)",
+    "fuze sayilari": "var(--s5)",
+    "son eylem": "var(--s6)",
+    "son itki": "var(--s7)",
+}
+
+
+def _group_color(group_name: str, fallback_idx: int = 0) -> str:
+    return GROUP_COLORS.get(group_name.lower(), SERIES_COLORS[fallback_idx % len(SERIES_COLORS)])
+
 STYLE = """
 :root {
   color-scheme: light dark;
@@ -438,6 +464,7 @@ def _render_line_svg(
     unit: str = "",
     refs: list[tuple[float, str, str]] | None = None,
     x_labels: list[str] | None = None,
+    colors: list[str] | None = None,
 ) -> tuple[str, str]:
     flat = [v for _, ys in series for v in ys if v is not None]
     if refs:
@@ -500,7 +527,7 @@ def _render_line_svg(
 
     leg_items = []
     for si, (label, ys) in enumerate(series):
-        col = SERIES_COLORS[si % len(SERIES_COLORS)]
+        col = colors[si] if (colors and si < len(colors)) else SERIES_COLORS[si % len(SERIES_COLORS)]
         pts = []
         circles = []
         for idx, (x, y) in enumerate(zip(xs, ys)):
@@ -548,8 +575,9 @@ def _svg_line_chart(
     note: str = "",
     refs: list[tuple[float, str, str]] | None = None,
     x_labels: list[str] | None = None,
+    colors: list[str] | None = None,
 ) -> str:
-    svg_html, leg_html = _render_line_svg(xs, series, ymin=ymin, ymax=ymax, unit=unit, refs=refs, x_labels=x_labels)
+    svg_html, leg_html = _render_line_svg(xs, series, ymin=ymin, ymax=ymax, unit=unit, refs=refs, x_labels=x_labels, colors=colors)
     if not svg_html:
         return ""
     note_html = f'<div class="note">{_esc(note)}</div>' if note else ""
@@ -672,21 +700,38 @@ def _svg_stacked_bar_chart(
     return f'<div class="card v5-chart-box"><h3>{_esc(title)}</h3>{note_html}{"".join(svg)}<div class="legend">{leg}</div></div>'
 
 
-def _horiz_bars_card(title: str, items: list[tuple[str, float]], *, note: str = "", color: str = "var(--s1)") -> str:
+def _all_features_card(title: str, items: list[dict], *, note: str = "") -> str:
+    """Tum 129 tekil girdiyi grup rengiyle eslesmis yatay cubuklar olarak gosterir (ilk 15 + tam liste)."""
     if not items:
         return ""
-    vmax = max(1e-6, max(v for _, v in items))
-    rows = []
-    for lbl, val in items:
-        w = min(100.0, val / vmax * 100.0)
-        rows.append(
-            f"<tr><td class='left'>{_esc(lbl)}</td>"
-            f"<td style='width:55%'><div class='bar-wrap'><div class='bar-bg'>"
-            f"<div class='bar-fill' style='width:{w:.1f}%;background:{color}'></div></div>"
-            f"<span>%{val:4.1f}</span></div></td></tr>"
+    vmax = max(1e-6, max(float(it["pct"]) for it in items))
+
+    def _rows(sub_items: list[dict], start_rank: int) -> str:
+        out = []
+        for idx, it in enumerate(sub_items, start_rank):
+            grp = it.get("group") or (it["feature"].split(":", 1)[0].strip() if ":" in it["feature"] else "")
+            col = _group_color(grp, idx)
+            val = float(it["pct"])
+            w = min(100.0, val / vmax * 100.0)
+            dim_cls = " style='opacity:0.45'" if val < 0.05 else ""
+            out.append(
+                f"<tr{dim_cls}><td style='width:28px;color:var(--muted)'>{idx}</td>"
+                f"<td class='left'><span style='display:inline-block;width:9px;height:9px;border-radius:2px;background:{col};margin-right:6px'></span>{_esc(it['feature'])}</td>"
+                f"<td style='width:46%'><div class='bar-wrap'><div class='bar-bg'>"
+                f"<div class='bar-fill' style='width:{w:.1f}%;background:{col}'></div></div>"
+                f"<span>%{val:5.2f}</span></div></td></tr>"
+            )
+        return "".join(out)
+
+    top_html = f"<table><tbody>{_rows(items[:15], 1)}</tbody></table>"
+    rest_html = ""
+    if len(items) > 15:
+        rest_html = (
+            f"<details style='margin-top:8px'><summary>Kalan {len(items) - 15} girdiyi göster (toplam {len(items)} girdi)</summary>"
+            f"<div class='scroll' style='max-height:420px;overflow-y:auto'><table><tbody>{_rows(items[15:], 16)}</tbody></table></div></details>"
         )
     note_html = f'<div class="note">{_esc(note)}</div>' if note else ""
-    return f'<div class="card"><h3>{_esc(title)}</h3>{note_html}<table><tbody>{"".join(rows)}</tbody></table></div>'
+    return f'<div class="card"><h3>{_esc(title)}</h3>{note_html}{top_html}{rest_html}</div>'
 
 
 def _load_run_data(run_dir: Path, bc_karne_path: Path | None = None) -> dict:
@@ -1130,37 +1175,63 @@ def _build_tab2_brain(exams: list[tuple[int, str, str, dict]], xray_pts: list[tu
 
     parts.append('<h2>1. Ateş Özgüveni, Tehdit Refleksi ve Manevra/İtki Profili</h2><div class="grid">' + "".join(fire_charts) + "</div>")
 
-    # 3. Ajan Neye Bakiyor? (4 kafa sekmeli)
+    # 3. Ajan Neye Bakiyor? (4 kafa x 4 taktik faz, renkler gruplarla birebir eslesik, tum 129 girdi)
     head_pills = "".join(
         f'<button type="button" class="pill" data-target="head_{h}">{_esc(HEAD_LABELS[h])}</button>'
         for h in ("manevra", "itki", "ateş", "beklenti")
     )
     head_panels = []
     for h in ("manevra", "itki", "ateş", "beklenti"):
-        # Grup bazli seyir
         all_groups = sorted({g for _, _, xr in xray_pts for g in ((xr.get("input_importance") or {}).get(h) or {}).get("groups", {}).keys()})
+        grp_colors = [_group_color(g, idx) for idx, g in enumerate(all_groups)]
         grp_chart = _svg_line_chart(
-            f"Girdi Gruplarının Payı — {HEAD_LABELS[h]} (%)",
+            f"Girdi Gruplarının Zaman İçi Payı — {HEAD_LABELS[h]} (%)",
             x_steps,
             [(g, [((xr.get("input_importance") or {}).get(h) or {}).get("groups", {}).get(g) for _, _, xr in xray_pts]) for g in all_groups],
-            ymin=0, unit="%", x_labels=x_labels,
-            note="Gradyan × girdi yöntemiyle her girdi grubunun bu kafanın kararına toplam etkisi (%100'e tamamlanır).",
+            ymin=0, unit="%", x_labels=x_labels, colors=grp_colors,
+            note="Gradyan × girdi yöntemiyle her grubun toplam etkisi (%100'e tamamlanır). Renkler sağdaki tekil girdi çubuklarıyla birebir aynıdır.",
         )
-        # Son modelin ilk 10 tekil girdisi
-        top10 = (((lat_xr.get("input_importance") or {}).get(h) or {}).get("top10") or [])
-        top_card = _horiz_bars_card(
-            f"En Etkili 10 Tekil Girdi ({lat_lbl}) — {HEAD_LABELS[h]}",
-            [(it["feature"], it["pct"]) for it in top10],
-            note=f"Veri kaynağı: {src_note} ({lat_xr.get('obs_count', 0)} an). Yüzde yüksekse ajan bu kararında o girdiye güçlü bakıyor demektir.",
-            color="var(--s5)" if h == "beklenti" else ("var(--s3)" if h == "ateş" else "var(--s1)"),
-        )
-        head_panels.append(f'<div class="v5-switch-panel" data-panel="head_{h}"><div class="grid">{grp_chart}{top_card}</div></div>')
+
+        head_data = (lat_xr.get("input_importance") or {}).get(h) or {}
+        by_phase = head_data.get("by_phase") or {}
+        if by_phase:
+            ph_keys = [k for k in ("tumu", "yaklasma", "fuze_oncesi", "pitbull") if k in by_phase]
+            ph_pills = "".join(
+                f'<button type="button" class="pill" data-target="ph_{h}_{pk}">{_esc(PHASE_LABELS[pk])} ({by_phase[pk].get("n", 0)})</button>'
+                for pk in ph_keys
+            )
+            ph_panels = []
+            for pk in ph_keys:
+                p_items = by_phase[pk].get("all") or by_phase[pk].get("top10") or []
+                ph_panels.append(
+                    f'<div class="v5-switch-panel" data-panel="ph_{h}_{pk}">'
+                    + _all_features_card(
+                        f"Tüm Girdiler ({lat_lbl}) — {PHASE_LABELS[pk]}",
+                        p_items,
+                        note=f"Veri kaynağı: {src_note} · Bu fazda {by_phase[pk].get('n', 0)} karar anı ortalaması. Çubuk renkleri soldaki girdi grubu renkleriyle aynıdır.",
+                    )
+                    + "</div>"
+                )
+            right_col = (
+                f'<div data-switcher="1" data-init-panel="ph_{h}_tumu">'
+                f'<div class="pill-bar" style="margin-bottom:8px">{ph_pills}</div>'
+                f'{"".join(ph_panels)}</div>'
+            )
+        else:
+            items = head_data.get("all") or head_data.get("top10") or []
+            right_col = _all_features_card(
+                f"Tüm Girdiler ({lat_lbl}) — {HEAD_LABELS[h]}",
+                items,
+                note=f"Veri kaynağı: {src_note} ({lat_xr.get('obs_count', 0)} an). Çubuk renkleri soldaki girdi grubu renkleriyle aynıdır.",
+            )
+
+        head_panels.append(f'<div class="v5-switch-panel" data-panel="head_{h}"><div class="grid">{grp_chart}{right_col}</div></div>')
 
     parts.append(
-        '<h2>2. Ajan Neye Bakıyor? (4 Kafa İçin Girdi Duyarlılığı — Gradyan × Girdi)</h2>'
+        '<h2>2. Ajan Neye Bakıyor? (4 Kafa × 4 Taktik Faz — Tüm 129 Girdi)</h2>'
         '<div class="card" data-switcher="1" data-init-panel="head_manevra">'
         f'<div class="card-head"><h3>Karar Kafası Seç</h3><div class="pill-bar">{head_pills}</div></div>'
-        '<div class="note">Her kafa için ajanın 129 girdiden en çok hangilerine bakarak karar verdiğini ve bunun eğitim boyunca nasıl değiştiğini görebilirsin.</div>'
+        '<div class="note">Her kafa için hem girdi gruplarının zaman içi değişimini hem de taktik faza göre (<b>Yaklaşma</b>, <b>Füze Geliyor</b>, <b>Pitbull Tehdidi</b>) tüm 129 girdinin sıralamasını renk eşleşmeli olarak inceleyebilirsin.</div>'
         f'{"".join(head_panels)}</div>'
     )
     return "".join(parts)
