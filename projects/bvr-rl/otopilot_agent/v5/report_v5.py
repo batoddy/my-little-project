@@ -54,11 +54,26 @@ HEAD_LABELS = {
     "beklenti": "Beklenti V(s) (Kritik Ağı)",
 }
 
+PHASE_ORDER = (
+    "tumu",
+    "yaklasma",
+    "atis_firsati",
+    "crank_destek",
+    "yakin_nez",
+    "fuze_oncesi",
+    "pitbull",
+    "muhimmat_bitti",
+)
+
 PHASE_LABELS = {
-    "tumu": "Tümü (Genel Ortalama)",
+    "tumu": "Tümü (Genel)",
     "yaklasma": "Yaklaşma (Tehdit Yok)",
+    "atis_firsati": "Ateş Fırsatı (Tetik Açık)",
+    "crank_destek": "Kendi Füzem Havada (Crank)",
+    "yakin_nez": "Yakın / NEZ Baskısı (<0.65 Rmax)",
     "fuze_oncesi": "Füze Geliyor (Pitbull Öncesi)",
     "pitbull": "Pitbull Tehdidi (Aktif Füze!)",
+    "muhimmat_bitti": "Mühimmat Bitti (Winchester)",
 }
 
 # Girdi grubu -> sabit renk (hem grup grafigi hem tekil 129 girdi cubuklari birebir ayni renk!)
@@ -1175,7 +1190,32 @@ def _build_tab2_brain(exams: list[tuple[int, str, str, dict]], xray_pts: list[tu
 
     parts.append('<h2>1. Ateş Özgüveni, Tehdit Refleksi ve Manevra/İtki Profili</h2><div class="grid">' + "".join(fire_charts) + "</div>")
 
-    # 3. Ajan Neye Bakiyor? (4 kafa x 4 taktik faz, renkler gruplarla birebir eslesik, tum 129 girdi)
+    # 2. 8 BVR Taktik Fazinda Davranis & V(s) Ozeti
+    pb = lat_xr.get("phase_behavior") or {}
+    if pb:
+        pb_rows = []
+        for pk in PHASE_ORDER:
+            if pk not in pb:
+                continue
+            r = pb[pk]
+            pf_s = f"%{r['p_fire_pct']:.1f}" if r.get("p_fire_pct") is not None else "—"
+            rcls = "hl" if pk == "tumu" else ""
+            pb_rows.append(
+                f"<tr class='{rcls}'><td class='left'><b>{_esc(PHASE_LABELS[pk])}</b></td><td>{r['n']}</td>"
+                f"<td>%{r['straight_pct']:.1f}</td><td>%{r['soft_turn_pct']:.1f}</td><td>%{r['hard_turn_pct']:.1f}</td>"
+                f"<td>{pf_s}</td><td>{r['v_mean']:+.3f}</td></tr>"
+            )
+        parts.append(
+            f'<h2>2. Taktik Fazlara Göre Uçuş Davranışı ve Beklenti V(s) ({_esc(lat_lbl)})</h2>'
+            '<div class="card"><div class="note">Her BVR fazında ajanın düz mü uçtuğunu, yumuşak (1.5–2g) mı yoksa sert (3–4g) mi döndüğünü, '
+            'tetik açıkken ne kadar ateş ettiğini ve kritik ağının o fazı ne kadar iyi/kötü (V(s)) değerlendirdiğini gösterir.</div>'
+            '<div class="scroll"><table><thead><tr>'
+            '<th class="left">Taktik Faz</th><th>Karar Anı</th><th>Düz Uçuş</th><th>Yumuşak Dönüş (1.5–2g)</th>'
+            '<th>Sert Dönüş (3–4g)</th><th>Ort. P(at)</th><th>Kritik V(s)</th>'
+            f'</tr></thead><tbody>{"".join(pb_rows)}</tbody></table></div></div>'
+        )
+
+    # 3. Ajan Neye Bakiyor? (4 kafa x 8 taktik faz, renkler gruplarla birebir eslesik, tum 129 girdi)
     head_pills = "".join(
         f'<button type="button" class="pill" data-target="head_{h}">{_esc(HEAD_LABELS[h])}</button>'
         for h in ("manevra", "itki", "ateş", "beklenti")
@@ -1195,7 +1235,7 @@ def _build_tab2_brain(exams: list[tuple[int, str, str, dict]], xray_pts: list[tu
         head_data = (lat_xr.get("input_importance") or {}).get(h) or {}
         by_phase = head_data.get("by_phase") or {}
         if by_phase:
-            ph_keys = [k for k in ("tumu", "yaklasma", "fuze_oncesi", "pitbull") if k in by_phase]
+            ph_keys = [k for k in PHASE_ORDER if k in by_phase]
             ph_pills = "".join(
                 f'<button type="button" class="pill" data-target="ph_{h}_{pk}">{_esc(PHASE_LABELS[pk])} ({by_phase[pk].get("n", 0)})</button>'
                 for pk in ph_keys
@@ -1228,10 +1268,10 @@ def _build_tab2_brain(exams: list[tuple[int, str, str, dict]], xray_pts: list[tu
         head_panels.append(f'<div class="v5-switch-panel" data-panel="head_{h}"><div class="grid">{grp_chart}{right_col}</div></div>')
 
     parts.append(
-        '<h2>2. Ajan Neye Bakıyor? (4 Kafa × 4 Taktik Faz — Tüm 129 Girdi)</h2>'
+        '<h2>3. Ajan Neye Bakıyor? (4 Kafa × 8 Taktik Faz — Tüm 129 Girdi)</h2>'
         '<div class="card" data-switcher="1" data-init-panel="head_manevra">'
         f'<div class="card-head"><h3>Karar Kafası Seç</h3><div class="pill-bar">{head_pills}</div></div>'
-        '<div class="note">Her kafa için hem girdi gruplarının zaman içi değişimini hem de taktik faza göre (<b>Yaklaşma</b>, <b>Füze Geliyor</b>, <b>Pitbull Tehdidi</b>) tüm 129 girdinin sıralamasını renk eşleşmeli olarak inceleyebilirsin.</div>'
+        '<div class="note">Her kafa için hem girdi gruplarının zaman içi değişimini hem de 8 BVR taktik fazında (Yaklaşma, Ateş Fırsatı, Crank/Datalink, Yakın/NEZ, Füze Geliyor, Pitbull Tehdidi, Mühimmat Bitti) tüm 129 girdinin sıralamasını renk eşleşmeli olarak inceleyebilirsin.</div>'
         f'{"".join(head_panels)}</div>'
     )
     return "".join(parts)

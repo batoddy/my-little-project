@@ -32,6 +32,9 @@ from otopilot_agent.env.observation import (
     ENEMY_MISSILE_SIZE,
     ENEMY_MISSILE_SLOTS,
     ENEMY_MISSILE_START,
+    OWN_MISSILE_SIZE,
+    OWN_MISSILE_SLOTS,
+    OWN_MISSILE_START,
     observation_feature_names,
 )
 from otopilot_agent.training.insight import decision_insights
@@ -41,15 +44,45 @@ DEFAULT_BC_MODEL = Path("ajanlar/ajan_v5/models/bc_init.zip")
 
 # tam-1 gozlem sabit indeksleri (observation.py ile birebir):
 # 15..28 = dusman ucak (sin(ATA)=17, cos(ATA)=18, menzil/Rmax=24, menzil/NEZ=25)
-# 81..84 = fuze sayilari (havada_dusman_fuzesi = 83)
+# 81..84 = fuze sayilari (rafimda_hazir=81, dusmanin_attigi=82, havada_dusman_fuzesi=83, havada_kendi_fuzem=84)
 IDX_ENEMY_ATA_SIN = 17
 IDX_ENEMY_ATA_COS = 18
 IDX_RANGE_RMAX = 24
 IDX_RANGE_NEZ = 25
+IDX_OWN_READY = 81
 IDX_ENEMY_MISSILES_AIR = 83
+IDX_OWN_MISSILES_AIR = 84
 
 # 9-kafa donus indeksleri: 0=sol4g, 1=sol3g, 2=sol2g, 3=sol1.5g, 4=duz, 5=sag1.5g, 6=sag2g, 7=sag3g, 8=sag4g
 HARD_TURN_INDICES = (0, 1, 7, 8)
+STRAIGHT_INDEX = 4
+
+
+def _build_phase_masks(obs_arr: np.ndarray) -> dict[str, np.ndarray]:
+    """8 gercek BVR taktik fazi icin boolean maskeler (sifir ek simulasyon)."""
+    has_threat = obs_arr[:, IDX_ENEMY_MISSILES_AIR] > 0.01
+    pit_cols = [ENEMY_MISSILE_START + s * ENEMY_MISSILE_SIZE + (ENEMY_MISSILE_SIZE - 1) for s in range(ENEMY_MISSILE_SLOTS)]
+    enemy_pitbull = np.any(obs_arr[:, pit_cols] > 0.5, axis=1)
+
+    own_dl_mask = np.zeros(len(obs_arr), dtype=bool)
+    for s in range(OWN_MISSILE_SLOTS):
+        base = OWN_MISSILE_START + s * OWN_MISSILE_SIZE
+        own_dl_mask |= (obs_arr[:, base] > 0.5) & (obs_arr[:, base + 3] < 0.5)
+
+    can_fire = obs_arr[:, CAN_FIRE_INDEX] > 0.5
+    close_rng = obs_arr[:, IDX_RANGE_RMAX] < 0.65
+    winchester = (obs_arr[:, IDX_OWN_READY] < 0.01) & (obs_arr[:, IDX_OWN_MISSILES_AIR] < 0.01)
+
+    return {
+        "tumu": np.ones(len(obs_arr), dtype=bool),
+        "yaklasma": ~has_threat,
+        "atis_firsati": can_fire,
+        "crank_destek": own_dl_mask,
+        "yakin_nez": close_rng,
+        "fuze_oncesi": has_threat & ~enemy_pitbull,
+        "pitbull": has_threat & enemy_pitbull,
+        "muhimmat_bitti": winchester,
+    }
 
 
 @functools.lru_cache(maxsize=2)
@@ -118,6 +151,7 @@ def compute_model_xray(
         d_turn_d, d_thr_d, d_fire_d = dist_dyn.distribution
         p_fire = d_fire_d.probs[:, 1].detach().cpu().numpy()
         turn_argmax = d_turn_d.probs.argmax(dim=1).detach().cpu().numpy()
+        dyn_vals = policy.predict_values(dyn_t).squeeze(-1).detach().cpu().numpy()
 
     rmax = dyn_obs[:, IDX_RANGE_RMAX]
     nez = dyn_obs[:, IDX_RANGE_NEZ]
@@ -138,27 +172,36 @@ def compute_model_xray(
     }
 
     is_hard_turn = np.isin(turn_argmax, HARD_TURN_INDICES)
+    is_straight = turn_argmax == STRAIGHT_INDEX
     threat_reflex = {
         "hard_turn_no_threat_pct": _safe_mean_pct(is_hard_turn.astype(np.float32), ~has_threat_d),
         "hard_turn_with_threat_pct": _safe_mean_pct(is_hard_turn.astype(np.float32), has_threat_d),
     }
 
-    # Gradyan x Girdi (4 kafa x 4 taktik faz + tum 129 girdi)
+    # 8 taktik faz icin davranis & V(s) ozet tablosu
+    dyn_phase_masks = _build_phase_masks(dyn_obs)
+    phase_behavior = {}
+    for pk, pm in dyn_phase_masks.items():
+        cnt = int(pm.sum())
+        if cnt == 0:
+            continue
+        ul_pm = pm & dyn_cf
+        phase_behavior[pk] = {
+            "n": cnt,
+            "straight_pct": round(float(100.0 * is_straight[pm].mean()), 1),
+            "hard_turn_pct": round(float(100.0 * is_hard_turn[pm].mean()), 1),
+            "soft_turn_pct": round(float(100.0 * (~is_straight[pm] & ~is_hard_turn[pm]).mean()), 1),
+            "p_fire_pct": round(float(100.0 * p_fire[ul_pm].mean()), 1) if np.any(ul_pm) else None,
+            "v_mean": round(float(dyn_vals[pm].mean()), 3),
+        }
+
+    # Gradyan x Girdi (4 kafa x 8 taktik faz + tum 129 girdi)
     n_ins = min(insight_samples, len(dyn_obs))
     step = max(1, len(dyn_obs) // n_ins)
     ins_obs = dyn_obs[::step][:n_ins]
     ins = decision_insights(model, ins_obs)
     feat_names = observation_feature_names(ACTION_NAMES, THROTTLE_NAMES)
-
-    ins_threat = ins_obs[:, IDX_ENEMY_MISSILES_AIR] > 0.01
-    pit_cols = [ENEMY_MISSILE_START + s * ENEMY_MISSILE_SIZE + (ENEMY_MISSILE_SIZE - 1) for s in range(ENEMY_MISSILE_SLOTS)]
-    ins_pitbull = np.any(ins_obs[:, pit_cols] > 0.5, axis=1)
-    phase_masks = {
-        "tumu": np.ones(len(ins_obs), dtype=bool),
-        "yaklasma": ~ins_threat,
-        "fuze_oncesi": ins_threat & ~ins_pitbull,
-        "pitbull": ins_threat & ins_pitbull,
-    }
+    phase_masks = _build_phase_masks(ins_obs)
 
     def _pack_imp(vec: np.ndarray) -> dict:
         g_sum: dict[str, float] = {}
@@ -247,6 +290,7 @@ def compute_model_xray(
         "obs_count": int(len(dyn_obs)),
         "fire_profile": fire_profile,
         "threat_reflex": threat_reflex,
+        "phase_behavior": phase_behavior,
         "input_importance": input_importance,
         "entropy": {
             "turn": round(ent_turn, 3),
