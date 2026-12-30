@@ -218,6 +218,35 @@ SCRIPT = """
   const initHash = (window.location.hash || '').replace('#', '');
   activateMainTab(initHash || 'tab-savas');
 
+  // 0b. Isteye bagli otomatik yenileme (varsayilan KAPALI; acilirsa scroll konumunu korur)
+  const autoKey = 'v5_auto_refresh_' + window.location.pathname;
+  const scrollKey = 'v5_scroll_y_' + window.location.pathname;
+  const savedY = sessionStorage.getItem(scrollKey);
+  if (savedY !== null) {
+    sessionStorage.removeItem(scrollKey);
+    window.scrollTo(0, parseInt(savedY, 10) || 0);
+  }
+  const autoChk = document.getElementById('v5-auto-refresh');
+  const reloadBtn = document.getElementById('v5-reload-btn');
+  let refreshTimer = null;
+  function doReload() {
+    sessionStorage.setItem(scrollKey, String(window.scrollY));
+    window.location.reload();
+  }
+  if (reloadBtn) reloadBtn.addEventListener('click', doReload);
+  if (autoChk) {
+    autoChk.checked = localStorage.getItem(autoKey) === '1';
+    function syncTimer() {
+      if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+      if (autoChk.checked) refreshTimer = setInterval(doReload, 60000);
+    }
+    autoChk.addEventListener('change', function() {
+      localStorage.setItem(autoKey, autoChk.checked ? '1' : '0');
+      syncTimer();
+    });
+    syncTimer();
+  }
+
   // 1. Floating tooltip
   const tip = document.getElementById('v5-tip');
   function showTip(ev, title, body) {
@@ -1656,14 +1685,17 @@ def generate_v5_report(
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="refresh" content="{REFRESH_SECONDS}">
 <title>{_esc(run_title)}</title>
 <style>{STYLE}</style>
 </head>
 <body>
 <div id="v5-tip"></div>
 <h1>{_esc(run_title)}</h1>
-<div class="meta">Koşu klasörü: <code>{_esc(run_dir)}</code> · Terminal günlüğü: <code>konsol.txt</code> · Otomatik yenileme: {REFRESH_SECONDS} sn</div>
+<div class="meta" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+  <span>Koşu klasörü: <code>{_esc(run_dir)}</code> · Terminal günlüğü: <code>konsol.txt</code></span>
+  <button type="button" id="v5-reload-btn" class="pill">↻ Şimdi Yenile</button>
+  <label style="cursor:pointer;display:inline-flex;align-items:center;gap:5px"><input type="checkbox" id="v5-auto-refresh"> 60 sn otomatik yenile</label>
+</div>
 <div class="main-tabs">
   <button type="button" class="main-tab active" data-tab="tab-savas">1. Savaş &amp; Başarı</button>
   <button type="button" class="main-tab" data-tab="tab-beyin">2. Karar Dinamikleri (Modelin Beyni)</button>
