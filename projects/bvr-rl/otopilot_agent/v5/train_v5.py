@@ -33,12 +33,21 @@ from simulator.scenario import RECORDINGS_DIRECTORY
 
 
 class KLAnchoredPPO(PPO):
-    """Ilk kl_decay_steps boyunca BC politikasina sonumlenen KL cezasi (beta: kl_beta_start -> 0) ekleyen PPO."""
+    """Ilk kl_decay_steps boyunca BC politikasina sonumlenen KL cezasi (beta: kl_beta_start -> kl_beta_min) ekleyen PPO."""
 
-    def __init__(self, *args, bc_policy=None, kl_beta_start: float = 0.02, kl_decay_steps: int = 300_000, **kwargs):
+    def __init__(
+        self,
+        *args,
+        bc_policy=None,
+        kl_beta_start: float = 0.12,
+        kl_beta_min: float = 0.01,
+        kl_decay_steps: int = 800_000,
+        **kwargs,
+    ):
         super().__init__(*args, **kwargs)
         self.bc_policy = bc_policy
         self.kl_beta_start = float(kl_beta_start)
+        self.kl_beta_min = float(kl_beta_min)
         self.kl_decay_steps = max(1, int(kl_decay_steps))
         self.current_kl_beta = float(kl_beta_start) if bc_policy is not None else 0.0
         self.last_kl_value = 0.0
@@ -60,7 +69,7 @@ class KLAnchoredPPO(PPO):
     def train(self) -> None:
         if self.bc_policy is not None:
             frac = max(0.0, 1.0 - self.num_timesteps / self.kl_decay_steps)
-            self.current_kl_beta = self.kl_beta_start * frac
+            self.current_kl_beta = self.kl_beta_min + (self.kl_beta_start - self.kl_beta_min) * frac
         else:
             self.current_kl_beta = 0.0
 
@@ -137,7 +146,9 @@ class V5MonitorCallback(BaseCallback):
         self_play_dir: Path,
         iosm_dir: Path | None,
         pfsp_stats_file: Path,
-        sp_interval: int = 100_000,
+        sp_interval: int = 0,
+        sp_min_survive: float = 65.0,
+        sp_min_reward: float = -0.60,
         eval_interval: int = 250_000,
         eval_workers: int = 12,
         record_eval: bool = True,
@@ -149,6 +160,8 @@ class V5MonitorCallback(BaseCallback):
         self.iosm_dir = iosm_dir
         self.pfsp_stats_file = pfsp_stats_file
         self.sp_interval = sp_interval
+        self.sp_min_survive = sp_min_survive
+        self.sp_min_reward = sp_min_reward
         self.eval_interval = eval_interval
         self.eval_workers = eval_workers
         self.record_eval = record_eval
@@ -240,6 +253,26 @@ class V5MonitorCallback(BaseCallback):
             if rec_dir:
                 print(f"  >> BVR-Viewer sinav kayitlari: {rec_dir}", flush=True)
             (ckpt.with_suffix(".karne.json")).write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+            # Self-Play kalite kapisi: yalniz hayatta kalma ve odul esigini gecen modeller havuza girer
+            cpp_tot = (report.get("cpp_60") or {}).get("total")
+            if cpp_tot is not None:
+                surv = float(cpp_tot["survive_pct"])
+                rew = float(cpp_tot["avg_reward"])
+                if surv >= self.sp_min_survive and rew >= self.sp_min_reward:
+                    sp_path = self.self_play_dir / f"sp_{step_k}k.zip"
+                    self.model.save(str(sp_path))
+                    print(
+                        f"  >> Self-Play kalite kapisi GECILDI (hay %{surv:.1f} >= %{self.sp_min_survive:.0f}, "
+                        f"odul {rew:+.2f} >= {self.sp_min_reward:+.2f}) -> {sp_path.name}",
+                        flush=True,
+                    )
+                else:
+                    print(
+                        f"  >> Self-Play kalite kapisi GECILEMEDI (hay %{surv:.1f}, odul {rew:+.2f}) — havuza eklenmedi",
+                        flush=True,
+                    )
+
             generate_v5_report(self.run_dir)
             self.next_eval_step += self.eval_interval
 
@@ -259,8 +292,13 @@ def main():
     parser.add_argument("--n-envs", type=int, default=14)
     parser.add_argument("--warmup-steps", type=int, default=50_000)
     parser.add_argument("--total-steps", type=int, default=3_000_000)
-    parser.add_argument("--kl-beta", type=float, default=0.02)
-    parser.add_argument("--kl-decay-steps", type=int, default=300_000)
+    parser.add_argument("--lr", type=float, default=1e-4)
+    parser.add_argument("--ent-coef", type=float, default=0.0015)
+    parser.add_argument("--kl-beta", type=float, default=0.12)
+    parser.add_argument("--kl-beta-min", type=float, default=0.01)
+    parser.add_argument("--kl-decay-steps", type=int, default=800_000)
+    parser.add_argument("--sp-min-survive", type=float, default=65.0)
+    parser.add_argument("--sp-min-reward", type=float, default=-0.60)
     parser.add_argument("--eval-interval", type=int, default=250_000)
     parser.add_argument("--eval-workers", type=int, default=12)
     parser.add_argument("--record-eval", action=argparse.BooleanOptionalAction, default=True,
@@ -280,8 +318,9 @@ def main():
         print(f"Baslangic : {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", flush=True)
         print(f"Komut     : {' '.join(sys.argv)}", flush=True)
         print(f"Ayarlar   : run_dir={args.run_dir} | bc={args.bc_model} | n_envs={args.n_envs} | "
-              f"warmup={args.warmup_steps:,} | total={args.total_steps:,} | kl={args.kl_beta} ({args.kl_decay_steps:,}) | "
-              f"record_eval={args.record_eval}", flush=True)
+              f"lr={args.lr} | ent={args.ent_coef} | warmup={args.warmup_steps:,} | total={args.total_steps:,} | "
+              f"kl={args.kl_beta}->{args.kl_beta_min} ({args.kl_decay_steps:,}) | "
+              f"sp_gate=(hay>={args.sp_min_survive}%, odul>={args.sp_min_reward:+.2f}) | record_eval={args.record_eval}", flush=True)
         print(f"{'='*78}\n", flush=True)
 
         sp_dir = args.run_dir / "self_play_pool"
@@ -306,15 +345,16 @@ def main():
             vec_env,
             bc_policy=bc_ref_policy,
             kl_beta_start=args.kl_beta,
+            kl_beta_min=args.kl_beta_min,
             kl_decay_steps=args.kl_decay_steps,
-            learning_rate=3e-4,
+            learning_rate=args.lr,
             n_steps=512,
             batch_size=256,
             n_epochs=10,
             gamma=0.995,
             gae_lambda=0.95,
             clip_range=0.2,
-            ent_coef=0.004,
+            ent_coef=args.ent_coef,
             vf_coef=0.5,
             max_grad_norm=0.5,
             policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256]), activation_fn=torch.nn.Tanh, share_features_extractor=False),
@@ -339,11 +379,17 @@ def main():
 
         # === ASAMA 3: 2D PPO + KL-CAPASI + PFSP/IOSM/6 C++ ===
         if args.total_steps > 0:
-            print(f"\n=== ASAMA 3: 2D PPO ({args.total_steps:,} karar, KL {args.kl_beta} -> 0 ilk {args.kl_decay_steps:,}) ===", flush=True)
+            print(
+                f"\n=== ASAMA 3: 2D PPO ({args.total_steps:,} karar, lr={args.lr}, ent={args.ent_coef}, "
+                f"KL {args.kl_beta} -> {args.kl_beta_min} ilk {args.kl_decay_steps:,}) ===",
+                flush=True,
+            )
             cb_main = V5MonitorCallback(
                 run_dir=args.run_dir, self_play_dir=sp_dir, iosm_dir=args.iosm_dir,
-                pfsp_stats_file=pfsp_file, sp_interval=100_000, eval_interval=args.eval_interval,
-                eval_workers=args.eval_workers, record_eval=args.record_eval, phase_label="A3-PPO",
+                pfsp_stats_file=pfsp_file, sp_interval=0,
+                sp_min_survive=args.sp_min_survive, sp_min_reward=args.sp_min_reward,
+                eval_interval=args.eval_interval, eval_workers=args.eval_workers,
+                record_eval=args.record_eval, phase_label="A3-PPO",
             )
             model.learn(total_timesteps=args.total_steps, callback=cb_main, reset_num_timesteps=True)
             final_path = args.run_dir / "ajan_v5_final.zip"

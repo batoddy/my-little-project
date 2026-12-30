@@ -2,7 +2,7 @@
   - Gozlem : tam-1 (129 ham float -> Attention Pooling ile 109)
   - Eylem  : [9 turns (4g..1.5g, duz), 3 itki (0.10/0.30/0.50), 2 ates]
   - Odul   : 1-2-3 + Ozgul Enerji PBRS (H_ref = 17000 m, gamma = 0.995)
-  - Rakipler: %45 PFSP Self-Play + %30 6'li BC-IOSM (18 model) + %25 Gercek 6 C++ (jitter=0.08)
+  - Rakipler: %45 Gercek 6 C++ (jitter=0.08) + %35 6'li BC-IOSM (18 model) + %20 PFSP Self-Play
 """
 from __future__ import annotations
 
@@ -82,9 +82,9 @@ class V5CombatEnv(gym.Env):
         iosm_dir: str | Path | None = None,
         self_play_dir: str | Path | None = None,
         pfsp_stats_file: str | Path | None = None,
-        self_play_share: float = 0.45,
-        iosm_share: float = 0.30,
-        cpp_share: float = 0.25,
+        self_play_share: float = 0.20,
+        iosm_share: float = 0.35,
+        cpp_share: float = 0.45,
         red_cpp_jitter: float = 0.08,
         reward_cfg: V5RewardConfig = V5RewardConfig(),
         duration_s: float = DURATION_S,
@@ -148,12 +148,14 @@ class V5CombatEnv(gym.Env):
         if r < w_sp:
             tags = [f"sp:{p.stem}" for p in sp_models]
             chosen = self.rng.choices(sp_models, weights=self._pfsp_weights(tags), k=1)[0]
-            return V5ModelController("red", chosen, deterministic=False), f"sp:{chosen.stem}"
+            det = self.rng.random() < 0.5
+            return V5ModelController("red", chosen, deterministic=det), f"sp:{chosen.stem}"
 
         if r < w_sp + w_io:
             tags = [f"iosm:{p.stem}" for p in iosm_models]
             chosen = self.rng.choices(iosm_models, weights=self._pfsp_weights(tags), k=1)[0]
-            return V5ModelController("red", chosen, deterministic=False), f"iosm:{chosen.stem}"
+            det = self.rng.random() < 0.5
+            return V5ModelController("red", chosen, deterministic=det), f"iosm:{chosen.stem}"
 
         preset = self.rng.choice(CPP_PRESETS)
         seed_r = self.rng.randint(1, 2_000_000)

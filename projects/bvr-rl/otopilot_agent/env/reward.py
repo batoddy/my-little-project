@@ -1,15 +1,16 @@
-"""ajan_v5.0 sade 1-2-3 odul fonksiyonu + Ozgul Enerji PBRS.
+"""ajan_v5.1 sade 1-2-3 odul fonksiyonu + Ozgul Enerji PBRS.
 
   1. Bolum sonu (Terminal):
        enemy_down   : +1.00  (+0.04 / rafta kalan fuze, yalniz galibiyette)
-       no_kill      : -0.45  (sure doldu, kimse dusmedi)
-       trade        : -0.65  (iki taraf da dustu)
-       hit          : -1.00  (mavi vuruldu / cakildi)
+       no_kill      : -0.20  (sure doldu, kimse dusmedi)
+       trade        : -0.85  (iki taraf da dustu)
+       hit          : -1.60  (mavi vuruldu / cakildi)
   2. Adim-basi (Surekli):
-       idle_step    : -0.0015 / adim (pasif barisi kapatir)
+       idle_step    : -0.0004 / adim (savunmayi cezalandirmadan pasif barisi kapatir)
        low_energy   : -0.004  / adim (yalniz Mach < 0.50 iken)
   3. Potansiyel (PBRS):
-       F(s, s') = gamma * Phi(s') - Phi(s),  Phi(bitis) = 0
+       F(s, s') = gamma * Phi(s') - Phi(s)
+       Phi(gercek bitis) = 0; sure dolumunda (truncation) Phi sifirlanmaz.
        Phi_enerji(s) = w_E * clip((h_m + v_mps^2 / (2 * g)) / H_ref, 0, 1)
          w_E = 0.08, H_ref = 17000.0 m, gamma = 0.995
   4. Olay odulu: Yok (pitbull / datalink odulu yok).
@@ -46,10 +47,10 @@ REWARD_GROUPS = {
 class V5RewardConfig:
     enemy_down: float = 1.00
     missile_value: float = 0.04
-    no_kill: float = -0.45
-    trade: float = -0.65
-    hit: float = -1.00
-    idle_step: float = -0.0015
+    no_kill: float = -0.20
+    trade: float = -0.85
+    hit: float = -1.60
+    idle_step: float = -0.0004
     low_energy: float = -0.004
     low_mach_threshold: float = 0.50
     energy_weight: float = 0.08
@@ -86,7 +87,8 @@ def compute_step_reward(
     parts = {k: 0.0 for k in REWARD_PARTS}
 
     if is_episode_over:
-        phi_after = 0.0
+        is_true_terminal = is_agent_down or is_enemy_down
+        phi_after = 0.0 if is_true_terminal else picture_energy_potential(picture_after, cfg)
         if is_enemy_down and not is_agent_down:
             parts["vurma"] = cfg.enemy_down
             ready_count = sum(1 for m in picture_after.own_missiles if m.state == "ready") if picture_after else 0

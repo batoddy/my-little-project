@@ -182,7 +182,7 @@ def test_v5_reward_pbrs_telescope_and_terminals():
     cfg = V5RewardConfig()
     pic = _make_dummy_picture()
 
-    # 1. PBRS telescope sum: sum gamma^t (gamma*Phi_{t+1} - Phi_t) == -Phi_0
+    # 1. PBRS telescope sum: gercek bitiste (terminated) sum gamma^t (gamma*Phi_{t+1} - Phi_t) == -Phi_0
     alts = [32808.4, 32500.0, 31000.0, 33000.0, 32000.0]
     speeds = [580.0, 620.0, 500.0, 650.0, 590.0]
     phi0 = specific_energy_potential(alts[0], speeds[0], cfg)
@@ -195,27 +195,31 @@ def test_v5_reward_pbrs_telescope_and_terminals():
         pic.own.mach = 1.0
         parts, phi = compute_step_reward(
             phi_before=phi, picture_after=pic,
-            is_agent_down=False, is_enemy_down=False, is_episode_over=is_over, cfg=cfg,
+            is_agent_down=False, is_enemy_down=is_over, is_episode_over=is_over, cfg=cfg,
         )
         discounted_pbrs += (cfg.gamma ** t) * parts["pbrs_enerji"]
     assert math.isclose(discounted_pbrs, -phi0, abs_tol=1e-12), f"Telescope mismatch: {discounted_pbrs} vs {-phi0}"
     assert phi == 0.0
 
-    # 2. Terminal payoffs & missile_value only on win
-    p_win, _ = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=False, is_enemy_down=True, is_episode_over=True, cfg=cfg)
+    # 2. Terminal payoffs, truncation PBRS (Phi sifirlanmaz!) & missile_value only on win
+    p_win, phi_win = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=False, is_enemy_down=True, is_episode_over=True, cfg=cfg)
     assert math.isclose(p_win["vurma"], 1.00)
     assert math.isclose(p_win["fuze_tasarrufu"], 2 * 0.04)  # 2 ready missiles
+    assert phi_win == 0.0
 
-    p_trade, _ = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=True, is_enemy_down=True, is_episode_over=True, cfg=cfg)
-    assert math.isclose(p_trade["takas"], -0.65)
+    p_trade, phi_tr = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=True, is_enemy_down=True, is_episode_over=True, cfg=cfg)
+    assert math.isclose(p_trade["takas"], -0.85)
     assert p_trade["fuze_tasarrufu"] == 0.0
+    assert phi_tr == 0.0
 
-    p_loss, _ = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=True, is_enemy_down=False, is_episode_over=True, cfg=cfg)
-    assert math.isclose(p_loss["vurulma"], -1.00)
+    p_loss, phi_lo = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=True, is_enemy_down=False, is_episode_over=True, cfg=cfg)
+    assert math.isclose(p_loss["vurulma"], -1.60)
     assert p_loss["fuze_tasarrufu"] == 0.0
+    assert phi_lo == 0.0
 
-    p_draw, _ = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=False, is_enemy_down=False, is_episode_over=True, cfg=cfg)
-    assert math.isclose(p_draw["vuramama"], -0.45)
+    p_draw, phi_dr = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=False, is_enemy_down=False, is_episode_over=True, cfg=cfg)
+    assert math.isclose(p_draw["vuramama"], -0.20)
+    assert phi_dr > 0.0, "Sure dolumunda (truncation) Phi sifirlanmamali"
 
     # 3. Low energy penalty only below 0.50 Mach
     pic.own.mach = 0.45
