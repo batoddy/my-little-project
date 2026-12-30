@@ -302,11 +302,18 @@ def main():
     parser.add_argument("--eval-interval", type=int, default=250_000)
     parser.add_argument("--eval-workers", type=int, default=12)
     parser.add_argument("--record-eval", action=argparse.BooleanOptionalAction, default=True,
-                        help="Her checkpoint sinavinda 6 C++ rakibinden 1'er BVR-Viewer kaydi al (varsayilan: acik).")
+                        help="Her checkpoint sinavinda 6 C++ rakibinden 2'ser BVR-Viewer kaydi al (varsayilan: acik).")
+    parser.add_argument("--overwrite", action="store_true",
+                        help="Ayni isimde --run-dir zaten varsa hata vermek yerine uzerine yaz / devam et.")
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 
+    if args.run_dir.exists() and any(args.run_dir.iterdir()) and not args.overwrite:
+        raise SystemExit(
+            f"HATA: Bu isimde bir kosu klasoru zaten var: {args.run_dir}\n"
+            f"  Farkli bir --run-dir adi verin (or. v5_2) veya bilerek uzerine yazmak icin --overwrite ekleyin."
+        )
     args.run_dir.mkdir(parents=True, exist_ok=True)
     konsol_path = args.run_dir / "konsol.txt"
     log_fh = konsol_path.open("a", encoding="utf-8")
