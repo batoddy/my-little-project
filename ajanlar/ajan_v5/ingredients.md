@@ -258,8 +258,50 @@ Her ara kontrolde (`BC`, `250k`, `500k`, …, `3M`) **birebir aynı sabit senary
 
 ---
 
-## 8. Sapmalar ve Sonuçlar *(Eğitim sırasında ve sonrasında doldurulur)*
+## 8. Aşama 2 & Aşama 3 Çalışma Akışı ve Değerlendirme Mantığı
 
-- **Sapmalar:** `—`
-- **Sonuç Özeti:** `—`
-- **Sonraki Sürüm Notu (`ajan_v5.1`):** `ajan_v5.0` 2D (`10 km`) mezuniyet eşiğini geçtikten sonra ayrı bir sürüm olarak aynı `tam-1` gözlem düzeninden sıcak başlatmayla 3D (irtifa kafası + `--3d` C++ rakipler) denenebilir.
+### Neden `30 IOSM-Orta (ep10)` Ara Değerlendirmesi Var?
+- Gerçek 6 C++ pilotu (`banzai` hariç) çok katı ve disiplinli savunma yapar; `bc_init` bile onlara karşı `%13.3` düşürme / `%86.7` beraberlik alır.
+- PPO'nun ilk `250k–750k` adımlarında ajan yeni saldırı geometrileri öğrenirken gerçek C++ barajını hemen kıramayabilir.
+- **`IOSM-Orta` (`ep10`, 6 stil × 5 geometri = 30 maç)** aynı 6 taktiği uygulayan ama küçük hatalar yapan vurulabilir sinir ağı rakipleridir; bu yüzden **"İlerleme Nabzı"** görevi görerek öldürme becerisinin erken tırmanışını ölçer.
+
+### Son Aşama (Aşama 2 + Aşama 3: PFSP Self-Play + IOSM + C++) Adım Adım Akışı
+1. **Aşama 2 — Kritik Ön-Isıtma (`50.000` karar, ~10 dk):** `bc_init.zip` yüklenir; **aktör ağı dondurulur**, yalnızca kritik ağı `V(s)` eğitilir. Amaç, ödül fonksiyonunu hiç görmemiş `bc_init`'in PPO'ya rastgele `V(s)` ile girip ilk güncellemelerde dev gürültülü avantajlarla aktörü bozmasını önlemektir.
+2. **Aşama 3 — Paralel Veri Toplama (`14` ortam × `512` karar = `7.168` karar / rollout):**
+   - Her maç başında rastgele 2D başlangıç geometrisi (`30–65 NM`, çapraz açılar, hız farkı) ve rakip havuzundan bir rakip seçilir:
+     - **Gerçek 6 C++ (`jitter=0.08`)** — gerçek BVR kurallarına çapa,
+     - **18 `BC-IOSM` (`ep3/ep10/ep25`)** — acemi–orta–usta merdiveni,
+     - **Self-Play Havuzu (`sp_*k.zip`)** — ajanın kendi geçmiş dondurulmuş kopyaları.
+   - **PFSP ağırlıklandırması:** Her rakibe karşı EMA galibiyet oranı (`pfsp_stats.json`) tutulur; seçim ağırlığı `(1 - galibiyet_oranı)^1.5 + 0.15` ile zor rakiplere öncelik verir.
+3. **PPO + KL-Çapası Güncellemesi:** `7.168` karar dolunca GAE avantajları hesaplanır; `256`'lık mini-yığınlarla `10` epoch boyunca politika ve kritik güncellenir. Donuk `bc_init` referansına karşı `D_KL(manevra) + 0.15·D_KL(itki) + 0.05·D_KL(ateş)` cezası `kl_beta` katsayısıyla kayıp fonksiyonuna eklenir.
+4. **Periyodik Kontrol Noktası (`250k` adım):** Model kaydedilir, 60 C++ + 30 IOSM-Orta deterministik sınavı koşulur, her C++ rakibinden 2 geometri (`30nm_headon` + `50nm_cross_r`) sonuç etiketli BVR-Viewer kaydı olarak `recordings/ajan_v5/<koşu>/ppo_<adım>k/` altına yazılır ve `rapor.html` + `konsol.txt` güncellenir.
+5. **Yeniden Kullanım:** Gözlem (`tam-1`, 129), eylem (`[9×3×2]`) ve fizik değişmediği sürece 18 `BC-IOSM` modeli ve `bc_init.zip` sonraki 2D sürümlerde (`v5.1` vb.) tekrar eğitilmeden doğrudan yeniden kullanılır.
+
+---
+
+## 9. Sapmalar, `v5.0` Sonuçları ve `v5.1` Revizyonu
+
+### `ajan_v5.0` Sonuç Özeti (`2.39M` adımda analize alındı)
+- **Aşama 0 (Nicemleme Kapısı):** 60 C++ maçında `%16.7` düşürme (`banzai`: `%100`), `%0.0` ölüm, `%83.3` berabere.
+- **Aşama 1 (`bc_init.zip`, 1500 uçuş, `414.624` karar):** Doğrulama dönüş `%95.4`, itki `%100`, ateş `%98.6` (recall `%95.5`); Elo `1526.8` (5. sıra, `cpp:standart_skate = 1500.0` üstünde); 60 C++ sınavında **`%13.3` düşürme, `%0.0` ölüm, `%86.7` berabere** (`ort. ödül -0.81`, `ort. 1.09 Mach`).
+- **Aşama 3 (`v5_0` PPO, `250k → 2.25M`):**
+  - `250k` adımında C++ vurulma oranı `%0.0 → %73.3`'e fırladı; `2.25M`'de `%15.0` düşürme, **`%76.7` vurulma**, `%8.3` berabere (`ort. ödül -1.05`, `ort. 0.98 Mach`, `3.35` atış/maç, `Pk %4.5`, `%41.0 Sol / %28.1 Sağ` asimetrisi).
+- **Tespit Edilen 5 Kök Neden:**
+  1. **Beraberlik ≈ Ölüm ödül tuzağı:** 600 sn berabere kalmak (`-0.45 vuramama - 0.45 zaman - 0.15 PBRS ≈ -1.07`) ile erken ölmek (`≈ -1.15 .. -1.35`) arasında neredeyse hiç ödül farkı kalmadı; `501k` (`%48.3` ölüm) ile `2250k` (`%76.7` ölüm) neredeyse aynı ödülü aldı (`-1.04` vs `-1.05`).
+  2. **PBRS truncation hatası (`reward.py`):** Süre dolumunda (`no_kill`) `Φ_after` sıfırlandığı için 600 sn hayatta kalan maçlara fazladan `≈ -0.07` ceza yazıldı.
+  3. **PFSP Self-Play havuzu zehirlenmesi:** İlk `100k–200k`'da savunması bozulan kopyalar koşulsuz `%45` ağırlıklı havuza girdi; ajan kendi kopyalarını `%80–99.8` yenerken gerçek C++'lara `%0–9` skor aldı.
+  4. **Zayıf KL çapası (`0.02`, `300k`) + yüksek `lr` (`3e-4`) + yüksek `ent_coef` (`0.004`):** BC savunma reflekslerini ilk `100k`'da dağıttı, `%4` gereksiz `rölanti` itkisi ve `-0.11 Mach` enerji kaybı üretti.
+  5. **Eğitim–sınav rakip farkı:** IOSM/SP rakipleri eğitimde yalnız stokastik (`deterministic=False`) uçtuğu için sınavdaki sertlikten yumuşak kaldı.
+
+### `ajan_v5.1` Düzeltme Paketi *(Mevcut kodda uygulandı; `bc_init.zip` ve 18 `IOSM` modeli yeniden kullanılır)*
+
+| Bileşen | `v5.0` | `v5.1` | Amaç |
+|---|---|---|---|
+| **Terminal Ödül** | `hit=-1.00`, `trade=-0.65`, `no_kill=-0.45` | `hit=-1.60`, `trade=-0.85`, `no_kill=-0.20` | Hayatta kalma ile vurulma arasında ~1.3 puanlık net ayrım |
+| **Zaman Cezası** | `idle_step=-0.0015` | `idle_step=-0.0004` | Savunmayı cezalandırmadan pasif barışı engelleme |
+| **PBRS Truncation** | `is_episode_over` → `Φ=0` | Yalnız gerçek bitişte (`terminated`) `Φ=0` | Bölüm 3C uyumu; berabere maçtan haksız ceza kesilmemesi |
+| **PPO & KL-Çapası** | `lr=3e-4`, `kl=0.02 → 0 (300k)`, `ent=0.004` | `lr=1e-4`, `kl=0.12 → 0.01 (800k)`, `ent=0.0015` | BC savunmasını koruyarak kontrollü saldırı öğrenme |
+| **Self-Play Kapısı** | Her `100k`'da koşulsuz havuza ekle | Yalnız 250k C++ sınavında `hayatta ≥ %65` ve `ödül ≥ -0.60` (veya `bc_ref - 0.10`) ise ekle | Zayıf kopyaların havuzu zehirlemesini önleme |
+| **Rakip Oranı & Modu** | `%45 SP / %30 IOSM / %25 C++` (hep stokastik) | `%45 C++ / %35 IOSM / %20 SP`, IOSM/SP `%50` deterministik | Gerçek C++ çapasını güçlendirme ve eğitim–sınav farkını azaltma |
+
+- **Sonraki Büyük Sürüm Notu (3D):** `ajan_v5.1` 2D (`10 km`) mezuniyet eşiğini geçtikten sonra aynı `tam-1` gözlem düzeninden sıcak başlatmayla 3D (irtifa kafası + `--3d` C++ rakipler) denenebilir.

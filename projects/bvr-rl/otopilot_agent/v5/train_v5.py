@@ -1,4 +1,4 @@
-"""ajan_v5.0 Asama 2 (Kritik On-Isitma) + Asama 3 (KL-Capali PFSP + IOSM + 6 C++ 2D PPO) Egiticisi.
+r"""ajan_v5.0 Asama 2 (Kritik On-Isitma) + Asama 3 (KL-Capali PFSP + IOSM + 6 C++ 2D PPO) Egiticisi.
 
 Kullanim (workspace-sade klasorunden):
   .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py `
@@ -12,7 +12,9 @@ from __future__ import annotations
 import argparse
 import collections
 import copy
+import datetime
 import json
+import sys
 import time
 from pathlib import Path
 
@@ -25,7 +27,9 @@ from stable_baselines3.common.vec_env import SubprocVecEnv
 
 from otopilot_agent.training.policy import MaskedActorCriticPolicy
 from otopilot_agent.v5.eval_v5 import evaluate_model, format_report
+from otopilot_agent.v5.report_v5 import generate_v5_report
 from otopilot_agent.v5.v5_env import V5CombatEnv
+from simulator.scenario import RECORDINGS_DIRECTORY
 
 
 class KLAnchoredPPO(PPO):
@@ -96,68 +100,30 @@ class KLAnchoredPPO(PPO):
         self.last_kl_value = float(np.mean(kl_vals)) if kl_vals else 0.0
 
 
+class _TeeStream:
+    """Terminal ciktisini hem ekrana hem konsol.txt dosyasina anlik yazar."""
+
+    def __init__(self, primary, log_file):
+        self.primary = primary
+        self.log_file = log_file
+
+    def write(self, data):
+        self.primary.write(data)
+        self.log_file.write(data)
+        return len(data)
+
+    def flush(self):
+        self.primary.flush()
+        self.log_file.flush()
+
+    def isatty(self):
+        return False
+
+
 def set_actor_trainable(policy: MaskedActorCriticPolicy, trainable: bool) -> None:
     for mod in (policy.pi_features_extractor, policy.mlp_extractor.policy_net, policy.action_net):
         for p in mod.parameters():
             p.requires_grad = trainable
-
-
-def _write_html_report(history: list[dict], out_path: Path) -> None:
-    """Egitim ilerleyisini tek dosyada SVG grafiklerle gosteren hafif HTML rapor."""
-    if not history:
-        return
-
-    def _svg_chart(title: str, series: list[tuple[str, str, list[float]]], ymin: float, ymax: float) -> str:
-        w, h, pad = 540, 210, 38
-        xs = [row["steps"] for row in history]
-        xmin, xmax = min(xs), max(max(xs), min(xs) + 1)
-        parts = [f'<div class="card"><h3>{title}</h3><svg viewBox="0 0 {w} {h}">']
-        parts.append(f'<line x1="{pad}" y1="{h-pad}" x2="{w-12}" y2="{h-pad}" stroke="#555"/>')
-        parts.append(f'<line x1="{pad}" y1="12" x2="{pad}" y2="{h-pad}" stroke="#555"/>')
-        for label, color, ys in series:
-            pts = []
-            for x, y in zip(xs, ys):
-                px = pad + (x - xmin) / (xmax - xmin) * (w - pad - 16)
-                py = (h - pad) - (max(ymin, min(ymax, y)) - ymin) / max(1e-6, ymax - ymin) * (h - pad - 20)
-                pts.append(f"{px:.1f},{py:.1f}")
-            parts.append(f'<polyline fill="none" stroke="{color}" stroke-width="2.2" points="{" ".join(pts)}"/>')
-        leg = " · ".join(f'<span style="color:{c}">■ {l}</span>' for l, c, _ in series)
-        parts.append(f'</svg><div class="leg">{leg}</div></div>')
-        return "".join(parts)
-
-    c1 = _svg_chart(
-        "Egitim Penceresi (Son 160 Bolum %)",
-        [
-            ("Dusurme%", "#22c55e", [r["win_pct"] for r in history]),
-            ("Hayatta%", "#38bdf8", [r["survive_pct"] for r in history]),
-            ("Berabere%", "#f59e0b", [r["draw_pct"] for r in history]),
-        ],
-        0, 100,
-    )
-    c2 = _svg_chart(
-        "Ortalama Odul & Duz Ucus%",
-        [
-            ("Odul (x50+50)", "#a78bfa", [r["avg_reward"] * 50.0 + 50.0 for r in history]),
-            ("Duz%", "#34d399", [r["straight_pct"] for r in history]),
-        ],
-        0, 100,
-    )
-    rows_html = "\n".join(
-        f"<tr><td>{r['steps']:,}</td><td>{r['episodes']}</td><td>{r['win_pct']:.1f}%</td>"
-        f"<td>{r['survive_pct']:.1f}%</td><td>{r['draw_pct']:.1f}%</td><td>{r['avg_shots']:.2f}</td>"
-        f"<td>{r['avg_reward']:+.2f}</td><td>{r['straight_pct']:.1f}%</td></tr>"
-        for r in history[-40:]
-    )
-    html = f"""<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>ajan_v5.0 Egitim Raporu</title>
-<style>body{{font-family:system-ui;background:#0f172a;color:#e2e8f0;margin:20px}}
-.grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(520px,1fr));gap:16px}}
-.card{{background:#1e293b;border-radius:10px;padding:14px}} svg{{width:100%;height:auto}}
-.leg{{font-size:13px;margin-top:6px}} table{{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}}
-th,td{{border-bottom:1px solid #334155;padding:6px 8px;text-align:right}} th:first-child,td:first-child{{text-align:left}}</style></head>
-<body><h2>ajan_v5.0 (2D, 10 km) — Canli Egitim Raporu</h2><div class="grid">{c1}{c2}</div>
-<table><thead><tr><th>Adim</th><th>Toplam Blm</th><th>Dus%</th><th>Hayatta%</th><th>Ber%</th><th>Atis</th><th>Odul</th><th>Duz%</th></tr></thead>
-<tbody>{rows_html}</tbody></table></body></html>"""
-    out_path.write_text(html, encoding="utf-8")
 
 
 class V5MonitorCallback(BaseCallback):
@@ -174,6 +140,7 @@ class V5MonitorCallback(BaseCallback):
         sp_interval: int = 100_000,
         eval_interval: int = 250_000,
         eval_workers: int = 12,
+        record_eval: bool = True,
         phase_label: str = "A3-PPO",
     ):
         super().__init__()
@@ -184,6 +151,7 @@ class V5MonitorCallback(BaseCallback):
         self.sp_interval = sp_interval
         self.eval_interval = eval_interval
         self.eval_workers = eval_workers
+        self.record_eval = record_eval
         self.phase_label = phase_label
 
         self.window = collections.deque(maxlen=160)
@@ -230,20 +198,30 @@ class V5MonitorCallback(BaseCallback):
             flush=True,
         )
 
+        loss_pct = 100.0 * sum(e["outcome"] == "loss" for e in self.window) / n
+        trade_pct = 100.0 * sum(e["outcome"] == "trade" for e in self.window) / n
+        avg_time_s = sum(e.get("time_s", 0.0) for e in self.window) / n
+        kl_val = float(getattr(self.model, "last_kl_value", 0.0))
+
         row = {
             "steps": int(self.num_timesteps),
             "episodes": int(self.total_episodes),
             "win_pct": round(win_pct, 1),
             "survive_pct": round(surv_pct, 1),
+            "loss_pct": round(loss_pct, 1),
+            "trade_pct": round(trade_pct, 1),
             "draw_pct": round(draw_pct, 1),
             "avg_shots": round(avg_shots, 2),
+            "avg_time_s": round(avg_time_s, 1),
             "avg_reward": round(avg_rew, 3),
             "straight_pct": round(straight_pct, 1),
+            "kl_beta": round(float(beta), 4),
+            "kl_value": round(kl_val, 4),
         }
         self.history.append(row)
         with (self.run_dir / "egitim_gunlugu.jsonl").open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
-        _write_html_report(self.history, self.run_dir / "rapor.html")
+        generate_v5_report(self.run_dir)
 
         if self.sp_interval > 0 and self.num_timesteps >= self.next_sp_step:
             sp_path = self.self_play_dir / f"sp_{self.num_timesteps // 1000}k.zip"
@@ -252,12 +230,17 @@ class V5MonitorCallback(BaseCallback):
             self.next_sp_step += self.sp_interval
 
         if self.eval_interval > 0 and self.num_timesteps >= self.next_eval_step:
-            ckpt = self.run_dir / "checkpoints" / f"ajan_v5_{self.num_timesteps // 1000}k.zip"
+            step_k = self.num_timesteps // 1000
+            ckpt = self.run_dir / "checkpoints" / f"ajan_v5_{step_k}k.zip"
             ckpt.parent.mkdir(parents=True, exist_ok=True)
             self.model.save(str(ckpt))
-            report = evaluate_model(ckpt, iosm_dir=self.iosm_dir, workers=self.eval_workers, quiet=True)
+            rec_dir = (Path(RECORDINGS_DIRECTORY) / "ajan_v5" / self.run_dir.name / f"ppo_{step_k}k") if self.record_eval else None
+            report = evaluate_model(ckpt, iosm_dir=self.iosm_dir, workers=self.eval_workers, record_dir=rec_dir, quiet=True)
             print(format_report(report), flush=True)
+            if rec_dir:
+                print(f"  >> BVR-Viewer sinav kayitlari: {rec_dir}", flush=True)
             (ckpt.with_suffix(".karne.json")).write_text(json.dumps(report, indent=2), encoding="utf-8")
+            generate_v5_report(self.run_dir)
             self.next_eval_step += self.eval_interval
 
 
@@ -280,77 +263,97 @@ def main():
     parser.add_argument("--kl-decay-steps", type=int, default=300_000)
     parser.add_argument("--eval-interval", type=int, default=250_000)
     parser.add_argument("--eval-workers", type=int, default=12)
+    parser.add_argument("--record-eval", action=argparse.BooleanOptionalAction, default=True,
+                        help="Her checkpoint sinavinda 6 C++ rakibinden 1'er BVR-Viewer kaydi al (varsayilan: acik).")
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 
     args.run_dir.mkdir(parents=True, exist_ok=True)
-    sp_dir = args.run_dir / "self_play_pool"
-    sp_dir.mkdir(parents=True, exist_ok=True)
-    pfsp_file = args.run_dir / "pfsp_stats.json"
+    konsol_path = args.run_dir / "konsol.txt"
+    log_fh = konsol_path.open("a", encoding="utf-8")
+    orig_stdout, orig_stderr = sys.stdout, sys.stderr
+    sys.stdout = _TeeStream(orig_stdout, log_fh)
+    sys.stderr = _TeeStream(orig_stderr, log_fh)
+    try:
+        print(f"\n{'='*78}", flush=True)
+        print(f"Baslangic : {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}", flush=True)
+        print(f"Komut     : {' '.join(sys.argv)}", flush=True)
+        print(f"Ayarlar   : run_dir={args.run_dir} | bc={args.bc_model} | n_envs={args.n_envs} | "
+              f"warmup={args.warmup_steps:,} | total={args.total_steps:,} | kl={args.kl_beta} ({args.kl_decay_steps:,}) | "
+              f"record_eval={args.record_eval}", flush=True)
+        print(f"{'='*78}\n", flush=True)
 
-    vec_env = SubprocVecEnv([
-        _make_env_fn(args.iosm_dir, sp_dir, pfsp_file, args.seed + i * 101)
-        for i in range(args.n_envs)
-    ])
+        sp_dir = args.run_dir / "self_play_pool"
+        sp_dir.mkdir(parents=True, exist_ok=True)
+        pfsp_file = args.run_dir / "pfsp_stats.json"
 
-    bc_loaded = PPO.load(str(args.bc_model), device=args.device)
-    kl_ref_path = args.kl_ref_model if args.kl_ref_model is not None else args.bc_model
-    kl_ref_loaded = bc_loaded if kl_ref_path == args.bc_model else PPO.load(str(kl_ref_path), device=args.device)
-    bc_ref_policy = copy.deepcopy(kl_ref_loaded.policy)
-    bc_ref_policy.eval()
-    for p in bc_ref_policy.parameters():
-        p.requires_grad = False
+        vec_env = SubprocVecEnv([
+            _make_env_fn(args.iosm_dir, sp_dir, pfsp_file, args.seed + i * 101)
+            for i in range(args.n_envs)
+        ])
 
-    model = KLAnchoredPPO(
-        MaskedActorCriticPolicy,
-        vec_env,
-        bc_policy=bc_ref_policy,
-        kl_beta_start=args.kl_beta,
-        kl_decay_steps=args.kl_decay_steps,
-        learning_rate=3e-4,
-        n_steps=512,
-        batch_size=256,
-        n_epochs=10,
-        gamma=0.995,
-        gae_lambda=0.95,
-        clip_range=0.2,
-        ent_coef=0.004,
-        vf_coef=0.5,
-        max_grad_norm=0.5,
-        policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256]), activation_fn=torch.nn.Tanh, share_features_extractor=False),
-        seed=args.seed,
-        device=args.device,
-    )
-    model.policy.load_state_dict(bc_loaded.policy.state_dict())
-    model.policy.throttle_entropy_scale = 0.15
-    model.policy.fire_entropy_scale = 0.05
+        bc_loaded = PPO.load(str(args.bc_model), device=args.device)
+        kl_ref_path = args.kl_ref_model if args.kl_ref_model is not None else args.bc_model
+        kl_ref_loaded = bc_loaded if kl_ref_path == args.bc_model else PPO.load(str(kl_ref_path), device=args.device)
+        bc_ref_policy = copy.deepcopy(kl_ref_loaded.policy)
+        bc_ref_policy.eval()
+        for p in bc_ref_policy.parameters():
+            p.requires_grad = False
 
-    # === ASAMA 2: KRITIK ON-ISITMA (Aktor donuk) ===
-    if args.warmup_steps > 0:
-        print(f"=== ASAMA 2: Kritik On-Isitma ({args.warmup_steps:,} karar, aktor donuk) ===", flush=True)
-        set_actor_trainable(model.policy, False)
-        cb_warm = V5MonitorCallback(
-            run_dir=args.run_dir, self_play_dir=sp_dir, iosm_dir=args.iosm_dir,
-            pfsp_stats_file=pfsp_file, sp_interval=0, eval_interval=0, phase_label="A2-WARM",
+        model = KLAnchoredPPO(
+            MaskedActorCriticPolicy,
+            vec_env,
+            bc_policy=bc_ref_policy,
+            kl_beta_start=args.kl_beta,
+            kl_decay_steps=args.kl_decay_steps,
+            learning_rate=3e-4,
+            n_steps=512,
+            batch_size=256,
+            n_epochs=10,
+            gamma=0.995,
+            gae_lambda=0.95,
+            clip_range=0.2,
+            ent_coef=0.004,
+            vf_coef=0.5,
+            max_grad_norm=0.5,
+            policy_kwargs=dict(net_arch=dict(pi=[256, 256], vf=[256, 256]), activation_fn=torch.nn.Tanh, share_features_extractor=False),
+            seed=args.seed,
+            device=args.device,
         )
-        model.learn(total_timesteps=args.warmup_steps, callback=cb_warm, reset_num_timesteps=True)
-        set_actor_trainable(model.policy, True)
-        model.save(str(args.run_dir / "after_warmup.zip"))
+        model.policy.load_state_dict(bc_loaded.policy.state_dict())
+        model.policy.throttle_entropy_scale = 0.15
+        model.policy.fire_entropy_scale = 0.05
 
-    # === ASAMA 3: 2D PPO + KL-CAPASI + PFSP/IOSM/6 C++ ===
-    if args.total_steps > 0:
-        print(f"\n=== ASAMA 3: 2D PPO ({args.total_steps:,} karar, KL {args.kl_beta} -> 0 ilk {args.kl_decay_steps:,}) ===", flush=True)
-        cb_main = V5MonitorCallback(
-            run_dir=args.run_dir, self_play_dir=sp_dir, iosm_dir=args.iosm_dir,
-            pfsp_stats_file=pfsp_file, sp_interval=100_000, eval_interval=args.eval_interval,
-            eval_workers=args.eval_workers, phase_label="A3-PPO",
-        )
-        model.learn(total_timesteps=args.total_steps, callback=cb_main, reset_num_timesteps=True)
-        final_path = args.run_dir / "ajan_v5_final.zip"
-        model.save(str(final_path))
-        print(f"\nEgitim tamamlandi: {final_path}")
-    vec_env.close()
+        # === ASAMA 2: KRITIK ON-ISITMA (Aktor donuk) ===
+        if args.warmup_steps > 0:
+            print(f"=== ASAMA 2: Kritik On-Isitma ({args.warmup_steps:,} karar, aktor donuk) ===", flush=True)
+            set_actor_trainable(model.policy, False)
+            cb_warm = V5MonitorCallback(
+                run_dir=args.run_dir, self_play_dir=sp_dir, iosm_dir=args.iosm_dir,
+                pfsp_stats_file=pfsp_file, sp_interval=0, eval_interval=0, phase_label="A2-WARM",
+            )
+            model.learn(total_timesteps=args.warmup_steps, callback=cb_warm, reset_num_timesteps=True)
+            set_actor_trainable(model.policy, True)
+            model.save(str(args.run_dir / "after_warmup.zip"))
+
+        # === ASAMA 3: 2D PPO + KL-CAPASI + PFSP/IOSM/6 C++ ===
+        if args.total_steps > 0:
+            print(f"\n=== ASAMA 3: 2D PPO ({args.total_steps:,} karar, KL {args.kl_beta} -> 0 ilk {args.kl_decay_steps:,}) ===", flush=True)
+            cb_main = V5MonitorCallback(
+                run_dir=args.run_dir, self_play_dir=sp_dir, iosm_dir=args.iosm_dir,
+                pfsp_stats_file=pfsp_file, sp_interval=100_000, eval_interval=args.eval_interval,
+                eval_workers=args.eval_workers, record_eval=args.record_eval, phase_label="A3-PPO",
+            )
+            model.learn(total_timesteps=args.total_steps, callback=cb_main, reset_num_timesteps=True)
+            final_path = args.run_dir / "ajan_v5_final.zip"
+            model.save(str(final_path))
+            print(f"\nEgitim tamamlandi: {final_path}", flush=True)
+        vec_env.close()
+    finally:
+        sys.stdout = orig_stdout
+        sys.stderr = orig_stderr
+        log_fh.close()
 
 
 if __name__ == "__main__":

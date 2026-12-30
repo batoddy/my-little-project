@@ -297,7 +297,7 @@ def main():
     parser.add_argument("--record", action="store_true", help="Her rakipten ilk maci recordings/asama0_nicemleme altina kaydet.")
     args = parser.parse_args()
 
-    record_dir = str(Path(RECORDINGS_DIRECTORY) / f"asama0_nicemleme_{args.preset}") if args.record else ""
+    record_dir = str(Path(RECORDINGS_DIRECTORY) / "ajan_v5" / f"00_asama0_nicemleme_{args.preset}") if args.record else ""
     tasks = [(args.preset, red, gi, record_dir) for red in CPP_PRESETS for gi in range(len(EXAM_GEOMETRIES_10))]
     t0 = time.time()
     print(f"Asama 0 Nicemleme Kapisi: Kuantize {args.preset} vs 6 C++ ({len(tasks)} mac, 10 km, 2D)", flush=True)

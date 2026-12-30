@@ -1,0 +1,11 @@
+{
+  "data": "ajanlar\\ajan_v5\\bc_data\\main_standart_skate.npz",
+  "epochs": 30,
+  "save_epochs": [],
+  "fire_pos_weight": 3.0,
+  "transitions": 414624,
+  "val_turn_acc": 0.9538,
+  "val_throttle_acc": 1.0,
+  "val_fire_acc": 0.9862,
+  "val_fire_recall": 0.955
+}

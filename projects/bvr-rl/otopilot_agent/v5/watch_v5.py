@@ -56,7 +56,9 @@ def main():
     r_tag = args.red.split(":", 1)[1] if args.red.startswith("cpp:") else Path(args.red).stem
     rec_name = args.name or f"izle_{b_tag}_vs_{r_tag}_{geom.tag}"
 
-    with Recorder(RECORDINGS_DIRECTORY, scenario=sc, name=rec_name, protocol=PROTOCOL_VERSION) as rec:
+    rec_root = Path(RECORDINGS_DIRECTORY) / "ajan_v5" / "karsilastirma"
+    rec_root.mkdir(parents=True, exist_ok=True)
+    with Recorder(rec_root, scenario=sc, name=rec_name, protocol=PROTOCOL_VERSION) as rec:
         sess = Session(sc, {"blue": ctrl_b, "red": ctrl_r}, recorder=rec)
         sess.start()
         while not sess.is_over:
@@ -70,7 +72,7 @@ def main():
 
     sonuc = "MAVI KAZANDI" if (b_hp > 0 and r_hp <= 0) else ("TAKAS" if (b_hp <= 0 and r_hp <= 0) else ("KIRMIZI KAZANDI" if b_hp <= 0 else "BERABERE"))
     print(f"Sonuc: {sonuc} | Sure: {t_end:.1f}s | Atis (Mavi/Kirmizi): {b_shots}/{r_shots}")
-    print(f"BVR-Viewer kaydi: {RECORDINGS_DIRECTORY / rec_name}")
+    print(f"BVR-Viewer kaydi: {rec_root / rec_name}")
 
 
 if __name__ == "__main__":
