@@ -38,8 +38,8 @@
 | Algoritma | `PPO` (`stable-baselines3 2.9.2`) | Özel `MaskedActorCriticPolicy` (tetik kilitliyken "at" logit'i `−1e8`) |
 | Hafıza | `Yok` (MLP) | Elle verilen geçmiş: `son_manevra`, `son_itki`, `atis_bekleme`, `atis_onay_sayaci` |
 | Füze Kodlayıcı | `2 × Attention Pooling` (`32` + `32`) | Düşman (`4×13`) ve kendi (`4×8`) füzeleri ayrı kodlanır; boş yuvalar (`var_mi=0`) `−∞` maskeli |
-| Aktör Ağı (Politika) | `[256, 256]` (`Tanh`) | Kritik ağdan ayrı; çıkış `[9 manevra, 3 itki, 2 ateş]` |
-| Kritik Ağı (Değer) | `[256, 256]` (`Tanh`) | Aktör ağdan ayrı; çıkış tek skaler `V(s)` |
+| Aktör Ağı (Politika) | `[256, 256]` (`v5.0–5.1: Tanh`, **`v5.2+: LayerNorm + SiLU`**) | Kritik ağdan ayrı; çıkış `[9 manevra, 3 itki, 2 ateş]` |
+| Kritik Ağı (Değer) | `[256, 256]` (`v5.0–5.1: Tanh`, **`v5.2+: LayerNorm + SiLU`**) | Aktör ağdan ayrı; çıkış tek skaler `V(s)` |
 
 ### B. PPO ve Eğitim Hiperparametreleri
 
@@ -304,4 +304,26 @@ Her ara kontrolde (`BC`, `250k`, `500k`, …, `3M`) **birebir aynı sabit senary
 | **Self-Play Kapısı** | Her `100k`'da koşulsuz havuza ekle | Yalnız 250k C++ sınavında `hayatta ≥ %65` ve `ödül ≥ -0.60` (veya `bc_ref - 0.10`) ise ekle | Zayıf kopyaların havuzu zehirlemesini önleme |
 | **Rakip Oranı & Modu** | `%45 SP / %30 IOSM / %25 C++` (hep stokastik) | `%45 C++ / %35 IOSM / %20 SP`, IOSM/SP `%50` deterministik | Gerçek C++ çapasını güçlendirme ve eğitim–sınav farkını azaltma |
 
-- **Sonraki Büyük Sürüm Notu (3D):** `ajan_v5.1` 2D (`10 km`) mezuniyet eşiğini geçtikten sonra aynı `tam-1` gözlem düzeninden sıcak başlatmayla 3D (irtifa kafası + `--3d` C++ rakipler) denenebilir.
+### `ajan_v5.1` Sonuç Özeti (`501k` adımda test tamamlandı)
+
+| Kontrol Noktası | C++ Düşürme | C++ Ölüm | C++ Berabere | Ödül | Atış | Pk | Pitbull | NEZ | Kurtulma | Mach | IOSM Düş/Ölüm |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **BC Başlangıç** | `%13.3` | `%0.0` | `%86.7` | `-0.23` | `2.03` | `%6.6` | `%84.4` | `%0.0` | `%100.0` | `1.09` | `%16.7 / %0.0` |
+| **v5_1 @ 250k** | `%16.7` | `%1.7` | `%81.7` | `-0.21` | `2.28` | `%7.3` | `%89.1` | `%0.0` | `%99.4` | `1.06` | `%10.0 / %3.3` |
+| **v5_1 @ 501k** | `%15.0` | `%5.0` | `%80.0` | `-0.28` | `1.97` | `%7.6` | `%80.5` | `%1.7` | `%97.2` | `1.13` | `%10.0 / %3.3` |
+
+- **Çözülenler:** `v5_0`'daki çöküş tamamen bitti (`%97.2` füze kurtulma, `1.13 Mach`), hem `sp_250k` hem `sp_501k` Self-Play kalite kapısından temiz geçti, ateş kafası uyandı (`KL(ateş): 0.026 → 0.319`, ateş özgüveni `P90: %17.5 → %91.1`, yakın `P(at): %7.8 → %18.2`, ilk `NEZ` atışları `%1.7`).
+- **Kalan 2 Tıkanma (Röntgen Teşhisi):**
+  1. **Manevra kafası BC'ye kilitli:** `501k`'da `KL(dönüş) = 0.101`, `BC_fark = %4.1 / %6.9` (sağlıklı keşif bandı `%15–55`), `Tanh` doygunluğu `%71.0`. Manevra değişmediği için `banzai` dışındaki 5 C++ pilotu kırılamadı (`%0`), hafif sağ yanlılığı (`%12.9` sol / `%22.7` sağ) ve `flank_notcher`'a `3/10` kayıp oluştu.
+  2. **Kritik `V(s)` negatif kayma ve tehdit körlüğü:** Gerçek ödül `-0.20 .. -0.28` iken `V(s)` `250k`'da `-0.67` → `501k`'da `-1.14`'e kaydı; tehdit yok (`-1.140`) ile tehdit var (`-1.139`) / pitbull (`-1.127`) arasında fark göremedi.
+
+### `ajan_v5.2` Revizyon Paketi *(Mevcut kodda uygulandı; mimari değiştiği için `bc_init.zip` ve 18 `IOSM` modeli mevcut `.npz` verilerinden yeniden eğitilir)*
+
+| Bileşen | `v5.1` | `v5.2` | Amaç |
+|---|---|---|---|
+| **Ağ Mimarisi** | `Tanh` (normalizasyonsuz MLP + Attention) | **Saf `LayerNorm + SiLU`** (`LayerNormMlpExtractor` + `MaskedAttentionPool`) | `%71` Tanh doygunluğunu ve Kritik `V(s)` kaymasını/körlüğünü kökten çözmek |
+| **KL-Çapası** | `0.12 → 0.01` (`800k`) | **`0.06 → 0.00` (`500k`)** | İlk `150–200k`'da savunmayı koruyup `500k`'ya gelmeden manevra keşfini serbest bırakmak |
+| **Öğrenme Hızı & Entropi** | `lr=1e-4`, `ent=0.0015` | **`lr=1.5e-4`, `ent=0.002`** | Manevra kafasının yeni saldırı geometrileri denemesini hızlandırmak |
+| **Gözlemlenebilirlik** | Yalnız `250k` tam sınav | **`50k` mini-sınav (`12` C++) + canlı `explained_variance` / `value_loss` / `clip_fraction` + 8 taktik fazlı röntgen** | Kritik kalibrasyonu ve politika değişimini erken yakalamak |
+
+- **Sonraki Büyük Sürüm Notu (3D):** `ajan_v5.2` 2D (`10 km`) mezuniyet eşiğini geçtikten sonra aynı `tam-1` gözlem düzeninden sıcak başlatmayla 3D (irtifa kafası + `--3d` C++ rakipler) denenebilir.
