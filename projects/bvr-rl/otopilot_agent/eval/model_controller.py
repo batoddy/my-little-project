@@ -32,7 +32,7 @@ from otopilot_agent.training.insight import (
     decision_insights,
     insight_columns,
 )
-from otopilot_agent.v5.scenarios import AMMO_COUNT, DECISION_TICKS, DURATION_S, FIRE_CONFIRM_STEPS, FIRE_COOLDOWN_S
+from otopilot_agent.env.scenarios import AMMO_COUNT, DECISION_TICKS, DURATION_S, FIRE_CONFIRM_STEPS, FIRE_COOLDOWN_S
 
 STRAIGHT_INDEX = 4
 

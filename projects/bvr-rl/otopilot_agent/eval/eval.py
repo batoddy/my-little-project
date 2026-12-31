@@ -6,7 +6,7 @@ r"""ajan_v5 Standart Degerlendirme Karnesi:
   - Cikti        : karne.txt + karne.json (odul kalemleri, manevra/itki paylari, fuze/Mach telemetrisi, tekil ucuslar)
 
 Kullanim (workspace-sade klasorunden):
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\eval_v5.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\eval.py `
       --model ajanlar\ajan_v5\models\bc_init.zip `
       --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12 --record
 """
@@ -25,8 +25,8 @@ import numpy as np
 from bvr_pilots import engagement
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NAMES, THROTTLE_COUNT, THROTTLE_NAMES
 from otopilot_agent.env.reward import REWARD_PARTS, V5RewardConfig, compute_step_reward, picture_energy_potential
-from otopilot_agent.v5.model_controller import STRAIGHT_INDEX, V5ModelController
-from otopilot_agent.v5.scenarios import (
+from otopilot_agent.eval.model_controller import STRAIGHT_INDEX, V5ModelController
+from otopilot_agent.env.scenarios import (
     CPP_PRESETS,
     DECISION_TICKS,
     EXAM_GEOMETRIES_5,
@@ -37,7 +37,7 @@ from otopilot_agent.v5.scenarios import (
     is_both_winchester,
     make_cpp_controller,
 )
-from otopilot_agent.v5.xray_v5 import DEFAULT_BC_MODEL, compute_model_xray
+from otopilot_agent.eval.xray import DEFAULT_BC_MODEL, compute_model_xray
 from simulator.recorder import Recorder
 from simulator.scenario import RECORDINGS_DIRECTORY
 from simulator.session import PROTOCOL_VERSION, Session

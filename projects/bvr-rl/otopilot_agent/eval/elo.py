@@ -31,8 +31,8 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from otopilot_agent.v5.model_controller import STRAIGHT_INDEX, V5ModelController
-from otopilot_agent.v5.scenarios import (
+from otopilot_agent.eval.model_controller import STRAIGHT_INDEX, V5ModelController
+from otopilot_agent.env.scenarios import (
     CPP_PRESETS,
     EXAM_GEOMETRIES_5,
     build_scenario,

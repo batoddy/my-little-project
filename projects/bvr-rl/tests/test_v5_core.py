@@ -239,7 +239,7 @@ def test_v5_reward_pbrs_telescope_and_terminals():
 
 
 def test_bc_train_save_and_reload(tmp_path):
-    from otopilot_agent.v5.train_bc import train_bc_model
+    from otopilot_agent.training.train_bc import train_bc_model
 
     rng = np.random.default_rng(7)
     n = 128
@@ -270,8 +270,8 @@ def test_bc_train_save_and_reload(tmp_path):
 def test_v5_env_and_kl_ppo_warmup():
     import copy
     from stable_baselines3.common.vec_env import DummyVecEnv
-    from otopilot_agent.v5.v5_env import V5CombatEnv
-    from otopilot_agent.v5.train_v5 import KLAnchoredPPO, set_actor_trainable
+    from otopilot_agent.env.combat_env import V5CombatEnv
+    from otopilot_agent.training.train_ppo import KLAnchoredPPO, set_actor_trainable
 
     env = V5CombatEnv(seed=0)
     obs, info = env.reset(seed=0)
@@ -318,7 +318,7 @@ def test_v5_env_and_kl_ppo_warmup():
 
 
 def test_elo_solver_ordering_and_anchor():
-    from otopilot_agent.v5.elo_v5 import solve_elo
+    from otopilot_agent.eval.elo import solve_elo
 
     names = ["cpp:standart_skate", "strong", "weak"]
     results = [

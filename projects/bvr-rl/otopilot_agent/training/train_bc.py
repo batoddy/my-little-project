@@ -3,17 +3,17 @@ MaskedActorCriticPolicy + MissileAttentionExtractor modelleri uretir.
 
 Ornek kullanim (workspace-sade klasorunden):
   # Ana ajan BC on-egitimi:
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_bc.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_bc.py `
       --data ajanlar\ajan_v5\bc_data\main_standart_skate.npz `
       --out ajanlar\ajan_v5\models\bc_init.zip --epochs 30
 
   # Tek bir IOSM rakibi (3 zorluk kopyasi: ep3, ep10, ep25):
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_bc.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_bc.py `
       --data ajanlar\ajan_v5\bc_data\iosm_banzai.npz `
       --out ajanlar\ajan_v5\models\iosm\iosm_banzai.zip --epochs 25 --save-epochs 3,10,25
 
   # 6 IOSM veri setinin tamamini tek seferde egit:
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_bc.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_bc.py `
       --all-iosm-dir ajanlar\ajan_v5\bc_data --out-dir ajanlar\ajan_v5\models\iosm --epochs 25 --save-epochs 3,10,25
 """
 from __future__ import annotations
@@ -33,7 +33,7 @@ from torch.utils.data import DataLoader, TensorDataset
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NVEC, THROTTLE_COUNT
 from otopilot_agent.env.observation import observation_size
 from otopilot_agent.training.policy import MaskedActorCriticPolicy
-from otopilot_agent.v5.scenarios import CPP_PRESETS
+from otopilot_agent.env.scenarios import CPP_PRESETS
 
 
 class _StubV5Env(gym.Env):

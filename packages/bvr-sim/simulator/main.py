@@ -135,7 +135,7 @@ def main():
 PILOTS_PATH = Path(__file__).resolve().parent / "pilots.yaml"
 PILOT_FACTORY = "bvr_pilots.controller:pilot_controller"
 OPERATOR_FACTORY = "bvr_pilots.controller:operator_controller"
-MODEL_FACTORY = "otopilot_agent.v5.model_controller:v5_model_controller"
+MODEL_FACTORY = "otopilot_agent.eval.model_controller:v5_model_controller"
 
 
 # Aynı süreçteki kontrolcüler (tcp dışındakiler). Fabrikalar adla içe aktarılır: sim RL koduna doğrudan bağlı değil.

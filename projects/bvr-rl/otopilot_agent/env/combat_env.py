@@ -20,8 +20,8 @@ from otopilot_agent.agent_pilots import AgentPilot
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NVEC, THROTTLE_COUNT, build_actions
 from otopilot_agent.env.observation import ObservationState, build_observation, observation_size
 from otopilot_agent.env.reward import REWARD_PARTS, V5RewardConfig, compute_step_reward, picture_energy_potential
-from otopilot_agent.v5.model_controller import V5ModelController
-from otopilot_agent.v5.scenarios import (
+from otopilot_agent.eval.model_controller import V5ModelController
+from otopilot_agent.env.scenarios import (
     AMMO_COUNT,
     CPP_PRESETS,
     DECISION_TICKS,

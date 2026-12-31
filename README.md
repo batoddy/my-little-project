@@ -91,14 +91,14 @@ Tüm komutlar **depo kökünden (`workspace-sade\`)** çalıştırılır. Ayrın
 
 ```powershell
 # Sıfırdan (50k Kritik Ön-Isıtma + 1M 2D PPO)
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py `
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py `
   --bc-model ajanlar\ajan_v5\models\bc_init.zip `
   --iosm-dir ajanlar\ajan_v5\models\iosm `
   --run-dir ajanlar\ajan_v5\v5.3 `
   --n-envs 14 --warmup-steps 50000 --total-steps 1000000 --eval-workers 12
 
 # Başka bilgisayarda 250k checkpoint'ten birebir devam (kalan 750k, KL 0.03 -> 0)
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py `
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py `
   --bc-model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip `
   --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip `
   --iosm-dir ajanlar\ajan_v5\models\iosm `
@@ -115,12 +115,12 @@ Tüm komutlar **depo kökünden (`workspace-sade\`)** çalıştırılır. Ayrın
 
 ```powershell
 # Standart sınav + BVR-Viewer kayıtları
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\eval_v5.py `
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\eval.py `
   --model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip `
   --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12 --record
 
 # Checkpoint'ler + 6 C++ Elo ligi
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\elo_v5.py `
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\elo.py `
   --mode league --models ajanlar\ajan_v5\models\bc_init.zip ajanlar\ajan_v5\v5.3\checkpoints\*.zip --workers 12
 ```
 
@@ -128,11 +128,11 @@ Tüm komutlar **depo kökünden (`workspace-sade\`)** çalıştırılır. Ayrın
 
 ```powershell
 # Model vs C++
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\watch_v5.py `
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\watch.py `
   --blue ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip --red cpp:banzai --name izle_test
 
 # Model vs Model (Self-Play)
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\watch_v5.py `
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\watch.py `
   --blue ajanlar\ajan_v5\v5.2\checkpoints\ajan_v5_250k.zip `
   --red ajanlar\ajan_v5\v5.2\checkpoints\ajan_v5_1003k.zip --name sp_250k_vs_1003k
 ```

@@ -8,9 +8,9 @@ from pathlib import Path
 
 from stable_baselines3.common.callbacks import BaseCallback
 
-from otopilot_agent.v5.eval_v5 import RECORD_GEOM_INDICES, _run_eval_match, evaluate_mini, evaluate_model, format_report
-from otopilot_agent.v5.report_v5 import generate_v5_report
-from otopilot_agent.v5.scenarios import EXAM_GEOMETRIES_10
+from otopilot_agent.eval.eval import RECORD_GEOM_INDICES, _run_eval_match, evaluate_mini, evaluate_model, format_report
+from otopilot_agent.report.report import generate_v5_report
+from otopilot_agent.env.scenarios import EXAM_GEOMETRIES_10
 from simulator.scenario import RECORDINGS_DIRECTORY
 
 

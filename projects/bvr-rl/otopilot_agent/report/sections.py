@@ -1,7 +1,7 @@
 """ajan_v5 HTML raporu icin uzman yorumu, Dort Soru, isi haritasi, McNemar, Sekme 2 (Beyin) ve Sekme 3 (Saglik)."""
 from __future__ import annotations
 
-from otopilot_agent.v5.report_charts import (
+from otopilot_agent.report.charts import (
     HEAD_LABELS,
     OUTCOME_LABELS,
     PHASE_LABELS,

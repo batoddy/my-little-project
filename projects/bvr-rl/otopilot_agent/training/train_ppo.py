@@ -1,7 +1,7 @@
 r"""ajan_v5 Asama 2 (Kritik On-Isitma) + Asama 3 (KL-Capali PFSP + IOSM + 6 C++ 2D PPO) Egitim Giris Noktasi.
 
 Kullanim (workspace-sade klasorunden):
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py `
       --bc-model ajanlar\ajan_v5\models\bc_init.zip `
       --iosm-dir ajanlar\ajan_v5\models\iosm `
       --run-dir ajanlar\ajan_v5\v5.3 `
@@ -20,9 +20,9 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.vec_env import SubprocVecEnv
 
 from otopilot_agent.training.policy import MaskedActorCriticPolicy
-from otopilot_agent.v5.callbacks import TeeStream, V5MonitorCallback
-from otopilot_agent.v5.kl_ppo import KLAnchoredPPO, set_actor_trainable
-from otopilot_agent.v5.v5_env import V5CombatEnv
+from otopilot_agent.training.callbacks import TeeStream, V5MonitorCallback
+from otopilot_agent.training.kl_ppo import KLAnchoredPPO, set_actor_trainable
+from otopilot_agent.env.combat_env import V5CombatEnv
 
 __all__ = ["KLAnchoredPPO", "V5MonitorCallback", "set_actor_trainable", "main"]
 

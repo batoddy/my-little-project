@@ -8,12 +8,12 @@ Eger yeni bilgisayarda ilk kez kuruyorsan once README.md Adim 1-5'i yap
 ------------------------------------------------------------------------------
 1) 250k -> 2M (kalan 1,750,000 adim, orijinal v5.3 hedefi, KL 0.03 -> 0)
 ------------------------------------------------------------------------------
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py --bc-model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --n-envs 14 --warmup-steps 0 --total-steps 1750000 --kl-beta 0.03 --kl-decay-steps 250000 --eval-workers 12 --overwrite
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py --bc-model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --n-envs 14 --warmup-steps 0 --total-steps 1750000 --kl-beta 0.03 --kl-decay-steps 250000 --eval-workers 12 --overwrite
 
 ------------------------------------------------------------------------------
 2) 250k -> 1M (daha kisa kosu istersen: kalan 750,000 adim, KL 0.03 -> 0)
 ------------------------------------------------------------------------------
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py --bc-model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --n-envs 14 --warmup-steps 0 --total-steps 750000 --kl-beta 0.03 --kl-decay-steps 250000 --eval-workers 12 --overwrite
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py --bc-model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --n-envs 14 --warmup-steps 0 --total-steps 750000 --kl-beta 0.03 --kl-decay-steps 250000 --eval-workers 12 --overwrite
 
 ------------------------------------------------------------------------------
 (Ipucu: Yeni bilgisayarda cekirdek sayisi azsa --n-envs 14 ve --eval-workers 12

@@ -3,17 +3,17 @@ kararlarini 6 C++ rakibine karsi toplayip .npz olarak kaydeder.
 
 Ornek kullanim (workspace-sade klasorunden):
   # Ana ajan (standart_skate, DART %8, 1500 ucus):
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\collect_bc.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\collect_bc.py `
       --teacher standart_skate --episodes 1500 --dart 0.08 --workers 12 `
       --out ajanlar\ajan_v5\bc_data\main_standart_skate.npz
 
   # Tek bir IOSM rakibi (orn. banzai, 300 ucus, DART 0):
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\collect_bc.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\collect_bc.py `
       --teacher banzai --episodes 300 --dart 0.0 --workers 12 `
       --out ajanlar\ajan_v5\bc_data\iosm_banzai.npz
 
   # 6 IOSM rakibinin tamamini tek seferde topla:
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\collect_bc.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\collect_bc.py `
       --all-iosm --episodes 300 --dart 0.0 --workers 12 --out-dir ajanlar\ajan_v5\bc_data
 """
 from __future__ import annotations
@@ -27,8 +27,8 @@ from pathlib import Path
 
 import numpy as np
 
-from otopilot_agent.v5.quantize_cpp import QuantizedCppController
-from otopilot_agent.v5.scenarios import (
+from otopilot_agent.eval.quantize_cpp import QuantizedCppController
+from otopilot_agent.env.scenarios import (
     CPP_PRESETS,
     build_scenario,
     classify_outcome,

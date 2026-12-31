@@ -5,7 +5,7 @@ MultiPilotBridge (heading_deg, throttle, g_limit, launch) ciktisini ajan_v5.0'in
 uzayina haritalar. Ayni sinif hem Asama 0 testinde hem Asama 1 BC veri toplamada kullanilir.
 
 Kullanim (workspace-sade klasorunden):
-    .venv/Scripts/python.exe projects/bvr-rl/otopilot_agent/v5/quantize_cpp.py --workers 6
+    .venv/Scripts/python.exe projects/bvr-rl/otopilot_agent/eval/quantize_cpp.py --workers 6
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ from otopilot_agent.env.actions import (
     build_actions,
 )
 from otopilot_agent.env.observation import ObservationState, build_observation
-from otopilot_agent.v5.scenarios import (
+from otopilot_agent.env.scenarios import (
     AMMO_COUNT,
     CPP_PRESETS,
     DECISION_TICKS,

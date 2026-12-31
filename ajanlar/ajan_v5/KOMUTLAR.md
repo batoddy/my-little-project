@@ -28,7 +28,7 @@ cmake --build "$dir\build" -j
 ## Adım 1 — Aşama 0: Nicemleme Doğrulama Kapısı (60 Maç) ✅
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\quantize_cpp.py --workers 12 --record
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\quantize_cpp.py --workers 12 --record
 ```
 
 *(Örnek kayıtlar: `recordings\asama0_nicemleme_standart_skate\`)*
@@ -40,15 +40,15 @@ cmake --build "$dir\build" -j
 ### 2a. Ana Ajan (`standart_skate`, DART `%8`, `1500` uçuş → `bc_init.zip`)
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\collect_bc.py --teacher standart_skate --episodes 1500 --dart 0.08 --workers 6 --out ajanlar\ajan_v5\bc_data\main_standart_skate.npz
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_bc.py --data ajanlar\ajan_v5\bc_data\main_standart_skate.npz --out ajanlar\ajan_v5\models\bc_init.zip --epochs 30
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\collect_bc.py --teacher standart_skate --episodes 1500 --dart 0.08 --workers 6 --out ajanlar\ajan_v5\bc_data\main_standart_skate.npz
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_bc.py --data ajanlar\ajan_v5\bc_data\main_standart_skate.npz --out ajanlar\ajan_v5\models\bc_init.zip --epochs 30
 ```
 
 ### 2b. 6'lı `BC-IOSM` Rakip Takımı (`18` kopya: `ep3` / `ep10` / `ep25`)
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\collect_bc.py --all-iosm --episodes 300 --dart 0.0 --workers 6 --out-dir ajanlar\ajan_v5\bc_data
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_bc.py --all-iosm-dir ajanlar\ajan_v5\bc_data --out-dir ajanlar\ajan_v5\models\iosm --epochs 25 --save-epochs 3,10,25
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\collect_bc.py --all-iosm --episodes 300 --dart 0.0 --workers 6 --out-dir ajanlar\ajan_v5\bc_data
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_bc.py --all-iosm-dir ajanlar\ajan_v5\bc_data --out-dir ajanlar\ajan_v5\models\iosm --epochs 25 --save-epochs 3,10,25
 ```
 
 *(Tek pilot için `--all-iosm` yerine `--teacher banzai --out ajanlar\ajan_v5\bc_data\iosm_banzai.npz` kullanılır.)*
@@ -60,7 +60,7 @@ cmake --build "$dir\build" -j
 ### 3a. 18 IOSM Modelinin Merdiven Kontrolü (~2 dk — `ep3 < ep10 < ep25` olmuş mu?)
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\elo_v5.py --mode iosm-check --bc-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\elo.py --mode iosm-check --bc-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12
 ```
 
 *(Özet: `ajanlar\ajan_v5\eval\iosm_check\elo_ozet.txt`)*
@@ -68,7 +68,7 @@ cmake --build "$dir\build" -j
 ### 3b. `bc_init.zip` Standart Sınav & BVR-Viewer Karar Analizi (`60` C++ + `30` IOSM-Orta)
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\eval_v5.py --model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12 --record
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\eval.py --model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12 --record
 ```
 
 *(Karne ve BVR-Viewer `"Ajan"` panelli örnek kayıtlar: `recordings\sinav_bc_init\`)*
@@ -80,17 +80,17 @@ cmake --build "$dir\build" -j
 ### Tek Komutta (Önerilen: önce `50k` Isıtma → `after_warmup.zip`, hemen ardından `3M` PPO)
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py --bc-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --n-envs 14 --warmup-steps 50000 --total-steps 1000000 --eval-workers 12
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py --bc-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --n-envs 14 --warmup-steps 50000 --total-steps 1000000 --eval-workers 12
 ```
 
 ### Ayrı Ayrı Koşturmak İstersen
 
 ```powershell
 # Sadece Asama 2 (50k kritik isitma -> after_warmup.zip)
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py --bc-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --warmup-steps 50000 --total-steps 0
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py --bc-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --warmup-steps 50000 --total-steps 0
 
 # Sadece Asama 3 (after_warmup.zip'ten basla, KL referansi bc_init.zip)
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py --bc-model ajanlar\ajan_v5\v5.3\after_warmup.zip --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --warmup-steps 0 --total-steps 1000000 --eval-workers 12
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py --bc-model ajanlar\ajan_v5\v5.3\after_warmup.zip --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\v5.3 --warmup-steps 0 --total-steps 1000000 --eval-workers 12
 ```
 
 *(Canlı grafik raporu: `ajanlar\ajan_v5\v5.3\rapor.html`)*
@@ -102,13 +102,13 @@ cmake --build "$dir\build" -j
 ### 5a. Final Model Standart Sınav & BVR-Viewer Kayıtları
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\eval_v5.py --model ajanlar\ajan_v5\v5.2\ajan_v5_final.zip --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12 --record
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\eval.py --model ajanlar\ajan_v5\v5.2\ajan_v5_final.zip --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12 --record
 ```
 
 ### 5b. Checkpoint'ler + 6 C++ Elo Lig Tablosu
 
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\elo_v5.py --mode league --models ajanlar\ajan_v5\models\bc_init.zip ajanlar\ajan_v5\v5.2\checkpoints\*.zip ajanlar\ajan_v5\v5.2\ajan_v5_final.zip --workers 12
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\elo.py --mode league --models ajanlar\ajan_v5\models\bc_init.zip ajanlar\ajan_v5\v5.2\checkpoints\*.zip ajanlar\ajan_v5\v5.2\ajan_v5_final.zip --workers 12
 ```
 
 *(Özet: `ajanlar\ajan_v5\eval\elo_league\elo_ozet.txt`)*
@@ -119,7 +119,7 @@ cmake --build "$dir\build" -j
 
 ### Tek Maç Model İzleme (~5 sn, BVR-Viewer `"Ajan"` karar paneliyle → `recordings/`)
 ```powershell
-.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\watch_v5.py --blue ajanlar\ajan_v5\models\iosm\iosm_standart_skate_ep25.zip --red cpp:banzai --name izle_standart25_vs_banzai
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\watch.py --blue ajanlar\ajan_v5\models\iosm\iosm_standart_skate_ep25.zip --red cpp:banzai --name izle_standart25_vs_banzai
 ```
 *(Model vs Model için `--red` yerine başka bir `.zip` yolu da verebilirsin; `--geom 0..9` ile geometri seçilir.)*
 

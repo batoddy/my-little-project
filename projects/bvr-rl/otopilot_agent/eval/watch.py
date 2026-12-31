@@ -14,8 +14,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from otopilot_agent.v5.model_controller import V5ModelController
-from otopilot_agent.v5.scenarios import (
+from otopilot_agent.eval.model_controller import V5ModelController
+from otopilot_agent.env.scenarios import (
     EXAM_GEOMETRIES_10,
     build_scenario,
     classify_outcome,

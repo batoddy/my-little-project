@@ -6,7 +6,7 @@ Sekmeler:
   3. Egitim Sagligi & Ag Rontgeni    : KL bagi, BC'den farklilasma, PPO loss/clip/EV, 3 kafa entropi, V(s) kalibrasyonu, noron sagligi
 
 Kullanim (workspace-sade klasorunden):
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\report_v5.py `
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\report\report.py `
       --run-dir ajanlar\ajan_v5\v5.3
 """
 from __future__ import annotations
@@ -15,7 +15,7 @@ import argparse
 import json
 from pathlib import Path
 
-from otopilot_agent.v5.report_charts import (
+from otopilot_agent.report.charts import (
     OUTCOME_LABELS,
     REFRESH_SECONDS,
     REWARD_PART_LABELS,
@@ -31,7 +31,7 @@ from otopilot_agent.v5.report_charts import (
     _svg_switchable_result_chart,
     _wilson_pct,
 )
-from otopilot_agent.v5.report_sections import (
+from otopilot_agent.report.sections import (
     _build_expert_commentary,
     _build_four_questions,
     _build_heat_table_switcher,

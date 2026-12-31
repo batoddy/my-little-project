@@ -10,7 +10,7 @@ Iki katmanli olcum yapar (simulasyon gerektirmeden ~2-3 sn/model):
      - Kritik agi V(s) tehdit kalibrasyonu, aktivasyon sagligi ve agirlik L2 normlari
 
 Geriye donuk doldurma kullanimi:
-  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\xray_v5.py --run-dir ajanlar\ajan_v5\v5.3
+  .\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval\xray.py --run-dir ajanlar\ajan_v5\v5.3
 """
 from __future__ import annotations
 
