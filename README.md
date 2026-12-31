@@ -16,7 +16,7 @@
 ### Gereksinimler
 
 - **Python 3.11** *(64-bit, `python --version` ile doğrula; kurarken "Add Python to PATH" işaretli olsun)*
-- **CMake ≥ 3.20** ve **MinGW-w64 (`g++`, C++17)** *(çoklu C++ otopilot `otopilot_bridge.dll` derlemesi için **zorunlu**)*
+- **CMake ≥ 3.20** ve **MinGW-w64 (`g++`, C++17)** *(**opsiyonel** — statik derlenmiş `otopilot_bridge.dll` ve `main.exe` repoda hazır gelir; yalnızca C++ kodunu değiştirirsen gerekir)*
 
 > **İpucu:** Klasörü Türkçe karakter ve boşluk olmayan bir yola (ör. `C:\dev\workspace-sade`) koyman C++ derlemesinde sorun yaşamamanı sağlar.
 
@@ -43,9 +43,21 @@ foreach ($p in "packages\bvr-protocol","packages\bvr-pilots","packages\bvr-sim",
 }
 ```
 
-### Adım 4 — Çoklu C++ Otopilotu Derle (**v5 Eğitimi İçin Zorunlu**)
+### Adım 4 — Çoklu C++ Otopilot (Hazır Derlenmiş `.dll`/`.exe` veya Sıfırdan Derleme)
 
-`*.dll` ve `build/` git'te tutulmadığı için yeni bilgisayarda bir kez derlenmelidir:
+#### Seçenek A — Derlenmiş Hazır `.exe` ve `.dll`'leri Kullan (**CMake/MinGW gerekmez**)
+
+`projects\otopilot_cpp_multi_pilot\otopilot_bridge.dll` ve `main.exe` statik (`-static`) derlenmiş olarak Git'te hazırdır. Yeni bilgisayarda derleme yapmadan doğrudan çalışıp çalışmadığını doğrulayıp **Adım 5**'e geçebilirsin:
+
+```powershell
+# 1) Hazır main.exe kontrolü (6 pilot listelenmeli)
+& projects\otopilot_cpp_multi_pilot\main.exe --list-presets
+
+# 2) Hazır otopilot_bridge.dll'in Python tarafından yüklendiğini doğrula
+.venv\Scripts\python.exe -c "import sys; sys.path.insert(0, 'projects/otopilot_cpp_multi_pilot/python'); from multi_pilot_controller import MultiPilotController; c = MultiPilotController('blue', preset='standart_skate', is_2d=True); print('DLL OK:', c.preset)"
+```
+
+#### Seçenek B — C++ Kodunu Değiştirdiysen Yeniden Derle (CMake + MinGW)
 
 ```powershell
 cmake -S projects\otopilot_cpp_multi_pilot -B projects\otopilot_cpp_multi_pilot\build -G "MinGW Makefiles"
@@ -54,7 +66,7 @@ cmake --build projects\otopilot_cpp_multi_pilot\build -j
 
 *(Klasör yolunda veya MinGW yolunda boşluk varsa 8.3 kısa yol kullan: `$T = "C:/Users/<kisa_ad>/tools/mingw64"; $env:PATH = "$T/bin;" + $env:PATH`)*
 
-Doğrulama:
+Derleme sonrası doğrulama:
 
 ```powershell
 & projects\otopilot_cpp_multi_pilot\build\maneuver_test.exe

@@ -33,6 +33,8 @@ compile_commands.json
 *.pdb
 *.ilk
 *.exe
+!projects/otopilot_cpp_multi_pilot/otopilot_bridge.dll
+!projects/otopilot_cpp_multi_pilot/main.exe
 
 # ── RL eğitim çıktıları ─────────────────────────────────────
 # Modeller (.zip ~3.5 MB) git ile taşınır; büyük BC ham verileri ve uçuş kayıtları dışarıda kalır
