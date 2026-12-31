@@ -5,7 +5,29 @@
 
 ---
 
-### Adım 1 — Sensörlü BC Verisi Toplama (`50–60 NM`, 5. Nesil Sensör + `episode_starts`)
+### Tek Komutla Tüm Hattı Çalıştır (Önerilen)
+
+Adım 1a → 1b → 2a → 2b → 3a → 3b → 4'ün tamamını sırayla çalıştırır. Yarım kalırsa aynı komutu tekrar çalıştırdığında tamamlanmış `.npz` / `.zip` / sınav çıktılarını otomatik atlar; hata alırsa o adımda durur.
+
+```powershell
+# Tüm adımlar (BC veri -> BC eğitim -> Elo/Karne -> Kritik Isıtma + PPO)
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\run_pipeline.py `
+  --config ajanlar\ajan_v6\v6.0\config.yaml
+
+# (Opsiyonel) Önce sadece ne çalıştıracağını kontrol et (hiçbir şey koşmaz)
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\run_pipeline.py `
+  --config ajanlar\ajan_v6\v6.0\config.yaml --dry-run
+
+# (Opsiyonel) BC + Elo + Karne bitince dur, sonuçları görüp sonra aynı komutla PPO'ya devam et
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\run_pipeline.py `
+  --config ajanlar\ajan_v6\v6.0\config.yaml --stop-after bc-eval
+```
+
+*(Farklı bilgisayarda çekirdek sayısı için `--workers 8 --n-envs 8`, mevcut çıktıları ezmek için `--force` ekleyebilirsin. Özet günlük `ajanlar\ajan_v6\pipeline_v6.0.log` dosyasına yazılır.)*
+
+---
+
+### Tek Tek Çalıştırmak İstersen: Adım 1 — Sensörlü BC Verisi Toplama (`50–60 NM`, 5. Nesil Sensör + `episode_starts`)
 
 ```powershell
 # 1a) 6'lı sensörlü IOSM veri seti (6 pilot × 300 uçuş, DART=0.0)
