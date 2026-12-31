@@ -1,0 +1,83 @@
+# ==============================================================================
+# ajan_v6.0 — Yapılandırma Dosyası (2D F-16 AESA Sensör + GRU + Asimetrik Kritik)
+# Kullanım:
+#   .venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\train_ppo.py --config ajanlar\ajan_v6\v6.0\config.yaml
+# ==============================================================================
+
+kimlik:
+  ajan_adi: ajan_v6.0                                # Rapor başlığında ve kayıtlarda görünen ad
+  kosu_klasoru: ajanlar/ajan_v6/v6.0                 # Checkpoint, günlük (jsonl), konsol.txt ve rapor.html buraya yazılır
+  baslangic_bc_modeli: ajanlar/ajan_v6/models/bc_init.zip      # Aşama 2/3 başlangıç ağırlığı (veya devam edilecek checkpoint)
+  kl_referans_modeli: null                           # KL-çapasının referans alacağı donuk BC modeli (null = baslangic_bc_modeli)
+  iosm_klasoru: ajanlar/ajan_v6/models/iosm          # 6'lı sensörlü BC-IOSM rakip modellerinin klasörü (*_ep*.zip)
+
+ortam:
+  ucak_profili: f16                                  # bvr-sim uçak profili: f16 (ileride: kizilelma)
+  ucus_boyutu: 2d                                    # 2d (sabit irtifa) | 3d (ileride 4. dikey kafa ile)
+  sabit_irtifa_m: 10000.0                            # 2D sabit savaş irtifası, metre (~32.808 ft)
+  baslangic_menzili_nm: [50.0, 60.0]                 # Eğitim/sınav başlangıç mesafe aralığı (F-16 radar menzili 62.2 NM -> kör başlama yok)
+  azami_ucus_suresi_sn: 900.0                        # Bölüm zaman tavanı, saniye (iki tarafın füzesi biterse erken biter)
+  fuze_adedi: 4                                      # Uçak başı AIM-120C5 adedi
+  karar_araligi_sn: 2.0                              # Ajanın yeni manevra/gaz/ateş kararı üretme periyodu (2.0 sn = 24 sim tick)
+  atis_bekleme_sn: 10.0                              # İki kendi füzemiz arası zorunlu salvo bekleme süresi, saniye
+  atis_onay_adimi: 2                                 # Füze çıkması için art arda kaç karar "at" denmeli (yanlış atışı önler)
+  gercekci_sensorler: true                           # false = tam bilgi (v5), true = gerçekçi radar + RWR + 5. nesil füze uyarısı (v6)
+
+# Yalnızca gercekci_sensorler: true iken kullanılır (F-16'da da MURAD AESA kuralları; Kızılelma'da sadece ucak_profili değişir)
+sensorler:
+  radar_tarama_suresi_sn: 0.0                        # 0.0 = AESA anlık iz güncelleme (mekanik çanak gecikmesi yok)
+  rwr_tespit_menzili_nm: 110.0                       # Tek yönlü RWR menzili: düşman burnu ±60° bize bakıyorsa sadece yön (bearing) verir
+  fuze_uyari_modu: motor_yanarken_yon                # yok (sadece pitbull M) | motor_yanarken_yon (5. nesil IR-MAWS + pitbull M)
+  fuze_motor_tespit_menzili_nm: 30.0                 # Roket motoru yanarken (ilk 10 sn) IR-MAWS'ın sadece yön vereceği azami menzil
+  asagi_bakis_notch_esigi_m: 300.0                   # Hedef bizden en az bu kadar alçaktaysa look-down notch çalışır (2D'de yanlış notch yok)
+  notch_kor_hizi_kt: 15.0                            # AESA dar Doppler kör hızı, knot (hedef radyal hızı bunun altındaysa kaybolur)
+  radar_kaybi_ongoru_siniri_sn: 30.0                 # Hedef radardan çıkınca sabit hızla düz tahminin (dead-reckoning) duracağı süre
+
+ag_mimarisi:
+  mimari_tipi: gru                                   # mlp (hafızasız, v5) | gru (hafızalı, v6)
+  gru_gizli_boyut: 128                               # GRU hafıza vektörü boyutu (aktörün geçmişi taşıdığı bellek genişliği)
+  aktor_katmanlari: [256, 256]                       # Politika (karar) MLP gizli katmanları (LayerNorm + SiLU)
+  kritik_katmanlari: [256, 256]                      # Değer V(s) MLP gizli katmanları (LayerNorm + SiLU)
+  asimetrik_kritik: true                             # true = Kritik sadece eğitimde tam haritayı (134 girdi) görür; testte tamamen atılır
+  gru_sekans_uzunlugu_adim: 32                       # PPO eğitiminde GRU'ya ardışık oynatılan şerit uzunluğu (32 adım = 64 sn)
+
+odul:
+  dusmani_dusurme: 1.00                              # Mavi sağ, kırmızı düştü
+  vurulma_veya_cakilma: -1.10                        # Mavi düştü (kırmızı sağ)
+  takas: -0.70                                       # İki taraf da düştü
+  vuramama_beraberlik: -0.40                         # Süre doldu veya iki tarafın mühimmatı bitti, kimse düşmedi
+  kalan_fuze_tasarrufu: 0.04                         # Yalnız düşmanı düşürünce rafta kalan her füze başına ek ödül
+  bos_adim_cezasi: -0.0004                           # Her karar adımında (2 sn) küçük zaman maliyeti (pasifliği önler)
+  dusuk_enerji_cezasi: -0.004                        # Hız 0.50 Mach altına inerse adım başı ceza
+  ilk_pitbull_odulu: 0.02                            # Kendi füzemiz ilk kez pitbull olunca tek seferlik teşvik (en fazla 4x0.02)
+  sol_sag_zikzak_cezasi: -0.001                      # Doğrudan sol <-> sağ ters yöne sıçrama cezası (titremeyi keser)
+  ozgul_enerji_pbrs_agirligi: 0.08                   # Özgül enerji potansiyel şekillendirme katsayısı (gamma = 0.995 uyumlu)
+
+rakipler:
+  gercek_cpp_orani: 0.20                             # Sensörsüz 6 C++ pilotu oranı (taktik çıpa, sensörlü maviyi ezmemesi için düşük)
+  sensorlu_iosm_orani: 0.50                          # 6'lı sensörlü BC-IOSM rakip oranı (ikisi de sensörlü, PFSP ile güçlü ep25'lere odaklanır)
+  sensorlu_self_play_orani: 0.30                     # Kendi geçmiş sensörlü kopyalarıyla PFSP maç oranı
+  cpp_esik_gurultusu_jitter: 0.08                    # Eğitimdeki C++ rakiplerinin atış/savunma mesafe rastgeleliği (±%8)
+  self_play_hayatta_kalma_esigi_yuzde: 65.0          # Checkpoint'in self-play havuzuna girebilmesi için sınavda en az hayatta kalma %
+  self_play_odul_esigi: -0.60                        # Checkpoint'in self-play havuzuna girebilmesi için sınavda en az ortalama ödül
+
+egitim:
+  paralel_ortam_sayisi: 12                           # Aynı anda koşacak simülasyon süreci (SubprocVecEnv; CPU çekirdeğine göre ayarla)
+  kritik_on_isitma_adimi: 50000                      # Aşama 2: Aktör+GRU donukken yalnız Kritik V(s) ısıtma adımı (devam koşusunda 0)
+  toplam_ppo_adimi: 1000000                          # Aşama 3: Toplam PPO karar adımı
+  ogrenme_hizi: 0.00015                              # Adam öğrenme hızı (lr)
+  kesif_entropi_katsayisi: 0.002                     # Keşif ağırlığı (ent_coef; itki x0.15, ateş x0.05 çarpanlı)
+  kl_capasi_baslangic: 0.06                          # BC politikasına bağlılık başlangıç katsayısı (savunma reflekslerini korur)
+  kl_capasi_taban: 0.00                              # KL sönümlendikten sonra ineceği taban değer
+  kl_sonumleme_adimi: 500000                         # KL katsayısının başlangıçtan tabana doğrusal ineceği adım sayısı
+  rollout_adimi: 512                                 # Her güncelleme öncesi ortam başına toplanacak karar sayısı
+  mini_yigin_boyutu: 256                             # Güncelleme başına adım sayısı (GRU'da 256 / 32 = 8 ardışık şerit)
+  epoch_sayisi: 4                                    # Aynı rollout verisi üstünden geçilecek tur sayısı (GRU: 4, MLP: 10)
+  indirim_faktoru_gamma: 0.995                       # Gelecek ödül indirim faktörü (PBRS ile aynı)
+  gae_lambda: 0.95                                   # GAE avantaj tahmini denge katsayısı
+  ppo_kirpma_araligi: 0.20                           # PPO politika değişim kırpma sınırı (clip_range)
+  mini_sinav_araligi: 50000                          # 12 maçlık hızlı nabız + röntgen aralığı (0 = kapalı)
+  tam_sinav_araligi: 250000                          # Tam karne + checkpoint + BVR-Viewer kaydı + self-play kapısı aralığı
+  sinav_isci_sayisi: 12                              # Sınav maçları için paralel işlemci işçisi
+  sinavda_kayit_al: true                             # Her tam sınavda temsili uçuşları BVR-Viewer için kaydet
+  rastgelelik_tohumu: 0                              # Tekrarlanabilirlik tohumu (seed)

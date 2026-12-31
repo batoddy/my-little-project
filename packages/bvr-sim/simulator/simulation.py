@@ -10,6 +10,10 @@ from simulator.flight_control.aml import AMLController
 from simulator.physics import earth
 from simulator.physics.jsbsim_model import PHYSICS_DT_S
 from simulator.scenario import validate_scenario
+from simulator.vec3 import norm3
+
+NM_TO_M = 1852.0
+KT_TO_MPS = 1852.0 / 3600.0
 
 # g_limit'in kabul edilen en küçüğü (tel doğrulaması); eski sim (src/sim/simulation.py, KAYNAKLAR.md) ile aynı. Üst sınır ve doğrudan mod aralığı uçağın
 # profilinden (g_min, g_max). Uçağın asıl sınırını FBW ve C++ profili uygular.
@@ -32,8 +36,17 @@ class Simulation:
         self.start_time_s = next(iter(self.aircraft.values())).model.time_s
         self._physics_steps = 0
         self.sensors = self.world.get("sensors", False)    # kapalı: düşman hep görünür, RWR boş (scenario.yaml)
+        sensor_cfg = self.world.get("sensor_config") or {}
+        self.rwr_range_m = float(sensor_cfg.get("rwr_range_nm", 110.0)) * NM_TO_M
+        self.maw_mode = str(sensor_cfg.get("maw_mode", "uv_boost"))         # "none" | "uv_boost"
+        self.maw_boost_range_m = float(sensor_cfg.get("maw_boost_range_nm", 30.0)) * NM_TO_M
+        self.mlw_max_m = float(sensor_cfg.get("mlw_max_nm", 2.25)) * NM_TO_M
         for plane in self.aircraft.values():
             plane.radar.realistic = self.sensors
+            if "look_down_margin_m" in sensor_cfg:
+                plane.radar.look_down_margin_m = float(sensor_cfg["look_down_margin_m"])
+            if "notch_speed_kt" in sensor_cfg:
+                plane.radar.notch_speed_mps = float(sensor_cfg["notch_speed_kt"]) * KT_TO_MPS
         self._scan_radars()                                # ilk state'te contacts dolu olsun
 
     @property
@@ -87,16 +100,53 @@ class Simulation:
         others = [other for other in self.aircraft.values() if other is not plane]
         contacts = plane.tracker.contacts(self.aircraft, self.time_s)                # radar iz dosyası (v2.1)
         rwr = ([dict(emitter_id=other.key, bearing_deg=self._bearing_deg(plane, other))
-                for other in others if self.sensors and other.radar.sees(other, plane)]
-               if plane.is_alive else [])   # beni gören radarlar; ölü veya sensörler kapalıyken boş
-        warnings = ([dict(missile_id=missile_id(other.key, m.slot), owner_id=other.key,
-                          designation=m.profile.designation, source="truth", flight_time_s=m.time_s,
-                          is_active=m.seeker.mode == "seeker", kinematics=m.kinematics())
-                     for other in others for m in other.missiles
-                     if m.state == "in_flight" and m.target_key == key]
-                    if plane.is_alive else [])
+                for other in others
+                if self.sensors and other.radar.in_fov(other, plane)
+                and norm3(plane.position_ecef() - other.position_ecef()) <= self.rwr_range_m]
+               if plane.is_alive else [])   # tek yönlü RWR (110 NM); sensörler kapalıyken boş
+        warnings = self._warnings_for(plane, others) if plane.is_alive else []
         return dict(own=own, rwr=rwr, weapons=weapons, contacts=contacts, warnings=warnings,
                     events=list(self.events[key]))
+
+    def _warnings_for(self, plane, others):
+        """Gelen füze uyarıları: sensörler kapalıyken truth, açıkken yalnız 5. nesil boost yönü + pitbull RWR yönü."""
+        if not self.sensors:
+            return [dict(missile_id=missile_id(other.key, m.slot), owner_id=other.key,
+                         designation=m.profile.designation, source="truth", flight_time_s=m.time_s,
+                         is_active=m.seeker.mode == "seeker", kinematics=m.kinematics())
+                    for other in others for m in other.missiles
+                    if m.state == "in_flight" and m.target_key == plane.key]
+        result = []
+        own_pos = plane.position_ecef()
+        for other in others:
+            for m in other.missiles:
+                if m.state != "in_flight" or m.target_key != plane.key:
+                    continue
+                if m.seeker.mode == "seeker":
+                    result.append(dict(
+                        missile_id=missile_id(other.key, m.slot), owner_id=other.key,
+                        designation=m.profile.designation, source="rwr_active",
+                        bearing_deg=self._pos_bearing_deg(plane, m.position),
+                        flight_time_s=None, is_active=True, kinematics=None,
+                    ))
+                elif self.maw_mode == "uv_boost" and m.time_s <= m.profile.burn_s:
+                    dist_m = norm3((m.position[0] - own_pos[0], m.position[1] - own_pos[1], m.position[2] - own_pos[2]))
+                    if dist_m <= self.maw_boost_range_m:
+                        result.append(dict(
+                            missile_id=missile_id(other.key, m.slot), owner_id=other.key,
+                            designation=m.profile.designation, source="maw_boost",
+                            bearing_deg=self._pos_bearing_deg(plane, m.position),
+                            flight_time_s=None, is_active=False, kinematics=None,
+                        ))
+        return result
+
+    @staticmethod
+    def _pos_bearing_deg(own, target_pos_ecef):
+        """Bir ECEF noktasının (füze/uçak) own'a göre gerçek kerterizi (kuzeyden, 0..360)."""
+        own_pos = own.position_ecef()
+        delta = (target_pos_ecef[0] - own_pos[0], target_pos_ecef[1] - own_pos[1], target_pos_ecef[2] - own_pos[2])
+        north, east, _ = earth.ecef_to_ned(delta, own.model.lat_deg, own.model.lon_deg)
+        return math.degrees(math.atan2(east, north)) % 360.0
 
     @staticmethod
     def _bearing_deg(own, other):
@@ -192,8 +242,19 @@ class Simulation:
         missile.launch(shooter.model, target_id)
         missile.request_id = request_id
         events.append(dict(type="launch_accepted", request_id=request_id, slot=missile.slot, target_id=target_id))
-        self.events[target_id].append(dict(type="missile_launch_warning",
-                                           missile_id=missile_id(shooter_id, missile.slot), owner_id=shooter_id))
+        if not self.sensors:
+            self.events[target_id].append(dict(type="missile_launch_warning",
+                                               missile_id=missile_id(shooter_id, missile.slot), owner_id=shooter_id))
+        else:
+            dist_m = norm3(shooter.position_ecef() - target.position_ecef())
+            max_launch_warn_m = self.maw_boost_range_m if self.maw_mode == "uv_boost" else self.mlw_max_m
+            if dist_m <= max_launch_warn_m:
+                self.events[target_id].append(dict(
+                    type="missile_launch_warning",
+                    missile_id=missile_id(shooter_id, missile.slot),
+                    owner_id=shooter_id,
+                    bearing_deg=self._bearing_deg(target, shooter),
+                ))
         return True
 
     def _step_missile(self, plane, missile):
@@ -205,7 +266,10 @@ class Simulation:
         own, ident = self.events[plane.key], missile_id(plane.key, missile.slot)
         if missile.seeker.is_pitbull and not was_pitbull:
             own.append(dict(type="missile_pitbull", slot=missile.slot))
-            self.events[target.key].append(dict(type="missile_active_warning", missile_id=ident))
+            ev = dict(type="missile_active_warning", missile_id=ident)
+            if self.sensors and target.is_alive:
+                ev["bearing_deg"] = self._pos_bearing_deg(target, missile.position)
+            self.events[target.key].append(ev)
         if missile.state == "ended":
             own.append(dict(type="missile_hit" if missile.outcome == "hit" else "missile_lost",
                             slot=missile.slot, target_id=target.key))
