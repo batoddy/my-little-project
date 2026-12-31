@@ -1,8 +1,7 @@
-"""ajan_v5 (2D, sabit 10.000 m) icin sabit sinav bataryalari, egitim bolum ornekleyici ve ortak yardimcilar.
+"""ajan_v5 / ajan_v6 (2D, sabit 10.000 m) icin sabit sinav bataryalari, egitim bolum ornekleyici ve ortak yardimcilar.
 
-  - 60 maclik Ana Sinav      : 6 gercek C++ pilotu x 10 sabit baslangic geometrisi (10 km, 50-90 NM, jitter=0)
-  - 30 maclik IOSM-Orta      : 6 IOSM-Orta BC rakibi x 5 sabit baslangic geometrisi (10 km, 50-90 NM)
-  - Egitim ornekleyici       : 10 km sabit, 50-90 NM mesafe, 900 s tavan (winchester erken bitisli)
+  - v5 (sensörsuz): 50-90 NM (EXAM_GEOMETRIES_10 / EXAM_GEOMETRIES_5)
+  - v6 (sensorlu) : 50-60 NM (EXAM_GEOMETRIES_10_SENSOR / EXAM_GEOMETRIES_5_SENSOR; F-16 radar menzili 62.2 NM ici)
 """
 from __future__ import annotations
 
@@ -105,7 +104,7 @@ class GeometrySpec:
     red_vel_mps: float = 300.0
 
 
-# 10 sabit baslangic geometrisi: 50 / 60 / 65 / 75 / 80 / 90 NM, kafa-kafaya + sol/sag capraz + acisal avantaj/dezavantaj
+# v5 (50-90 NM) 10 sabit baslangic geometrisi
 EXAM_GEOMETRIES_10: tuple[GeometrySpec, ...] = (
     GeometrySpec("50nm_headon",      50.0,   0.0, 180.0, 300.0, 300.0),
     GeometrySpec("50nm_offset_r",    50.0,  20.0, 165.0, 300.0, 300.0),
@@ -119,7 +118,6 @@ EXAM_GEOMETRIES_10: tuple[GeometrySpec, ...] = (
     GeometrySpec("90nm_long",        90.0,  10.0, 170.0, 305.0, 295.0),
 )
 
-# IOSM-Orta 30 maclik nabiz icin 5 temsili geometri
 EXAM_GEOMETRIES_5: tuple[GeometrySpec, ...] = (
     EXAM_GEOMETRIES_10[0],   # 50nm_headon
     EXAM_GEOMETRIES_10[2],   # 60nm_headon
@@ -128,26 +126,63 @@ EXAM_GEOMETRIES_5: tuple[GeometrySpec, ...] = (
     EXAM_GEOMETRIES_10[9],   # 90nm_long
 )
 
+# v6 sensorlu (50-60 NM, 62.2 NM F-16 radar menzili icinde -> kor baslama yok)
+EXAM_GEOMETRIES_10_SENSOR: tuple[GeometrySpec, ...] = (
+    GeometrySpec("50nm_headon",      50.0,   0.0, 180.0, 300.0, 300.0),
+    GeometrySpec("50nm_offset_r",    50.0,  20.0, 165.0, 300.0, 300.0),
+    GeometrySpec("52nm_offset_l",    52.0, -25.0, 195.0, 300.0, 300.0),
+    GeometrySpec("54nm_adv_blue",    54.0,   0.0, 145.0, 310.0, 285.0),
+    GeometrySpec("54nm_adv_red",     54.0,  35.0, 180.0, 285.0, 310.0),
+    GeometrySpec("55nm_headon",      55.0,   0.0, 180.0, 300.0, 300.0),
+    GeometrySpec("56nm_cross_r",     56.0,  30.0, 150.0, 300.0, 300.0),
+    GeometrySpec("58nm_cross_l",     58.0, -30.0, 210.0, 300.0, 300.0),
+    GeometrySpec("60nm_headon",      60.0,   0.0, 180.0, 305.0, 295.0),
+    GeometrySpec("60nm_offset_r",    60.0,  15.0, 165.0, 295.0, 305.0),
+)
 
-def build_scenario(spec: GeometrySpec, duration_s: float = DURATION_S, ammo: int = AMMO_COUNT) -> dict:
+EXAM_GEOMETRIES_5_SENSOR: tuple[GeometrySpec, ...] = (
+    EXAM_GEOMETRIES_10_SENSOR[0],   # 50nm_headon
+    EXAM_GEOMETRIES_10_SENSOR[3],   # 54nm_adv_blue
+    EXAM_GEOMETRIES_10_SENSOR[5],   # 55nm_headon
+    EXAM_GEOMETRIES_10_SENSOR[7],   # 58nm_cross_l
+    EXAM_GEOMETRIES_10_SENSOR[8],   # 60nm_headon
+)
+
+
+def exam_geometries(sensors: bool = False) -> tuple[tuple[GeometrySpec, ...], tuple[GeometrySpec, ...]]:
+    return (EXAM_GEOMETRIES_10_SENSOR, EXAM_GEOMETRIES_5_SENSOR) if sensors else (EXAM_GEOMETRIES_10, EXAM_GEOMETRIES_5)
+
+
+def build_scenario(
+    spec: GeometrySpec,
+    duration_s: float = DURATION_S,
+    ammo: int = AMMO_COUNT,
+    *,
+    sensors: bool = False,
+    sensor_config: dict | None = None,
+    altitude_m: float = ALTITUDE_2D_M,
+) -> dict:
     sc = copy.deepcopy(load_scenario())
-    sc["world"]["duration_s"] = duration_s
+    sc["world"]["duration_s"] = float(duration_s)
     sc["world"]["sleep_s"] = 0.0
-    sc["agents"]["blue"]["ammo"] = {"aim120c5": ammo}
-    sc["agents"]["red"]["ammo"] = {"aim120c5": ammo}
+    sc["world"]["sensors"] = bool(sensors)
+    if sensors and sensor_config is not None:
+        sc["world"]["sensor_config"] = dict(sensor_config)
+    sc["agents"]["blue"]["ammo"] = {"aim120c5": int(ammo)}
+    sc["agents"]["red"]["ammo"] = {"aim120c5": int(ammo)}
     sc["agents"]["blue"]["throttle"] = 0.45
     sc["agents"]["red"]["throttle"] = 0.45
     sc["agents"]["blue"]["spawn"].update(
-        lat=59.0, long=18.0, alt=ALTITUDE_2D_M, vel=spec.blue_vel_mps, heading=spec.blue_hdg_deg % 360.0
+        lat=59.0, long=18.0, alt=float(altitude_m), vel=spec.blue_vel_mps, heading=spec.blue_hdg_deg % 360.0
     )
     sc["agents"]["red"]["spawn"].update(
-        lat=59.0 + spec.range_nm / 60.0, long=18.0, alt=ALTITUDE_2D_M, vel=spec.red_vel_mps, heading=spec.red_hdg_deg % 360.0
+        lat=59.0 + spec.range_nm / 60.0, long=18.0, alt=float(altitude_m), vel=spec.red_vel_mps, heading=spec.red_hdg_deg % 360.0
     )
     return sc
 
 
-def sample_train_geometry(rng: random.Random) -> GeometrySpec:
-    r_nm = rng.uniform(50.0, 90.0)
+def sample_train_geometry(rng: random.Random, range_nm: tuple[float, float] = (50.0, 90.0)) -> GeometrySpec:
+    r_nm = rng.uniform(float(range_nm[0]), float(range_nm[1]))
     b_hdg = rng.uniform(-35.0, 35.0)
     r_hdg = 180.0 + rng.uniform(-35.0, 35.0)
     b_vel = rng.uniform(280.0, 315.0)

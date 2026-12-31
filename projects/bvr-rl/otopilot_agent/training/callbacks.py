@@ -8,9 +8,10 @@ from pathlib import Path
 
 from stable_baselines3.common.callbacks import BaseCallback
 
+from otopilot_agent.env.config import AgentConfig
+from otopilot_agent.env.scenarios import exam_geometries
 from otopilot_agent.eval.eval import RECORD_GEOM_INDICES, _run_eval_match, evaluate_mini, evaluate_model, format_report
 from otopilot_agent.report.report import generate_v5_report
-from otopilot_agent.env.scenarios import EXAM_GEOMETRIES_10
 from simulator.scenario import RECORDINGS_DIRECTORY
 
 
@@ -53,6 +54,8 @@ class V5MonitorCallback(BaseCallback):
         record_eval: bool = True,
         bc_ref_path: Path | None = None,
         phase_label: str = "A3-PPO",
+        config: AgentConfig | None = None,
+        model_prefix: str = "ajan_v5",
     ):
         super().__init__()
         self.run_dir = run_dir
@@ -67,6 +70,8 @@ class V5MonitorCallback(BaseCallback):
         self.record_eval = record_eval
         self.bc_ref_path = bc_ref_path
         self.phase_label = phase_label
+        self.config = config
+        self.model_prefix = model_prefix
 
         self.window = collections.deque(maxlen=160)
         self.total_episodes = 0
@@ -157,21 +162,24 @@ class V5MonitorCallback(BaseCallback):
 
     def _run_full_checkpoint_eval(self) -> None:
         step_k = self.num_timesteps // 1000
-        ckpt = self.run_dir / "checkpoints" / f"ajan_v5_{step_k}k.zip"
+        ckpt = self.run_dir / "checkpoints" / f"{self.model_prefix}_{step_k}k.zip"
         ckpt.parent.mkdir(parents=True, exist_ok=True)
         self.model.save(str(ckpt))
-        rec_dir = (Path(RECORDINGS_DIRECTORY) / "ajan_v5" / self.run_dir.name / f"ppo_{step_k}k") if self.record_eval else None
-        report = evaluate_model(ckpt, iosm_dir=self.iosm_dir, workers=self.eval_workers, record_dir=rec_dir, quiet=True)
+        rec_dir = (Path(RECORDINGS_DIRECTORY) / self.model_prefix / self.run_dir.name / f"ppo_{step_k}k") if self.record_eval else None
+        report = evaluate_model(ckpt, iosm_dir=self.iosm_dir, workers=self.eval_workers, record_dir=rec_dir, quiet=True, config=self.config)
         print(format_report(report), flush=True)
         if rec_dir:
             print(f"  >> BVR-Viewer sinav kayitlari: {rec_dir}", flush=True)
             self._record_self_play_samples(ckpt, rec_dir)
         ckpt.with_suffix(".karne.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
 
+        # Sensörlü v6'da adil IOSM sinavini (yoksa C++ 60'i) kalite kapisi olarak kullan
+        iosm_tot = (report.get("iosm_30") or {}).get("total")
         cpp_tot = (report.get("cpp_60") or {}).get("total")
-        if cpp_tot is not None:
-            surv = float(cpp_tot["survive_pct"])
-            rew = float(cpp_tot["avg_reward"])
+        gate_tot = iosm_tot if (self.config and self.config.ortam.gercekci_sensorler and iosm_tot) else cpp_tot
+        if gate_tot is not None:
+            surv = float(gate_tot["survive_pct"])
+            rew = float(gate_tot["avg_reward"])
             if surv >= self.sp_min_survive and rew >= self.sp_min_reward:
                 sp_path = self.self_play_dir / f"sp_{step_k}k.zip"
                 self.model.save(str(sp_path))
@@ -194,6 +202,7 @@ class V5MonitorCallback(BaseCallback):
             tmp_zip,
             workers=self.eval_workers,
             bc_model_path=self.bc_ref_path or Path("ajanlar/ajan_v5/models/bc_init.zip"),
+            config=self.config,
         )
         tmp_zip.unlink(missing_ok=True)
         mini["steps"] = int(self.num_timesteps)
@@ -214,10 +223,13 @@ class V5MonitorCallback(BaseCallback):
         sp_models = sorted(self.self_play_dir.glob("sp_*.zip"), key=lambda p: p.stat().st_mtime)
         opp_zip = sp_models[-1] if sp_models else ckpt
         opp_label = opp_zip.stem if sp_models else "mirror"
+        sensors = bool(self.config.ortam.gercekci_sensorler) if self.config else False
+        sensor_cfg = self.config.sensorler.to_sim_world_dict() if (self.config and sensors) else None
+        geoms_10, _ = exam_geometries(sensors)
         for gi in RECORD_GEOM_INDICES:
             try:
                 _run_eval_match(
-                    (str(ckpt), "selfplay", str(opp_zip), f"selfplay_{opp_label}", EXAM_GEOMETRIES_10[gi], 900 + gi, str(rec_dir), True)
+                    (str(ckpt), "selfplay", str(opp_zip), f"selfplay_{opp_label}", geoms_10[gi], 900 + gi, str(rec_dir), True, sensors, sensor_cfg)
                 )
             except Exception as exc:
                 print(f"  >> Self-Play kayit uyarisi ({opp_label}, geom={gi}): {exc}", flush=True)

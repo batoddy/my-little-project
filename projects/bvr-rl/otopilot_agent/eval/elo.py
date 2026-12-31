@@ -31,13 +31,15 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-from otopilot_agent.eval.model_controller import STRAIGHT_INDEX, V5ModelController
+from otopilot_agent.env.config import SensorSettings, load_agent_config
+from otopilot_agent.eval.model_controller import STRAIGHT_INDEX, V5ModelController, is_recurrent_model
 from otopilot_agent.env.scenarios import (
     CPP_PRESETS,
-    EXAM_GEOMETRIES_5,
     build_scenario,
     classify_outcome,
     count_shots,
+    exam_geometries,
+    is_both_winchester,
     make_cpp_controller,
 )
 from simulator.session import Session
@@ -52,14 +54,20 @@ def _make_controller(side: str, spec: dict, seed: int):
 
 
 def _run_elo_match(task):
-    blue_spec, red_spec, geom_spec, seed_b, seed_r = task
-    sc = build_scenario(geom_spec)
+    if len(task) == 7:
+        blue_spec, red_spec, geom_spec, seed_b, seed_r, sensors, sensor_cfg = task
+    else:
+        blue_spec, red_spec, geom_spec, seed_b, seed_r = task
+        sensors, sensor_cfg = False, None
+    sc = build_scenario(geom_spec, sensors=sensors, sensor_config=sensor_cfg)
     ctrl_b = _make_controller("blue", blue_spec, seed_b)
     ctrl_r = _make_controller("red", red_spec, seed_r)
     sess = Session(sc, {"blue": ctrl_b, "red": ctrl_r}, recorder=None)
     sess.start()
     while not sess.is_over:
         sess.step()
+        if is_both_winchester(sess.packets):
+            break
     b_hp = float(sess.packets["blue"]["own"]["health"])
     r_hp = float(sess.packets["red"]["own"]["health"])
     b_shots = count_shots(sess.packets["blue"])
@@ -298,10 +306,11 @@ def _format_league_report(specs: list[dict], results: list[dict], elos: dict[str
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ajan_v5.0 Elo Lig & IOSM Merdiven Kalite Kontrolu.")
+    parser = argparse.ArgumentParser(description="Elo Lig & IOSM Merdiven Kalite Kontrolu (v5 ve v6).")
+    parser.add_argument("--config", type=Path, default=None, help="Opsiyonel yapilandirma YAML dosyasi.")
     parser.add_argument("--mode", choices=["iosm-check", "league"], required=True)
     parser.add_argument("--bc-model", type=Path, default=None, help="iosm-check modunda referans bc_init.zip.")
-    parser.add_argument("--iosm-dir", type=Path, default=Path("ajanlar/ajan_v5/models/iosm"))
+    parser.add_argument("--iosm-dir", type=Path, default=None)
     parser.add_argument("--models", nargs="*", default=[], help="league modunda .zip yollari veya glob deseni.")
     parser.add_argument("--no-cpp", action="store_true", help="league modunda 6 C++ pilotunu haric tut.")
     parser.add_argument("--include-iosm-mid", action="store_true", help="league modunda 6 IOSM-ep10 rakibini dahil et.")
@@ -310,16 +319,25 @@ def main():
     parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
 
-    geoms = EXAM_GEOMETRIES_5[: args.geoms]
+    cfg = load_agent_config(args.config) if args.config else None
+    iosm_dir = args.iosm_dir or (cfg.iosm_klasoru if cfg else Path("ajanlar/ajan_v5/models/iosm"))
+    sensors = bool(cfg.ortam.gercekci_sensorler) if cfg else False
+    if not sensors:
+        probe = args.bc_model or next(iter(sorted(iosm_dir.glob("iosm_*.zip"))), None)
+        if probe and Path(probe).is_file() and is_recurrent_model(probe):
+            sensors = True
+    sensor_cfg = (cfg.sensorler.to_sim_world_dict() if cfg else SensorSettings().to_sim_world_dict()) if sensors else None
+    _, geoms_5 = exam_geometries(sensors)
+    geoms = geoms_5[: args.geoms]
     tasks = []
     all_specs: list[dict] = []
     iosm_list: list[dict] = []
     bc_name: str | None = None
 
     if args.mode == "iosm-check":
-        iosm_list = _discover_iosm(args.iosm_dir)
+        iosm_list = _discover_iosm(iosm_dir)
         if not iosm_list:
-            raise SystemExit(f"HATA: {args.iosm_dir} icinde iosm_*_ep*.zip bulunamadi.")
+            raise SystemExit(f"HATA: {iosm_dir} icinde iosm_*_ep*.zip bulunamadi.")
         cpp_specs = {p: {"name": f"cpp:{p}", "kind": "cpp", "target": p} for p in CPP_PRESETS}
         anchors: dict[str, dict] = {
             "cpp:standart_skate": cpp_specs["standart_skate"],
@@ -333,7 +351,6 @@ def main():
         if bc_name:
             all_specs.append(anchors[bc_name])
 
-        # Her IOSM modeli: bc_init + standart_skate + banzai + kendi C++ hocasi ile karsilasir (simetrik Mavi/Kirmizi)
         seen_pairs = set()
         seed_idx = 0
         for item in iosm_list:
@@ -347,21 +364,19 @@ def main():
                     continue
                 seen_pairs.add(key)
                 for g_i, g in enumerate(geoms):
-                    # Geometri cift ise simetrik: 0'da item Mavi, 1'de item Kirmizi
                     b_s, r_s = (item, opp) if (g_i % 2 == 0) else (opp, item)
-                    tasks.append((b_s, r_s, g, 100 + seed_idx, 200 + seed_idx))
+                    tasks.append((b_s, r_s, g, 100 + seed_idx, 200 + seed_idx, sensors, sensor_cfg))
                     seed_idx += 1
-        # Capalarin kendi arasinda baglanti maclari (Elo grafigi tam bagli olsun)
         anchor_list = list(anchors.values())
         for i in range(len(anchor_list)):
             for j in range(i + 1, len(anchor_list)):
                 for g_i, g in enumerate(geoms):
                     b_s, r_s = (anchor_list[i], anchor_list[j]) if (g_i % 2 == 0) else (anchor_list[j], anchor_list[i])
-                    tasks.append((b_s, r_s, g, 500 + seed_idx, 600 + seed_idx))
+                    tasks.append((b_s, r_s, g, 500 + seed_idx, 600 + seed_idx, sensors, sensor_cfg))
                     seed_idx += 1
-        out_dir = args.out_dir or Path("ajanlar/ajan_v5/eval/iosm_check")
+        default_eval_root = (cfg.kosu_klasoru.parent / "eval") if cfg else Path("ajanlar/ajan_v5/eval")
+        out_dir = args.out_dir or (default_eval_root / "iosm_check")
     else:
-        # league modu
         model_paths: list[Path] = []
         for pattern in args.models:
             matched = sorted(glob.glob(pattern))
@@ -369,19 +384,23 @@ def main():
                 model_paths.extend(Path(m) for m in matched)
             elif Path(pattern).is_file():
                 model_paths.append(Path(pattern))
-        # Tekillestir
         seen_p = set()
         for p in model_paths:
             rp = p.resolve()
             if rp not in seen_p:
                 seen_p.add(rp)
                 all_specs.append({"name": p.stem, "kind": "model", "target": str(p)})
+                if not sensors and is_recurrent_model(rp):
+                    sensors = True
+                    sensor_cfg = SensorSettings().to_sim_world_dict()
+                    _, geoms_5 = exam_geometries(True)
+                    geoms = geoms_5[: args.geoms]
         if not args.no_cpp:
             for p in CPP_PRESETS:
                 all_specs.append({"name": f"cpp:{p}", "kind": "cpp", "target": p})
-        if args.include_iosm_mid and args.iosm_dir.is_dir():
+        if args.include_iosm_mid and iosm_dir.is_dir():
             for p in CPP_PRESETS:
-                mid = args.iosm_dir / f"iosm_{p}_ep10.zip"
+                mid = iosm_dir / f"iosm_{p}_ep10.zip"
                 if mid.is_file():
                     all_specs.append({"name": mid.stem, "kind": "model", "target": str(mid)})
         if len(all_specs) < 2:
@@ -391,10 +410,11 @@ def main():
         for i in range(len(all_specs)):
             for j in range(i + 1, len(all_specs)):
                 for g in geoms:
-                    tasks.append((all_specs[i], all_specs[j], g, 100 + seed_idx, 200 + seed_idx))
-                    tasks.append((all_specs[j], all_specs[i], g, 300 + seed_idx, 400 + seed_idx))
+                    tasks.append((all_specs[i], all_specs[j], g, 100 + seed_idx, 200 + seed_idx, sensors, sensor_cfg))
+                    tasks.append((all_specs[j], all_specs[i], g, 300 + seed_idx, 400 + seed_idx, sensors, sensor_cfg))
                     seed_idx += 1
-        out_dir = args.out_dir or Path("ajanlar/ajan_v5/eval/elo_league")
+        default_eval_root = (cfg.kosu_klasoru.parent / "eval") if cfg else Path("ajanlar/ajan_v5/eval")
+        out_dir = args.out_dir or (default_eval_root / "elo_league")
 
     print(f"Elo ({args.mode}): {len(all_specs)} ajan, {len(tasks)} mac basliyor (workers={args.workers})...", flush=True)
     t0 = time.time()

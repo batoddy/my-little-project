@@ -24,19 +24,19 @@ import numpy as np
 
 from bvr_pilots import engagement
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NAMES, THROTTLE_COUNT, THROTTLE_NAMES
+from otopilot_agent.env.config import AgentConfig, SensorSettings, load_agent_config
 from otopilot_agent.env.reward import REWARD_PARTS, V5RewardConfig, compute_step_reward, picture_energy_potential
-from otopilot_agent.eval.model_controller import STRAIGHT_INDEX, V5ModelController
 from otopilot_agent.env.scenarios import (
     CPP_PRESETS,
     DECISION_TICKS,
-    EXAM_GEOMETRIES_5,
-    EXAM_GEOMETRIES_10,
     build_scenario,
     classify_outcome,
     count_shots,
+    exam_geometries,
     is_both_winchester,
     make_cpp_controller,
 )
+from otopilot_agent.eval.model_controller import STRAIGHT_INDEX, V5ModelController, is_recurrent_model
 from otopilot_agent.eval.xray import DEFAULT_BC_MODEL, compute_model_xray
 from simulator.recorder import Recorder
 from simulator.scenario import RECORDINGS_DIRECTORY
@@ -131,8 +131,12 @@ def _rename_recording(record_dir: Path, src_name: str, opp_label: str, geom_tag:
 
 
 def _run_eval_match(args):
-    model_path, opp_kind, opp_spec, opp_label, geom_spec, seed_r, record_dir_str, do_record = args
-    sc = build_scenario(geom_spec)
+    if len(args) == 10:
+        model_path, opp_kind, opp_spec, opp_label, geom_spec, seed_r, record_dir_str, do_record, sensors, sensor_cfg = args
+    else:
+        model_path, opp_kind, opp_spec, opp_label, geom_spec, seed_r, record_dir_str, do_record = args
+        sensors, sensor_cfg = False, None
+    sc = build_scenario(geom_spec, sensors=sensors, sensor_config=sensor_cfg)
     ctrl_b = V5ModelController(
         "blue", model_path, deterministic=True, record_insights=do_record,
         collect_obs_stride=(12 if opp_kind == "cpp" else 0),
@@ -301,15 +305,21 @@ def evaluate_model(
     workers: int = 12,
     record_dir: str | Path | None = None,
     quiet: bool = False,
+    config: AgentConfig | None = None,
 ) -> dict:
     model_path = str(Path(model_path).resolve())
+    recurrent = is_recurrent_model(model_path)
+    sensors = bool(config.ortam.gercekci_sensorler) if config is not None else recurrent
+    sensor_cfg = (config.sensorler.to_sim_world_dict() if config is not None else SensorSettings().to_sim_world_dict()) if sensors else None
+    geoms_10, geoms_5 = exam_geometries(sensors)
+
     rec_str = str(record_dir) if record_dir else ""
     tasks = []
 
     for preset in CPP_PRESETS:
-        for gi, spec in enumerate(EXAM_GEOMETRIES_10):
+        for gi, spec in enumerate(geoms_10):
             do_rec = bool(rec_str and gi in RECORD_GEOM_INDICES)
-            tasks.append((model_path, "cpp", preset, preset, spec, 500 + gi, rec_str, do_rec))
+            tasks.append((model_path, "cpp", preset, preset, spec, 500 + gi, rec_str, do_rec, sensors, sensor_cfg))
 
     iosm_models = []
     if iosm_dir and Path(iosm_dir).is_dir():
@@ -318,12 +328,13 @@ def evaluate_model(
             if cand.is_file():
                 iosm_models.append((preset, str(cand.resolve())))
         for preset, mp in iosm_models:
-            for gi, spec in enumerate(EXAM_GEOMETRIES_5):
-                tasks.append((model_path, "iosm", mp, f"iosm_{preset}", spec, 900 + gi, rec_str, False))
+            for gi, spec in enumerate(geoms_5):
+                tasks.append((model_path, "iosm", mp, f"iosm_{preset}", spec, 900 + gi, rec_str, False, sensors, sensor_cfg))
 
     t0 = time.time()
     if not quiet:
-        print(f"[Sinav] {Path(model_path).name} | {len(tasks)} mac (60 C++ + {len(iosm_models)*5} IOSM-Orta)", flush=True)
+        tag = "sensorlu" if sensors else "tam-bilgi"
+        print(f"[Sinav/{tag}] {Path(model_path).name} | {len(tasks)} mac (60 C++ + {len(iosm_models)*5} IOSM-Orta)", flush=True)
 
     results = []
     with ProcessPoolExecutor(max_workers=workers) as pool:
@@ -369,10 +380,11 @@ def evaluate_model(
 
     obs_chunks = [r["obs_samples"] for r in results if r.get("obs_samples") is not None]
     on_policy_obs = np.concatenate(obs_chunks, axis=0) if obs_chunks else None
-    xray = compute_model_xray(model_path, on_policy_obs=on_policy_obs, bc_model_path=DEFAULT_BC_MODEL)
+    xray = {} if recurrent else compute_model_xray(model_path, on_policy_obs=on_policy_obs, bc_model_path=DEFAULT_BC_MODEL)
 
     report = {
         "model": Path(model_path).name,
+        "sensors": sensors,
         "elapsed_s": round(time.time() - t0, 1),
         "cpp_60": _pack("cpp"),
         "iosm_30": _pack("iosm"),
@@ -389,11 +401,16 @@ def evaluate_mini(
     *,
     workers: int = 12,
     bc_model_path: str | Path = DEFAULT_BC_MODEL,
+    config: AgentConfig | None = None,
 ) -> dict:
-    """50k mini-degerlendirme: 12 gercek C++ maci (6 pilot x 2 geometri) + on-policy ag rontgeni (~25-30 sn)."""
+    """50k mini-degerlendirme: 12 gercek C++ maci (6 pilot x 2 geometri) + (MLP'de rontgen)."""
     model_path = str(Path(model_path).resolve())
+    recurrent = is_recurrent_model(model_path)
+    sensors = bool(config.ortam.gercekci_sensorler) if config is not None else recurrent
+    sensor_cfg = (config.sensorler.to_sim_world_dict() if config is not None else SensorSettings().to_sim_world_dict()) if sensors else None
+    geoms_10, _ = exam_geometries(sensors)
     tasks = [
-        (model_path, "cpp", preset, preset, EXAM_GEOMETRIES_10[gi], 500 + gi, "", False)
+        (model_path, "cpp", preset, preset, geoms_10[gi], 500 + gi, "", False, sensors, sensor_cfg)
         for preset in CPP_PRESETS
         for gi in RECORD_GEOM_INDICES
     ]
@@ -405,7 +422,7 @@ def evaluate_mini(
 
     obs_chunks = [r["obs_samples"] for r in results if r.get("obs_samples") is not None]
     on_policy_obs = np.concatenate(obs_chunks, axis=0) if obs_chunks else None
-    xray = compute_model_xray(model_path, on_policy_obs=on_policy_obs, bc_model_path=bc_model_path)
+    xray = {} if recurrent else compute_model_xray(model_path, on_policy_obs=on_policy_obs, bc_model_path=bc_model_path)
     return {
         "elapsed_s": round(time.time() - t0, 1),
         "cpp_12": _summarize_rows(results),
@@ -440,28 +457,32 @@ def format_report(report: dict) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="ajan_v5 60 C++ + 30 IOSM-Orta standart degerlendirme.")
+    parser = argparse.ArgumentParser(description="60 C++ + 30 IOSM-Orta standart degerlendirme (v5 ve v6).")
+    parser.add_argument("--config", type=Path, default=None, help="Opsiyonel yapilandirma YAML dosyasi.")
     parser.add_argument("--model", type=Path, required=True, help="Test edilecek SB3 PPO .zip modeli.")
-    parser.add_argument("--iosm-dir", type=Path, default=Path("ajanlar/ajan_v5/models/iosm"))
+    parser.add_argument("--iosm-dir", type=Path, default=None)
     parser.add_argument("--workers", type=int, default=12)
-    parser.add_argument("--record", action="store_true", help="Her C++ rakibinden 2 geometriyi insight'li olarak recordings/ajan_v5/ altina kaydet.")
-    parser.add_argument("--record-dir", type=Path, default=None, help="Ozel BVR-Viewer kayit klasoru (verilmezse recordings/ajan_v5/<etiket>).")
-    parser.add_argument("--out-dir", type=Path, default=None, help="karne.txt ve karne.json kayit klasoru.")
+    parser.add_argument("--record", action="store_true", help="Her C++ rakibinden 2 geometriyi BVR-Viewer icin kaydet.")
+    parser.add_argument("--record-dir", type=Path, default=None)
+    parser.add_argument("--out-dir", type=Path, default=None)
     args = parser.parse_args()
 
+    cfg = load_agent_config(args.config) if args.config else None
+    iosm_dir = args.iosm_dir or (cfg.iosm_klasoru if cfg else Path("ajanlar/ajan_v5/models/iosm"))
     stem = args.model.stem
+    rec_group = "ajan_v6" if (cfg and cfg.ortam.gercekci_sensorler) or is_recurrent_model(args.model) else "ajan_v5"
     if args.record_dir is not None:
         rec_dir = args.record_dir
     elif args.record:
         if stem == "bc_init":
-            rec_dir = Path(RECORDINGS_DIRECTORY) / "ajan_v5" / "01_bc_baslangic"
-        elif stem == "ajan_v5_final":
-            rec_dir = Path(RECORDINGS_DIRECTORY) / "ajan_v5" / args.model.parent.name / "final"
+            rec_dir = Path(RECORDINGS_DIRECTORY) / rec_group / "01_bc_baslangic"
+        elif stem.endswith("_final"):
+            rec_dir = Path(RECORDINGS_DIRECTORY) / rec_group / args.model.parent.name / "final"
         else:
-            rec_dir = Path(RECORDINGS_DIRECTORY) / "ajan_v5" / f"sinav_{stem}"
+            rec_dir = Path(RECORDINGS_DIRECTORY) / rec_group / f"sinav_{stem}"
     else:
         rec_dir = None
-    report = evaluate_model(args.model, iosm_dir=args.iosm_dir, workers=args.workers, record_dir=rec_dir)
+    report = evaluate_model(args.model, iosm_dir=iosm_dir, workers=args.workers, record_dir=rec_dir, config=cfg)
 
     if args.out_dir is not None:
         args.out_dir.mkdir(parents=True, exist_ok=True)

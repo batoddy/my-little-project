@@ -32,6 +32,7 @@ from otopilot_agent.env.actions import (
     build_actions,
 )
 from otopilot_agent.env.observation import ObservationState, build_observation
+from otopilot_agent.env.observation_sensor import SensorObservationState, build_sensor_observation
 from otopilot_agent.env.scenarios import (
     AMMO_COUNT,
     CPP_PRESETS,
@@ -119,6 +120,8 @@ class QuantizedCppController(Controller):
         dart_seed: int = 0,
         collect_transitions: bool = False,
         duration_s: float = DURATION_S,
+        sensors: bool = False,
+        dead_reckon_max_s: float = 30.0,
     ):
         self.aircraft_ids = (aircraft_id,)
         self.preset = preset
@@ -129,11 +132,14 @@ class QuantizedCppController(Controller):
         self.dart_rng = np.random.default_rng(dart_seed)
         self.collect_transitions = collect_transitions
         self.duration_s = duration_s
+        self.sensors = bool(sensors)
+        self.dead_reckon_max_s = float(dead_reckon_max_s)
 
         self.bridge = make_cpp_bridge(preset=preset, is_2d=is_2d, seed=seed, jitter_pct=jitter_pct)
         self.agent_pilot = AgentPilot(build_actions(), fire_cooldown_s=fire_cooldown_s, fire_confirm_steps=fire_confirm_steps)
         self.picture: Picture | None = None
         self.obs_state = ObservationState()
+        self.sensor_obs_state = SensorObservationState()
 
         self.last_turn_action = STRAIGHT_INDEX
         self.last_throttle_action = THROTTLE_COUNT - 1
@@ -146,10 +152,14 @@ class QuantizedCppController(Controller):
         aid = self.aircraft_ids[0]
         self.bridge.start(Message("hello", 0, dict(hello, available=[aid])), aid)
         aircraft_types = {a["id"]: a["type"] for a in hello["aircraft"]}
-        self.picture = Picture(AMMO_COUNT, aircraft_types)
+        self.picture = Picture(AMMO_COUNT, aircraft_types, dead_reckon_max_s=self.dead_reckon_max_s)
         self.picture.update(packets[aid], 0.0)
         self.obs_state.reset()
-        self.obs_state.update(self.picture)
+        self.sensor_obs_state.reset()
+        if self.sensors:
+            self.sensor_obs_state.update(self.picture)
+        else:
+            self.obs_state.update(self.picture)
         return {
             aid: ControllerInfo(
                 name=f"quantized_{self.preset}",
@@ -194,22 +204,39 @@ class QuantizedCppController(Controller):
                 time_frac = min(time_s / max(self.duration_s, 1.0), 1.0)
                 cd_frac = min(self.agent_pilot.cooldown_remaining_s(time_s) / max(self.fire_cooldown_s, 1.0), 1.0)
                 confirm_frac = min(self.agent_pilot.fire_request_streak / max(self.fire_confirm_steps, 1), 1.0)
-                obs = build_observation(
-                    self.picture,
-                    last_action=self.last_turn_action,
-                    action_count=ACTION_COUNT,
-                    time_fraction=time_frac,
-                    cooldown_fraction=cd_frac,
-                    can_fire_now=can_fire_now,
-                    fire_confirm_fraction=confirm_frac,
-                    last_throttle=self.last_throttle_action,
-                    throttle_count=THROTTLE_COUNT,
-                    obs_state=self.obs_state,
-                )
+                if self.sensors:
+                    obs = build_sensor_observation(
+                        self.picture,
+                        last_action=self.last_turn_action,
+                        action_count=ACTION_COUNT,
+                        time_fraction=time_frac,
+                        cooldown_fraction=cd_frac,
+                        can_fire_now=can_fire_now,
+                        fire_confirm_fraction=confirm_frac,
+                        last_throttle=self.last_throttle_action,
+                        throttle_count=THROTTLE_COUNT,
+                        obs_state=self.sensor_obs_state,
+                    )
+                else:
+                    obs = build_observation(
+                        self.picture,
+                        last_action=self.last_turn_action,
+                        action_count=ACTION_COUNT,
+                        time_fraction=time_frac,
+                        cooldown_fraction=cd_frac,
+                        can_fire_now=can_fire_now,
+                        fire_confirm_fraction=confirm_frac,
+                        last_throttle=self.last_throttle_action,
+                        throttle_count=THROTTLE_COUNT,
+                        obs_state=self.obs_state,
+                    )
                 label = np.array([turn_idx, thr_idx, fire_idx], dtype=np.int64)
                 self.transitions.append((obs, label, bool(can_fire_now)))
             else:
-                self.obs_state.update(self.picture)
+                if self.sensors:
+                    self.sensor_obs_state.update(self.picture)
+                else:
+                    self.obs_state.update(self.picture)
 
             # DART: cok kucuk olasılıkla bir adimlik komsu donus gurultusu (yalnizca BC veri toplarken)
             exec_turn, exec_thr, exec_fire = turn_idx, thr_idx, fire_idx
