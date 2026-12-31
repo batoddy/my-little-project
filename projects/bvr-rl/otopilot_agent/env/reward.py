@@ -1,19 +1,21 @@
-"""ajan_v5.1 sade 1-2-3 odul fonksiyonu + Ozgul Enerji PBRS.
+"""ajan_v5.3 1-2-3 odul fonksiyonu + Ozgul Enerji PBRS + Pitbull/Zikzak duzenleyici.
 
   1. Bolum sonu (Terminal):
        enemy_down   : +1.00  (+0.04 / rafta kalan fuze, yalniz galibiyette)
-       no_kill      : -0.20  (sure doldu, kimse dusmedi)
-       trade        : -0.85  (iki taraf da dustu)
-       hit          : -1.60  (mavi vuruldu / cakildi)
+       no_kill      : -0.40  (sure doldu veya winchester, kimse dusmedi)
+       trade        : -0.70  (iki taraf da dustu)
+       hit          : -1.10  (mavi vuruldu / cakildi)
   2. Adim-basi (Surekli):
        idle_step    : -0.0004 / adim (savunmayi cezalandirmadan pasif barisi kapatir)
        low_energy   : -0.004  / adim (yalniz Mach < 0.50 iken)
+       turn_reversal: -0.001  / adim (yalniz sol <-> sag dogrudan ters yone sicramada)
   3. Potansiyel (PBRS):
        F(s, s') = gamma * Phi(s') - Phi(s)
        Phi(gercek bitis) = 0; sure dolumunda (truncation) Phi sifirlanmaz.
        Phi_enerji(s) = w_E * clip((h_m + v_mps^2 / (2 * g)) / H_ref, 0, 1)
          w_E = 0.08, H_ref = 17000.0 m, gamma = 0.995
-  4. Olay odulu: Yok (pitbull / datalink odulu yok).
+  4. Kucuk Olay Odulu (somurulemez):
+       pitbull_bonus: +0.02  / fuze (bir fuze ilk kez pitbull oldugunda tek seferlik; maks +0.08)
 """
 from __future__ import annotations
 
@@ -33,12 +35,15 @@ REWARD_PARTS = (
     "vurulma",
     "zaman",
     "dusuk_enerji",
+    "zikzak",
+    "pitbull",
     "pbrs_enerji",
 )
 
 REWARD_GROUPS = {
     "sonuc": ("vurma", "fuze_tasarrufu", "vuramama", "takas", "vurulma"),
-    "surekli": ("zaman", "dusuk_enerji"),
+    "surekli": ("zaman", "dusuk_enerji", "zikzak"),
+    "olay": ("pitbull",),
     "potansiyel": ("pbrs_enerji",),
 }
 
@@ -47,12 +52,14 @@ REWARD_GROUPS = {
 class V5RewardConfig:
     enemy_down: float = 1.00
     missile_value: float = 0.04
-    no_kill: float = -0.20
-    trade: float = -0.85
-    hit: float = -1.60
+    no_kill: float = -0.40
+    trade: float = -0.70
+    hit: float = -1.10
     idle_step: float = -0.0004
     low_energy: float = -0.004
     low_mach_threshold: float = 0.50
+    turn_reversal: float = -0.001
+    pitbull_bonus: float = 0.02
     energy_weight: float = 0.08
     h_ref_m: float = 17000.0
     gamma: float = 0.995
@@ -80,11 +87,18 @@ def compute_step_reward(
     is_agent_down: bool,
     is_enemy_down: bool,
     is_episode_over: bool,
+    new_pitbull_count: int = 0,
+    is_turn_reversal: bool = False,
     cfg: V5RewardConfig = V5RewardConfig(),
 ) -> tuple[dict[str, float], float]:
     """Bir karar adiminin odul kalemlerini ve yeni Phi(s') degerini doner.
     Bolum bittiyse Phi(bitis) = 0 (Ng et al. 1999 PBRS kosulu)."""
     parts = {k: 0.0 for k in REWARD_PARTS}
+
+    if new_pitbull_count > 0:
+        parts["pitbull"] = new_pitbull_count * cfg.pitbull_bonus
+    if is_turn_reversal:
+        parts["zikzak"] = cfg.turn_reversal
 
     if is_episode_over:
         is_true_terminal = is_agent_down or is_enemy_down

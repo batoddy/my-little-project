@@ -208,18 +208,26 @@ def test_v5_reward_pbrs_telescope_and_terminals():
     assert phi_win == 0.0
 
     p_trade, phi_tr = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=True, is_enemy_down=True, is_episode_over=True, cfg=cfg)
-    assert math.isclose(p_trade["takas"], -0.85)
+    assert math.isclose(p_trade["takas"], cfg.trade)
     assert p_trade["fuze_tasarrufu"] == 0.0
     assert phi_tr == 0.0
 
     p_loss, phi_lo = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=True, is_enemy_down=False, is_episode_over=True, cfg=cfg)
-    assert math.isclose(p_loss["vurulma"], -1.60)
+    assert math.isclose(p_loss["vurulma"], cfg.hit)
     assert p_loss["fuze_tasarrufu"] == 0.0
     assert phi_lo == 0.0
 
     p_draw, phi_dr = compute_step_reward(phi_before=0.05, picture_after=pic, is_agent_down=False, is_enemy_down=False, is_episode_over=True, cfg=cfg)
-    assert math.isclose(p_draw["vuramama"], -0.20)
+    assert math.isclose(p_draw["vuramama"], cfg.no_kill)
     assert phi_dr > 0.0, "Sure dolumunda (truncation) Phi sifirlanmamali"
+
+    # 3. Pitbull + zikzak odul/ceza kontrolu
+    p_ev, _ = compute_step_reward(
+        phi_before=0.05, picture_after=pic, is_agent_down=False, is_enemy_down=False,
+        is_episode_over=False, new_pitbull_count=1, is_turn_reversal=True, cfg=cfg,
+    )
+    assert math.isclose(p_ev["pitbull"], cfg.pitbull_bonus)
+    assert math.isclose(p_ev["zikzak"], cfg.turn_reversal)
 
     # 3. Low energy penalty only below 0.50 Mach
     pic.own.mach = 0.45

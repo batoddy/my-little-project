@@ -33,13 +33,20 @@ from multi_pilot_controller import MultiPilotController
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NAMES, THROTTLE_COUNT, THROTTLE_NAMES
 from otopilot_agent.env.reward import REWARD_PARTS, V5RewardConfig, compute_step_reward, picture_energy_potential
 from otopilot_agent.v5.model_controller import STRAIGHT_INDEX, V5ModelController
-from otopilot_agent.v5.scenarios import CPP_PRESETS, DECISION_TICKS, EXAM_GEOMETRIES_5, EXAM_GEOMETRIES_10, build_scenario
+from otopilot_agent.v5.scenarios import (
+    CPP_PRESETS,
+    DECISION_TICKS,
+    EXAM_GEOMETRIES_5,
+    EXAM_GEOMETRIES_10,
+    build_scenario,
+    is_both_winchester,
+)
 from otopilot_agent.v5.xray_v5 import DEFAULT_BC_MODEL, compute_model_xray
 from simulator.recorder import Recorder
 from simulator.scenario import RECORDINGS_DIRECTORY
 from simulator.session import PROTOCOL_VERSION, Session
 
-# Kayit alinacak temsili geometriler: 0=30nm_headon (yakin kafa-kafaya), 7=50nm_cross_r (orta mesafe sag capraz)
+# Kayit alinacak temsili geometriler: 0=50nm_headon (kafa-kafaya), 7=75nm_cross_r (uzun mesafe sag capraz)
 RECORD_GEOM_INDICES = (0, 7)
 
 
@@ -79,6 +86,7 @@ def _run_eval_match(args):
         sess.start()
         phi = picture_energy_potential(ctrl_b.picture, reward_cfg)
         step_counter = 0
+        prev_pitbull_count = 0
         while not sess.is_over:
             sess.step()
             step_counter += 1
@@ -122,17 +130,24 @@ def _run_eval_match(args):
 
                 b_hp = float(sess.packets["blue"]["own"]["health"])
                 r_hp = float(sess.packets["red"]["own"]["health"])
+                winchester = is_both_winchester(sess.packets)
+                ep_done = sess.is_over or winchester
+                new_pit = len(b_pitbull_slots) - prev_pitbull_count
+                prev_pitbull_count = len(b_pitbull_slots)
                 parts, phi = compute_step_reward(
                     phi_before=phi,
                     picture_after=pic,
                     is_agent_down=(b_hp <= 0.0),
                     is_enemy_down=(r_hp <= 0.0),
-                    is_episode_over=sess.is_over,
+                    is_episode_over=ep_done,
+                    new_pitbull_count=new_pit,
                     cfg=reward_cfg,
                 )
                 for k, v in parts.items():
                     ep_reward_parts[k] = ep_reward_parts.get(k, 0.0) + float(v)
                 total_reward += sum(parts.values())
+                if winchester:
+                    break
 
         b_hp = float(sess.packets["blue"]["own"]["health"])
         r_hp = float(sess.packets["red"]["own"]["health"])

@@ -26,8 +26,9 @@ from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.vec_env import SubprocVecEnv
 
 from otopilot_agent.training.policy import MaskedActorCriticPolicy
-from otopilot_agent.v5.eval_v5 import evaluate_mini, evaluate_model, format_report
+from otopilot_agent.v5.eval_v5 import RECORD_GEOM_INDICES, _run_eval_match, evaluate_mini, evaluate_model, format_report
 from otopilot_agent.v5.report_v5 import generate_v5_report
+from otopilot_agent.v5.scenarios import EXAM_GEOMETRIES_10
 from otopilot_agent.v5.v5_env import V5CombatEnv
 from simulator.scenario import RECORDINGS_DIRECTORY
 
@@ -284,6 +285,7 @@ class V5MonitorCallback(BaseCallback):
             print(format_report(report), flush=True)
             if rec_dir:
                 print(f"  >> BVR-Viewer sinav kayitlari: {rec_dir}", flush=True)
+                self._record_self_play_samples(ckpt, rec_dir)
             (ckpt.with_suffix(".karne.json")).write_text(json.dumps(report, indent=2), encoding="utf-8")
 
             # Self-Play kalite kapisi: yalniz hayatta kalma ve odul esigini gecen modeller havuza girer
@@ -307,6 +309,19 @@ class V5MonitorCallback(BaseCallback):
 
             generate_v5_report(self.run_dir)
             self.next_eval_step += self.eval_interval
+
+    def _record_self_play_samples(self, ckpt: Path, rec_dir: Path) -> None:
+        """Self-Play havuzundaki en guncel rakibe (veya ilk checkpoint'te kendine) karsi 2 BVR-Viewer kaydi alir."""
+        sp_models = sorted(self.self_play_dir.glob("sp_*.zip"), key=lambda p: p.stat().st_mtime)
+        opp_zip = sp_models[-1] if sp_models else ckpt
+        opp_label = opp_zip.stem if sp_models else "mirror"
+        for gi in RECORD_GEOM_INDICES:
+            try:
+                _run_eval_match(
+                    (str(ckpt), "selfplay", str(opp_zip), f"selfplay_{opp_label}", EXAM_GEOMETRIES_10[gi], 900 + gi, str(rec_dir), True)
+                )
+            except Exception as exc:
+                print(f"  >> Self-Play kayit uyarisi ({opp_label}, geom={gi}): {exc}", flush=True)
 
         if self.mini_eval_interval > 0 and self.num_timesteps >= self.next_mini_step:
             while self.next_mini_step <= self.num_timesteps:

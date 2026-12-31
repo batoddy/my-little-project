@@ -17,7 +17,7 @@ agents:
     type: F16
     team: Blue
     ammo:                # slot sırasıyla: füze profili (data/missiles/<ad>.yaml): adet
-      aim120c5: 6
+      aim120c5: 4
     throttle: 0.45       # 0..0.5 normal güç, 0.5..1 art yakıcı
     spawn:               # lat/long/heading: derece (lat WGS84 jeodezik); alt: MSL metre; vel: m/s
       lat: 59.0
@@ -31,7 +31,7 @@ agents:
     type: F16
     team: Red
     ammo:
-      aim120c5: 6
+      aim120c5: 4
     throttle: 0.45
     spawn:
       lat: 60.2

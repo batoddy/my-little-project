@@ -36,6 +36,7 @@ from otopilot_agent.v5.scenarios import (
     FIRE_CONFIRM_STEPS,
     FIRE_COOLDOWN_S,
     build_scenario,
+    is_both_winchester,
     sample_train_geometry,
 )
 from simulator.session import Session
@@ -118,6 +119,7 @@ class V5CombatEnv(gym.Env):
         self.last_thr = THROTTLE_COUNT - 1
         self.enemy_tag = ""
         self.ep_reward_parts = {k: 0.0 for k in REWARD_PARTS}
+        self.pitbull_slots: set[int] = set()
         self.action_counter: Counter[int] = Counter()
 
     def _pfsp_weights(self, candidates: list[str]) -> list[float]:
@@ -201,6 +203,7 @@ class V5CombatEnv(gym.Env):
         self.last_turn = STRAIGHT_INDEX
         self.last_thr = THROTTLE_COUNT - 1
         self.ep_reward_parts = {k: 0.0 for k in REWARD_PARTS}
+        self.pitbull_slots.clear()
         self.action_counter.clear()
 
         return self._build_obs(), {"enemy": self.enemy_tag}
@@ -210,25 +213,38 @@ class V5CombatEnv(gym.Env):
         if not self.agent_pilot.can_fire_now(self.blue_ctrl.picture):
             fire_idx = 0
 
+        prev_side = -1 if self.last_turn < STRAIGHT_INDEX else (1 if self.last_turn > STRAIGHT_INDEX else 0)
+        curr_side = -1 if turn_idx < STRAIGHT_INDEX else (1 if turn_idx > STRAIGHT_INDEX else 0)
+        is_reversal = (prev_side != 0 and curr_side != 0 and prev_side != curr_side)
+
         self.agent_pilot.select(turn_idx, thr_idx, fire_idx)
         self.last_turn = turn_idx
         self.last_thr = thr_idx
         self.action_counter[turn_idx] += 1
 
+        new_pitbulls = 0
         for _ in range(DECISION_TICKS):
             if self.session.is_over:
                 break
             self.session.step()
+            for m in self.blue_ctrl.picture.own_missiles:
+                if m.is_pitbull and m.slot not in self.pitbull_slots:
+                    self.pitbull_slots.add(m.slot)
+                    new_pitbulls += 1
 
         # Son tick paketini Picture'a tazele
         self.blue_ctrl.picture.update(self.session.packets["blue"], self.session.time_s)
         self.agent_pilot.on_step(self.blue_ctrl.picture)
+        for m in self.blue_ctrl.picture.own_missiles:
+            if m.is_pitbull and m.slot not in self.pitbull_slots:
+                self.pitbull_slots.add(m.slot)
+                new_pitbulls += 1
 
         b_hp = float(self.session.packets["blue"]["own"]["health"])
         r_hp = float(self.session.packets["red"]["own"]["health"])
         is_agent_down = b_hp <= 0.0
         is_enemy_down = r_hp <= 0.0
-        is_over = self.session.is_over
+        is_over = self.session.is_over or is_both_winchester(self.session.packets)
 
         parts, self.phi = compute_step_reward(
             phi_before=self.phi,
@@ -236,6 +252,8 @@ class V5CombatEnv(gym.Env):
             is_agent_down=is_agent_down,
             is_enemy_down=is_enemy_down,
             is_episode_over=is_over,
+            new_pitbull_count=new_pitbulls,
+            is_turn_reversal=is_reversal,
             cfg=self.reward_cfg,
         )
         for k, v in parts.items():

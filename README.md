@@ -1,14 +1,13 @@
 # BVR Fight Project (`workspace-sade`)
 
-İki uçağın görüş ötesi (BVR) hava muharebesi için sadeleştirilmiş minimum çalışma alanı:
+İki uçağın görüş ötesi (BVR) hava muharebesi için sadeleştirilmiş çalışma alanı:
 
 - **Simülatör (`packages/bvr-sim`):** JSBSim F-16 + 10 NM aktif arayıcılı AIM-120C
 - **Protokol (`packages/bvr-protocol`):** Mesaj protokolü v3 ve kayıt spesifikasyonu v1 şemaları
-- **Python Pilotları (`packages/bvr-pilots`):** Aktif kurallı pilotlar (`pilot_v4.1`, `pilot_temel`) ve canlı operatör kontrolcüsü
-- **RL Çerçevesi (`projects/bvr-rl`):** 3-kafalı PPO (`turns`: `9` dönüş × `3` itki × `2` maskeli ateş), **80 girdili `bvr-gozlem-3`**, `+5 / -5 / -1` + kademeli ıska iadesi, 6 aşamalı müfredat
-- **C++ Otopilot (`projects/otopilot-cpp`):** TCP protokol v3 ile bağlanan kurallı FSM otopilot
-- **C++ Köprüsü (`packages/otopilot-bridge`):** C++ otopilotu TCP yerine süreç içinde (`otopilot_bridge.dll` + `ctypes`) çalıştıran adaptör
-- **Görüntüleyici (`BVR-Viewer`):** 2D/3D uçuş kayıt oynatıcı (3-kafalı ajan dağılım desteği) ve canlı operatör paneli
+- **Python Pilotları (`packages/bvr-pilots`):** Kurallı pilotlar (`pilot_v4.1`, `pilot_temel`) ve canlı operatör kontrolcüsü
+- **Çoklu C++ Otopilot (`projects/otopilot_cpp_multi_pilot`):** 6 farklı BVR arketipi (`standart_skate`, `kisa_skate`, `banzai`, `uzun_skate`, `flank_notcher`, `tuzak_kacan`), 2D/3D zarf ve süreç içi `otopilot_bridge.dll` köprüsü
+- **RL Çerçevesi (`projects/bvr-rl`):** `ajan_v5` — **129 ham girdili `tam-1` + Attention Pooling (`109`)**, 3-kafalı maskeli PPO (`9` dönüş × `3` itki × `2` ateş), BC → Kritik Isıtma → KL-Çapalı PFSP + 18 IOSM + 6 C++ hattı
+- **Görüntüleyici (`BVR-Viewer`):** 2D/3D uçuş kayıt oynatıcı (`"Ajan"` karar paneli desteği) ve canlı operatör paneli
 
 ---
 
@@ -17,9 +16,9 @@
 ### Gereksinimler
 
 - **Python 3.11** *(64-bit, `python --version` ile doğrula; kurarken "Add Python to PATH" işaretli olsun)*
-- *(Yalnız C++ otopilotu derleyeceksen)* **CMake ≥ 3.20** ve **MinGW-w64 (`g++`, C++17)**
+- **CMake ≥ 3.20** ve **MinGW-w64 (`g++`, C++17)** *(çoklu C++ otopilot `otopilot_bridge.dll` derlemesi için **zorunlu**)*
 
-> **İpucu:** Klasörü Türkçe karakter ve boşluk olmayan bir yola (ör. `C:\dev\workspace-sade`) koyup PowerShell'i bu klasörün içinde açman özellikle C++ derlemesinde sorun yaşamamanı sağlar.
+> **İpucu:** Klasörü Türkçe karakter ve boşluk olmayan bir yola (ör. `C:\dev\workspace-sade`) koyman C++ derlemesinde sorun yaşamamanı sağlar.
 
 ### Adım 1 — Sanal Ortam (`.venv`) Oluştur
 
@@ -38,107 +37,92 @@ python -m venv .venv
 
 ### Adım 3 — Yerel Paketleri Düzenlenebilir (`-e`) Olarak Kur
 
-Bu adım **zorunludur**; simülatör, pilotlar, protokol ve RL birbirini bu paketlerden görür ve `pilotlar/*.yaml` klasörü doğrudan kaynaktan okunur:
-
 ```powershell
 foreach ($p in "packages\bvr-protocol","packages\bvr-pilots","packages\bvr-sim","packages\otopilot-bridge","projects\bvr-rl") {
     .venv\Scripts\python.exe -m pip install --no-deps -e $p
 }
 ```
 
-### Adım 4 — Kurulumu Doğrula (Hızlı Test)
+### Adım 4 — Çoklu C++ Otopilotu Derle (**v5 Eğitimi İçin Zorunlu**)
+
+`*.dll` ve `build/` git'te tutulmadığı için yeni bilgisayarda bir kez derlenmelidir:
 
 ```powershell
-.venv\Scripts\python.exe -m pytest packages\bvr-protocol\tests packages\bvr-sim\simulator\tests packages\otopilot-bridge\tests -q
+cmake -S projects\otopilot_cpp_multi_pilot -B projects\otopilot_cpp_multi_pilot\build -G "MinGW Makefiles"
+cmake --build projects\otopilot_cpp_multi_pilot\build -j
 ```
 
-`otopilot-bridge` testleri C++'ın derlenmiş olmasını ister (`projects/otopilot-cpp/GELISTIRME.md`, Derleme); derlenmemişse atlanır.
+*(Klasör yolunda veya MinGW yolunda boşluk varsa 8.3 kısa yol kullan: `$T = "C:/Users/<kisa_ad>/tools/mingw64"; $env:PATH = "$T/bin;" + $env:PATH`)*
 
-RL ortamının da sorunsuz açıldığını tek satırda test et:
+Doğrulama:
 
 ```powershell
-.venv\Scripts\python.exe -c "from otopilot_agent.settings import load_common; from otopilot_agent.env.combat_env import CombatEnv; e = CombatEnv(load_common(), '1_atis'); o, _ = e.reset(seed=0); print('OK obs:', o.shape, 'act:', e.action_space.nvec)"
+& projects\otopilot_cpp_multi_pilot\build\maneuver_test.exe
+& projects\otopilot_cpp_multi_pilot\main.exe --list-presets
 ```
 
-Beklenen çıktı: `OK obs: (80,) act: [9 3 2]`
-
-### Adım 5 *(İsteğe Bağlı)* — C++ Otopilotu Derle
-
-Yalnızca C++ otopilotu çalıştıracaksan gerekir (TCP ile `--controller blue=tcp` ya da süreç içi köprüyle `blue=python:otopilot_bridge.controller:cpp_controller`):
+### Adım 5 — Kurulumu Doğrula (`pytest`)
 
 ```powershell
-cmake -S projects\otopilot-cpp -B projects\otopilot-cpp\build -G "MinGW Makefiles"
-cmake --build projects\otopilot-cpp\build
+.venv\Scripts\python.exe -m pytest projects\bvr-rl\tests\test_v5_core.py -v
 ```
 
-Çıktılar: `projects\otopilot-cpp\main.exe` (TCP istemcisi) ve `projects\otopilot-cpp\otopilot_bridge.dll` (süreç içi köprü) *(boşluklu klasör yolu / özel MinGW kurulumu için bkz. [projects/otopilot-cpp/GELISTIRME.md](projects/otopilot-cpp/GELISTIRME.md)).*
+Beklenen çıktı: **`7 passed`** (`tam-1` gözlem, Attention Pooling, tetik maskesi, PBRS + Pitbull/Zikzak ödülü, BC, `V5CombatEnv` + `KLAnchoredPPO`, Elo).
 
 ---
 
-## 2. Çalıştırma Komutları
+## 2. `ajan_v5` Çalıştırma Komutları
 
-Tüm komutlar **depo kökünden (`workspace-sade\`)** çalıştırılır. Kayıtlar otomatik olarak `recordings\` altına düşer.
+Tüm komutlar **depo kökünden (`workspace-sade\`)** çalıştırılır. Ayrıntılı adım adım sıra için: [ajanlar/ajan_v5/KOMUTLAR.md](ajanlar/ajan_v5/KOMUTLAR.md).
 
-### A) RL Eğitimi Başlatma
-
-6 aşamalı müfredat (`1_atis` → `3_savunma` → `4_bvr_temel` → `6_normal_dusman` → `7_normal_dusman_genel` → `8_self_play`):
+### A) PPO Eğitimi (Sıfırdan veya Checkpoint'ten Devam)
 
 ```powershell
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\run.py ilk_deney
+# Sıfırdan (50k Kritik Ön-Isıtma + 1M 2D PPO)
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py `
+  --bc-model ajanlar\ajan_v5\models\bc_init.zip `
+  --iosm-dir ajanlar\ajan_v5\models\iosm `
+  --run-dir ajanlar\ajan_v5\v5.3 `
+  --n-envs 14 --warmup-steps 50000 --total-steps 1000000 --eval-workers 12
+
+# Başka bilgisayarda 250k checkpoint'ten birebir devam (kalan 750k, KL 0.03 -> 0)
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\train_v5.py `
+  --bc-model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip `
+  --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip `
+  --iosm-dir ajanlar\ajan_v5\models\iosm `
+  --run-dir ajanlar\ajan_v5\v5.3 `
+  --n-envs 14 --warmup-steps 0 --total-steps 750000 `
+  --kl-beta 0.03 --kl-decay-steps 250000 `
+  --eval-workers 12 --overwrite
 ```
 
-- Çıktılar: `recordings\agent\ilk_deney\<aşama>\` (`modeller\best_model.zip`, `final_model.zip`, `ucuslar\`, `rapor.html`, `tensorboard\`).
-- Başlangıç modeli veya aşama listesini değiştirmek için: [projects/bvr-rl/otopilot_agent/run.py](projects/bvr-rl/otopilot_agent/run.py).
-- **TensorBoard ile canlı izleme** *(ikinci terminal)*:
-  ```powershell
-  .venv\Scripts\tensorboard.exe --logdir recordings\agent
-  ```
+- Canlı grafik & röntgen raporu: `ajanlar\ajan_v5\<versiyon>\rapor.html`
+- Çekirdek sayısı düşükse `--n-envs` ve `--eval-workers` değerlerini işlemcine göre düşür (ör. `8` veya `6`).
 
-### B) Eğitilmiş Modeli Değerlendirme (`eval.py`)
+### B) Standart Sınav (`60` C++ + `30` IOSM-Orta) & Elo Ligi
 
 ```powershell
-# 18 sabit hedef uçuşunda (target_exam.yaml) değerlendir
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval.py recordings\agent\ilk_deney\7_normal_dusman_genel\modeller\best_model.zip --mode target --red pilot_v4.1
+# Standart sınav + BVR-Viewer kayıtları
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\eval_v5.py `
+  --model ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip `
+  --iosm-dir ajanlar\ajan_v5\models\iosm --workers 12 --record
 
-# 24 bağımsız test uçuşunda değerlendir
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval.py recordings\agent\ilk_deney\7_normal_dusman_genel\modeller\best_model.zip --mode test --red pilot_v4.1
-
-# Model vs Model değerlendirme
-.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\eval.py <model1.zip> --red model:<model2.zip>
+# Checkpoint'ler + 6 C++ Elo ligi
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\elo_v5.py `
+  --mode league --models ajanlar\ajan_v5\models\bc_init.zip ajanlar\ajan_v5\v5.3\checkpoints\*.zip --workers 12
 ```
 
-### C) Simülatörde Tek Uçuş (Model, Kurallı Pilot, C++, Operatör)
+### C) Tek Maç Hızlı İzleme (~5 sn, BVR-Viewer `"Ajan"` Paneliyle)
 
 ```powershell
-# 1) RL modeli vs kurallı pilot (pilot_v4.1)
-.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_pilot --controller blue=model:<model.zip> --controller red=pilot:pilot_v4.1
+# Model vs C++
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\watch_v5.py `
+  --blue ajanlar\ajan_v5\v5.3\checkpoints\ajan_v5_250k.zip --red cpp:banzai --name izle_test
 
-# 2) RL modeli vs RL modeli
-.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_rl --controller blue=model:<model1.zip> --controller red=model:<model2.zip>
-
-# 3) RL modeli vs C++ otopilot (2 terminal gerekir)
-# Terminal 1:
-.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_cpp --controller blue=model:<model.zip> --controller red=tcp
-# Terminal 2:
-projects\otopilot-cpp\main.exe --aircraft red
-
-# 4) C++ vs C++ (3 terminal gerekir)
-# Terminal 1:
-.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name cpp_vs_cpp --range 30 --controller blue=tcp --controller red=tcp
-# Terminal 2:
-projects\otopilot-cpp\main.exe --aircraft blue
-# Terminal 3:
-projects\otopilot-cpp\main.exe --aircraft red
-
-# 3b ve 4b) Aynısı süreç içi C++ köprüsüyle (tek terminal; main.exe gerekmez, kararlar TCP ile birebir aynı)
-.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name rl_vs_cpp --controller blue=model:<model.zip> --controller red=python:otopilot_bridge.controller:cpp_controller
-.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --name cpp_vs_cpp --range 30 --controller blue=python:otopilot_bridge.controller:cpp_controller --controller red=python:otopilot_bridge.controller:cpp_controller
-
-# 5) İnsan operatör (mavi) vs kurallı pilot (kırmızı)
-# Terminal 1:
-.venv\Scripts\python.exe BVR-Viewer\viewer.py --mode control
-# Terminal 2:
-.venv\Scripts\python.exe packages\bvr-sim\simulator\main.py --live --controller blue=operator --controller red=pilot:pilot_v4.1
+# Model vs Model (Self-Play)
+.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\v5\watch_v5.py `
+  --blue ajanlar\ajan_v5\v5.2\checkpoints\ajan_v5_250k.zip `
+  --red ajanlar\ajan_v5\v5.2\checkpoints\ajan_v5_1003k.zip --name sp_250k_vs_1003k
 ```
 
 ### D) Uçuş Kayıtlarını Görüntüleme (`BVR-Viewer`)
@@ -151,24 +135,23 @@ Tarayıcıda **`http://127.0.0.1:8765`** adresini aç.
 
 ---
 
-## 3. Klasör Düzeni ve Önemli Belgeler
+## 3. Önemli Belgeler & Klasörler
 
-| Yol                                                                                               | Açıklama                                                                                                                |
-| ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| [projects/bvr-rl/KOD_HARITASI.md](projects/bvr-rl/KOD_HARITASI.md)                                 | Ödül, MLP/PPO, girdi ve çıktının kodda tam olarak nerede ayarlandığı                                             |
-| [projects/bvr-rl/otopilot_agent/AJAN_REFERANS.md](projects/bvr-rl/otopilot_agent/AJAN_REFERANS.md) | 80 girdinin tek tek indeksi/ölçeği, `9×3×2` eylem uzayı, 15 kalemli ödül havuzu ve müfredat tablosu            |
-| [projects/bvr-rl/otopilot_agent/KIRMIZI_PILOT.md](projects/bvr-rl/otopilot_agent/KIRMIZI_PILOT.md) | Kırmızı kurallı pilotların manevra ve atış kuralları                                                              |
-| [packages/bvr-sim/simulator/README.md](packages/bvr-sim/simulator/README.md)                       | Simülatör CLI seçenekleri ve Python API                                                                                |
-| [packages/bvr-pilots/README.md](packages/bvr-pilots/README.md)                                     | Python pilot kütüphanesi ve [pilot dosyaları](packages/bvr-pilots/pilotlar/README.md) (`pilot_v4.1`, `pilot_temel`) |
-| [packages/bvr-protocol/README.md](packages/bvr-protocol/README.md)                                 | Protokol v3 ve kayıt spesifikasyonu v1                                                                                   |
-| [BVR-Viewer/README.md](BVR-Viewer/README.md)                                                       | Görüntüleyici kullanımı                                                                                              |
-| [projects/otopilot-cpp/README.md](projects/otopilot-cpp/README.md)                                 | C++ otopilot mimarisi                                                                                                     |
-| [packages/otopilot-bridge/README.md](packages/otopilot-bridge/README.md)                           | C++ otopilotu süreç içinde kullanmak: sim, Python betiği, oturumsuz (taklit verisi, gölge mod)                             |
+| Yol | Açıklama |
+|---|---|
+| [ajanlar/ajan_v5/KOMUTLAR.md](ajanlar/ajan_v5/KOMUTLAR.md) | `ajan_v5` baştan sona uygulama sırasıyla komut rehberi |
+| [ajanlar/YAPILACAKLAR.md](ajanlar/YAPILACAKLAR.md) | Yol haritası (`bvr-rl` temizlik, Kızılelma, sensörlü faz, 3D) |
+| [ajanlar/ajan_v5/v5.0/ingredients.md](ajanlar/ajan_v5/v5.0/ingredients.md) | Kilitli `v5` mimari, `129` girdi tablosu ve ödül tasarımı |
+| [ajanlar/ajan_v5/v5.2/ingredients.md](ajanlar/ajan_v5/v5.2/ingredients.md) | `v5.2` koşu sonuçları ve uçuş analizi |
+| [ajanlar/ajan_v5/v5.3/ingredients.md](ajanlar/ajan_v5/v5.3/ingredients.md) | `v5.3` (`50–90 NM`, `900 s`, winchester, pitbull/zikzak) reçetesi |
+| [projects/otopilot_cpp_multi_pilot/PILOT_TIPLERI.md](projects/otopilot_cpp_multi_pilot/PILOT_TIPLERI.md) | 6 farklı C++ pilot arketipinin taktik ve parametre özeti |
+| [packages/bvr-sim/simulator/README.md](packages/bvr-sim/simulator/README.md) | Simülatör CLI ve Python API |
+| [BVR-Viewer/README.md](BVR-Viewer/README.md) | Görüntüleyici kullanımı |
 
 ---
 
 ## 4. Sık Karşılaşılan Sorunlar
 
-- **`ModuleNotFoundError: No module named 'simulator'` / `'bvr_pilots'` / `'otopilot_agent'`:** Adım 3'teki editable (`pip install --no-deps -e`) kurulumunu `.venv\Scripts\python.exe` ile tekrar çalıştır ve komutları daima `.venv\Scripts\python.exe` üzerinden çağır.
-- **Paralel eğitimde Windows çekirdek sayısı (`n_envs`):** `projects\bvr-rl\otopilot_agent\common.yaml` içindeki `n_envs: 14` değeri bilgisayarındaki fiziksel/mantıksal çekirdek sayısından büyükse kendi işlemcine göre düşür (ör. `8` veya `6`).
-- **Eski modellerin yüklenmemesi:** Bu çalışma alanı temiz **80 girdili (`bvr-gozlem-3`)** ve **3-kafalı (`9×3×2`)** yapıdadır; farklı girdi boyutlu eski modeller açılmaz.
+- **`otopilot_bridge.dll` bulunamadı / yüklenemedi:** Adım 4'teki `otopilot_cpp_multi_pilot` CMake derlemesini çalıştır; MinGW `bin\` klasörünün `PATH`'te olduğundan emin ol.
+- **`ModuleNotFoundError` (`simulator`, `bvr_pilots`, `otopilot_agent`):** Adım 3'teki `pip install --no-deps -e` kurulumunu `.venv\Scripts\python.exe` ile tekrar çalıştır.
+- **Paralel çekirdek sayısı (`--n-envs`, `--eval-workers`):** Yeni bilgisayardaki CPU çekirdek sayısına göre düşür veya artır.

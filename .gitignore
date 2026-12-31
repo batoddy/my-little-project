@@ -35,11 +35,14 @@ compile_commands.json
 *.exe
 
 # ── RL eğitim çıktıları ─────────────────────────────────────
-# Modeller, tensorboard ve uçuş kayıtları recordings/ altına yazılır
+# Modeller (.zip ~3.5 MB) git ile taşınır; büyük BC ham verileri ve uçuş kayıtları dışarıda kalır
 recordings/
 tensorboard/
 runs/
 wandb/
+bc_data/
+*.npz
+_mini_tmp.zip
 
 # ── Yerel gizli bilgiler ────────────────────────────────────
 .env
