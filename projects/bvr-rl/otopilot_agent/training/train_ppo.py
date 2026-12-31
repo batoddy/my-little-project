@@ -34,6 +34,7 @@ __all__ = ["KLAnchoredPPO", "RecurrentKLAsymmetricPPO", "V5MonitorCallback", "se
 
 def _make_env_fn(iosm_dir, sp_dir, pfsp_file, seed, cfg: AgentConfig | None):
     def _init():
+        torch.set_num_threads(1)
         return V5CombatEnv(iosm_dir=iosm_dir, self_play_dir=sp_dir, pfsp_stats_file=pfsp_file, seed=seed, config=cfg)
     return _init
 

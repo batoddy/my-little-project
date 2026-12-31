@@ -21,6 +21,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
+import torch
 
 from bvr_pilots import engagement
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NAMES, THROTTLE_COUNT, THROTTLE_NAMES
@@ -128,6 +129,10 @@ def _rename_recording(record_dir: Path, src_name: str, opp_label: str, geom_tag:
         if dst_dir.exists():
             shutil.rmtree(dst_dir, ignore_errors=True)
         src_dir.rename(dst_dir)
+
+
+def _init_worker() -> None:
+    torch.set_num_threads(1)
 
 
 def _run_eval_match(args):
@@ -337,7 +342,7 @@ def evaluate_model(
         print(f"[Sinav/{tag}] {Path(model_path).name} | {len(tasks)} mac (60 C++ + {len(iosm_models)*5} IOSM-Orta)", flush=True)
 
     results = []
-    with ProcessPoolExecutor(max_workers=workers) as pool:
+    with ProcessPoolExecutor(max_workers=workers, initializer=_init_worker) as pool:
         futs = [pool.submit(_run_eval_match, t) for t in tasks]
         done = 0
         for fut in as_completed(futs):
@@ -416,7 +421,7 @@ def evaluate_mini(
     ]
     t0 = time.time()
     results = []
-    with ProcessPoolExecutor(max_workers=min(workers, len(tasks))) as pool:
+    with ProcessPoolExecutor(max_workers=min(workers, len(tasks)), initializer=_init_worker) as pool:
         for fut in as_completed([pool.submit(_run_eval_match, t) for t in tasks]):
             results.append(fut.result())
 

@@ -31,6 +31,8 @@ from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
+import torch
+
 from otopilot_agent.env.config import SensorSettings, load_agent_config
 from otopilot_agent.eval.model_controller import STRAIGHT_INDEX, V5ModelController, is_recurrent_model
 from otopilot_agent.env.scenarios import (
@@ -51,6 +53,10 @@ def _make_controller(side: str, spec: dict, seed: int):
     if spec["kind"] == "cpp":
         return make_cpp_controller(side, preset=spec["target"], is_2d=True, seed=seed, jitter_pct=0.0)
     return V5ModelController(side, spec["target"], deterministic=True, record_insights=False)
+
+
+def _init_worker() -> None:
+    torch.set_num_threads(1)
 
 
 def _run_elo_match(task):
@@ -419,7 +425,7 @@ def main():
     print(f"Elo ({args.mode}): {len(all_specs)} ajan, {len(tasks)} mac basliyor (workers={args.workers})...", flush=True)
     t0 = time.time()
     results = []
-    with ProcessPoolExecutor(max_workers=args.workers) as ex:
+    with ProcessPoolExecutor(max_workers=args.workers, initializer=_init_worker) as ex:
         futs = [ex.submit(_run_elo_match, t) for t in tasks]
         done = 0
         for fut in as_completed(futs):
