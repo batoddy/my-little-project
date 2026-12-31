@@ -1,0 +1,1007 @@
+{
+  "format": "bvr-recording",
+  "format_version": "1.0",
+  "protocol": "3.0",
+  "producer": {
+    "name": "bvr-sim",
+    "version": "0.1"
+  },
+  "created_at": "2026-12-31T04:58:52",
+  "snapshots": 7201,
+  "events": 50,
+  "coordinates": {
+    "latitude_reference": "WGS84 geodetic",
+    "longitude_reference": "WGS84",
+    "altitude_reference": "WGS84 ellipsoid height",
+    "note": "Başlangıç enlemi ic/lat-geod-deg'e yazılır; lat_deg ile senaryo enlemi aynı referanstadır."
+  },
+  "conversions": "irtifa ft; hız kt; NED hızları ft/s → kt; komut irtifası m → ft; kanallar kendi birimiyle",
+  "columns": {
+    "time_s": {
+      "source": "uçağın JSBSim saati",
+      "unit": "s"
+    },
+    "lat_deg": {
+      "source": "position/lat-geod-deg",
+      "unit": "deg",
+      "scale": 1.0,
+      "missile_source": "füze ECEF → WGS84 jeodezik"
+    },
+    "lon_deg": {
+      "source": "position/long-gc-deg",
+      "unit": "deg",
+      "scale": 1.0,
+      "missile_source": "aynı"
+    },
+    "alt_ft": {
+      "source": "position/h-sl-ft",
+      "unit": "ft",
+      "scale": 1.0,
+      "missile_source": "elipsoid yüksekliği"
+    },
+    "roll_deg": {
+      "source": "attitude/phi-deg",
+      "unit": "deg",
+      "scale": 1.0,
+      "missile_source": "nokta kütle: 0"
+    },
+    "pitch_deg": {
+      "source": "attitude/theta-deg",
+      "unit": "deg",
+      "scale": 1.0,
+      "missile_source": "uçuş yolu açısı"
+    },
+    "yaw_deg": {
+      "source": "attitude/psi-deg",
+      "unit": "deg",
+      "scale": 1.0,
+      "missile_source": "iz açısı"
+    },
+    "mach": {
+      "source": "velocities/mach",
+      "unit": "-",
+      "scale": 1.0,
+      "missile_source": "ISA ses hızına göre"
+    },
+    "tas_kt": {
+      "source": "velocities/vtrue-kts",
+      "unit": "kt",
+      "scale": 1.0,
+      "missile_source": "hız (hava durgun)"
+    },
+    "vel_north_kt": {
+      "source": "velocities/v-north-fps",
+      "unit": "kt",
+      "scale": 0.5924838012958963,
+      "missile_source": "NED hız"
+    },
+    "vel_east_kt": {
+      "source": "velocities/v-east-fps",
+      "unit": "kt",
+      "scale": 0.5924838012958963,
+      "missile_source": "NED hız"
+    },
+    "vel_down_kt": {
+      "source": "velocities/v-down-fps",
+      "unit": "kt",
+      "scale": 0.5924838012958963,
+      "missile_source": "NED hız"
+    },
+    "load_factor_g": {
+      "source": "forces/load-factor",
+      "unit": "-",
+      "scale": 1.0,
+      "missile_source": "güdüm yükü (hıza dik)"
+    },
+    "fuel_lb": {
+      "source": "propulsion/total-fuel-lbs",
+      "unit": "lb",
+      "scale": 1.0
+    },
+    "cmd_heading_deg": {
+      "source": "dış uçuş komutu",
+      "unit": "deg"
+    },
+    "cmd_alt_ft": {
+      "source": "dış uçuş komutu",
+      "unit": "ft"
+    },
+    "cmd_throttle_norm": {
+      "source": "dış uçuş komutu",
+      "unit": "-"
+    },
+    "cmd_g_limit": {
+      "source": "dış uçuş komutu",
+      "unit": "g"
+    },
+    "cmd_mode": {
+      "source": "dış uçuş komutu",
+      "unit": "-"
+    },
+    "cmd_bank_deg": {
+      "source": "dış uçuş komutu",
+      "unit": "deg"
+    },
+    "cmd_g": {
+      "source": "dış uçuş komutu",
+      "unit": "g"
+    },
+    "missile_time_s": {
+      "unit": "s",
+      "missile_source": "füzenin uçuş süresi; atışta 0"
+    },
+    "guidance_mode": {
+      "unit": "-",
+      "missile_source": "none / datalink / inertial / seeker"
+    },
+    "is_locked": {
+      "unit": "-",
+      "missile_source": "hedefe kilitli mi (1/0): datalink ya da seeker"
+    },
+    "is_pitbull": {
+      "unit": "-",
+      "missile_source": "kendi arayıcısına geçti mi (1/0); bir kez 1 olunca kalır"
+    }
+  },
+  "simulation": {
+    "engine": "JSBSim",
+    "physics_dt_s": 0.008333333333333333,
+    "aircraft_control_time_step": 10
+  },
+  "scenario": {
+    "world": {
+      "duration_s": 600.0,
+      "sleep_s": 0.0,
+      "physics_steps_per_tick": 10,
+      "sensors": false
+    },
+    "connection": {
+      "host": "127.0.0.1",
+      "port": 6000
+    },
+    "agents": {
+      "blue": {
+        "name": "KZL",
+        "type": "F16",
+        "team": "Blue",
+        "ammo": {
+          "aim120c5": 4
+        },
+        "throttle": 0.45,
+        "spawn": {
+          "lat": 59.0,
+          "long": 18.0,
+          "alt": 10000.0,
+          "vel": 300.0,
+          "heading": 0.0
+        }
+      },
+      "red": {
+        "name": "Hostile",
+        "type": "F16",
+        "team": "Red",
+        "ammo": {
+          "aim120c5": 4
+        },
+        "throttle": 0.45,
+        "spawn": {
+          "lat": 59.5,
+          "long": 18.0,
+          "alt": 10000.0,
+          "vel": 300.0,
+          "heading": 180.0
+        }
+      }
+    }
+  },
+  "live": null,
+  "objects": [
+    {
+      "id": "blue",
+      "kind": "aircraft",
+      "name": "KZL",
+      "team": "Blue",
+      "type": "F16",
+      "model": "F-16",
+      "model_hint": "f16",
+      "ammo": 4,
+      "file": "objects/blue.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "fuel_lb",
+        "cmd_heading_deg",
+        "cmd_alt_ft",
+        "cmd_throttle_norm",
+        "cmd_g_limit",
+        "cmd_mode",
+        "cmd_bank_deg",
+        "cmd_g"
+      ]
+    },
+    {
+      "id": "blue/missile/0",
+      "kind": "missile",
+      "name": "KZL-0",
+      "team": "Blue",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "blue",
+      "slot": 0,
+      "file": "objects/~533375710611a32dceff9c7f63b8bc9c32eb74f76c71b624d7d1cf2a322d3b72.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    },
+    {
+      "id": "blue/missile/1",
+      "kind": "missile",
+      "name": "KZL-1",
+      "team": "Blue",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "blue",
+      "slot": 1,
+      "file": "objects/~809c4c2174613677c2782a9220747f0eab2232d8ab97987af0dd7c8d6f931aab.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    },
+    {
+      "id": "blue/missile/2",
+      "kind": "missile",
+      "name": "KZL-2",
+      "team": "Blue",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "blue",
+      "slot": 2,
+      "file": "objects/~447cc240b3a7421d1b70f5abe4eab60fbeccb28793aeed26cde5bcfdc2dc965f.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    },
+    {
+      "id": "blue/missile/3",
+      "kind": "missile",
+      "name": "KZL-3",
+      "team": "Blue",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "blue",
+      "slot": 3,
+      "file": "objects/~75468f1edaaec91cd2ba05724b23e3bf4217660a534df591f437611c573a0680.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    },
+    {
+      "id": "red",
+      "kind": "aircraft",
+      "name": "Hostile",
+      "team": "Red",
+      "type": "F16",
+      "model": "F-16",
+      "model_hint": "f16",
+      "ammo": 4,
+      "file": "objects/red.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "fuel_lb",
+        "cmd_heading_deg",
+        "cmd_alt_ft",
+        "cmd_throttle_norm",
+        "cmd_g_limit",
+        "cmd_mode",
+        "cmd_bank_deg",
+        "cmd_g"
+      ]
+    },
+    {
+      "id": "red/missile/0",
+      "kind": "missile",
+      "name": "Hostile-0",
+      "team": "Red",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "red",
+      "slot": 0,
+      "file": "objects/~76f7c3f93ef2fb8d6232e3cef399edafb88eed9939ae2984db39863b6c7a1a1c.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    },
+    {
+      "id": "red/missile/1",
+      "kind": "missile",
+      "name": "Hostile-1",
+      "team": "Red",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "red",
+      "slot": 1,
+      "file": "objects/~fe777cadc896c4ceccc4158bfb58773364a5668e9454d415f65732d6f0de90f0.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    },
+    {
+      "id": "red/missile/2",
+      "kind": "missile",
+      "name": "Hostile-2",
+      "team": "Red",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "red",
+      "slot": 2,
+      "file": "objects/~66949edf85159fd34aa5ef5d3fdd7ad40d5a8efec3f0e781909e46160f2f769a.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    },
+    {
+      "id": "red/missile/3",
+      "kind": "missile",
+      "name": "Hostile-3",
+      "team": "Red",
+      "type": "aim120c5",
+      "model": "AIM-120 AMRAAM",
+      "model_hint": "aim120",
+      "carrier": "red",
+      "slot": 3,
+      "file": "objects/~73198aa32f9124fd2274e59fa6077ce666aec7fe5c5990c1612afc41f26504bb.csv",
+      "columns": [
+        "time_s",
+        "lat_deg",
+        "lon_deg",
+        "alt_ft",
+        "roll_deg",
+        "pitch_deg",
+        "yaw_deg",
+        "mach",
+        "tas_kt",
+        "vel_north_kt",
+        "vel_east_kt",
+        "vel_down_kt",
+        "load_factor_g",
+        "missile_time_s",
+        "guidance_mode",
+        "is_locked",
+        "is_pitbull"
+      ]
+    }
+  ],
+  "controllers": {
+    "blue": {
+      "name": "ajan_v5_752k",
+      "kind": "rl",
+      "version": "v5.0"
+    },
+    "red": {
+      "name": "otopilot-multi (kisa_skate, 2D)",
+      "kind": "cpp",
+      "version": "multi-pilot-1.0"
+    }
+  },
+  "annotations": {
+    "blue": {
+      "file": "annotations/blue.csv",
+      "rows": 7200,
+      "channels": [
+        {
+          "key": "state",
+          "type": "text",
+          "label": "Durum",
+          "group": "karar"
+        },
+        {
+          "key": "phase",
+          "type": "text",
+          "label": "Manevra",
+          "group": "karar"
+        },
+        {
+          "key": "decision",
+          "type": "text",
+          "label": "Karar",
+          "group": "karar"
+        },
+        {
+          "key": "agent_prob",
+          "type": "distribution",
+          "options": [
+            "sol 4g",
+            "sol 3g",
+            "sol 2g",
+            "sol 1.5g",
+            "düz",
+            "sağ 1.5g",
+            "sağ 2g",
+            "sağ 3g",
+            "sağ 4g"
+          ],
+          "label": "Manevra olasılıkları",
+          "group": "olasılık"
+        },
+        {
+          "key": "agent_throttle_prob",
+          "type": "distribution",
+          "options": [
+            "rölanti",
+            "orta",
+            "askeri"
+          ],
+          "label": "İtki olasılıkları",
+          "group": "olasılık"
+        },
+        {
+          "key": "agent_fire_prob",
+          "type": "percent",
+          "label": "at",
+          "group": "olasılık"
+        },
+        {
+          "key": "agent_fire_request",
+          "type": "flag",
+          "label": "At isteği",
+          "group": "ajan"
+        },
+        {
+          "key": "agent_value",
+          "type": "number",
+          "label": "Beklenti",
+          "group": "ajan"
+        },
+        {
+          "key": "agent_reward_vurma",
+          "type": "number",
+          "label": "ödül: vurma",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_reward_fuze_tasarrufu",
+          "type": "number",
+          "label": "ödül: fuze_tasarrufu",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_reward_vuramama",
+          "type": "number",
+          "label": "ödül: vuramama",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_reward_takas",
+          "type": "number",
+          "label": "ödül: takas",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_reward_vurulma",
+          "type": "number",
+          "label": "ödül: vurulma",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_reward_zaman",
+          "type": "number",
+          "label": "ödül: zaman",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_reward_dusuk_enerji",
+          "type": "number",
+          "label": "ödül: dusuk_enerji",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_reward_pbrs_enerji",
+          "type": "number",
+          "label": "ödül: pbrs_enerji",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_step_reward",
+          "type": "number",
+          "label": "step_reward",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_return",
+          "type": "number",
+          "label": "return",
+          "group": "ödül"
+        },
+        {
+          "key": "agent_maneuver_inputs_text",
+          "type": "text",
+          "label": "agent_maneuver_inputs_text",
+          "group": "ajan"
+        },
+        {
+          "key": "agent_throttle_inputs_text",
+          "type": "text",
+          "label": "agent_throttle_inputs_text",
+          "group": "ajan"
+        },
+        {
+          "key": "agent_fire_inputs_text",
+          "type": "text",
+          "label": "agent_fire_inputs_text",
+          "group": "ajan"
+        },
+        {
+          "key": "wez_min_range_nm",
+          "type": "number",
+          "unit": "NM",
+          "label": "WEZ en az",
+          "group": "angajman"
+        },
+        {
+          "key": "enemy_in_my_wez",
+          "type": "flag",
+          "label": "Düşman WEZ'imde",
+          "group": "angajman"
+        },
+        {
+          "key": "me_in_enemy_wez",
+          "type": "flag",
+          "label": "Ben düşman WEZ'inde",
+          "group": "angajman"
+        },
+        {
+          "key": "wez_max_range_nm",
+          "type": "ring",
+          "unit": "NM",
+          "label": "WEZ",
+          "group": "geometri",
+          "center": "self",
+          "style": "wez"
+        },
+        {
+          "key": "stern_wez_nm",
+          "type": "ring",
+          "unit": "NM",
+          "label": "Stern WEZ",
+          "group": "geometri",
+          "center": "target",
+          "style": "stern_wez"
+        },
+        {
+          "key": "nez_nm",
+          "type": "ring",
+          "unit": "NM",
+          "label": "NEZ",
+          "group": "geometri",
+          "center": "target",
+          "style": "nez"
+        },
+        {
+          "key": "mar_nm",
+          "type": "ring",
+          "unit": "NM",
+          "label": "MAR",
+          "group": "geometri",
+          "center": "target",
+          "style": "mar"
+        },
+        {
+          "key": "dr_nm",
+          "type": "ring",
+          "unit": "NM",
+          "label": "DR",
+          "group": "geometri",
+          "center": "target",
+          "style": "dr"
+        },
+        {
+          "key": "dor_nm",
+          "type": "ring",
+          "unit": "NM",
+          "label": "DOR",
+          "group": "geometri",
+          "center": "target",
+          "style": "dor"
+        }
+      ]
+    },
+    "red": {
+      "file": "annotations/red.csv",
+      "rows": 7200,
+      "channels": [
+        {
+          "group": "karar",
+          "key": "target_id",
+          "label": "Hedef",
+          "type": "text"
+        },
+        {
+          "group": "karar",
+          "key": "state",
+          "label": "Durum",
+          "type": "text"
+        },
+        {
+          "group": "karar",
+          "key": "phase",
+          "label": "Manevra",
+          "type": "text"
+        },
+        {
+          "group": "karar",
+          "key": "decision",
+          "label": "Karar",
+          "type": "text"
+        },
+        {
+          "group": "angajman",
+          "key": "range_2d_nm",
+          "label": "Menzil (yatay)",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "range_3d_nm",
+          "label": "Menzil",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "ata_deg",
+          "label": "ATA",
+          "type": "number",
+          "unit": "deg"
+        },
+        {
+          "group": "angajman",
+          "key": "aspect_deg",
+          "label": "Aspect",
+          "type": "number",
+          "unit": "deg"
+        },
+        {
+          "group": "angajman",
+          "key": "bearing_deg",
+          "label": "Kerteriz",
+          "type": "number",
+          "unit": "deg"
+        },
+        {
+          "group": "angajman",
+          "key": "rate_of_closure_kt",
+          "label": "Yaklaşma hızı",
+          "type": "number",
+          "unit": "kt"
+        },
+        {
+          "group": "angajman",
+          "key": "enemy_closing_kt",
+          "label": "Düşmanın yaklaşma hızı",
+          "type": "number",
+          "unit": "kt"
+        },
+        {
+          "group": "angajman",
+          "key": "los_north_nm",
+          "label": "Görüş hattı kuzey",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "los_east_nm",
+          "label": "Görüş hattı doğu",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "los_down_nm",
+          "label": "Görüş hattı aşağı",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "a_pole_nm",
+          "label": "A-pole",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "f_pole_nm",
+          "label": "F-pole",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "wez_min_range_nm",
+          "label": "WEZ en az",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "angajman",
+          "key": "enemy_in_my_wez",
+          "label": "Düşman WEZ'imde",
+          "type": "flag"
+        },
+        {
+          "group": "angajman",
+          "key": "me_in_enemy_wez",
+          "label": "Ben düşman WEZ'inde",
+          "type": "flag"
+        },
+        {
+          "center": "self",
+          "group": "geometri",
+          "key": "wez_max_range_nm",
+          "label": "WEZ",
+          "style": "wez",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "center": "target",
+          "group": "geometri",
+          "key": "stern_wez_nm",
+          "label": "Stern WEZ",
+          "style": "stern_wez",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "center": "target",
+          "group": "geometri",
+          "key": "nez_nm",
+          "label": "NEZ",
+          "style": "nez",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "center": "target",
+          "group": "geometri",
+          "key": "mar_nm",
+          "label": "MAR",
+          "style": "mar",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "center": "target",
+          "group": "geometri",
+          "key": "dr_nm",
+          "label": "DR",
+          "style": "dr",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "center": "target",
+          "group": "geometri",
+          "key": "dor_nm",
+          "label": "DOR",
+          "style": "dor",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "center": "target",
+          "group": "geometri",
+          "key": "tr_nm",
+          "label": "TR",
+          "style": "tr",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "center": "target",
+          "group": "geometri",
+          "key": "msr_nm",
+          "label": "MSR",
+          "style": "msr",
+          "type": "ring",
+          "unit": "NM"
+        },
+        {
+          "group": "geometri",
+          "key": "radar_range_nm",
+          "label": "Radar menzili",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "geometri",
+          "key": "radar_gimbal_deg",
+          "label": "Radar yarım açısı",
+          "type": "number",
+          "unit": "deg"
+        },
+        {
+          "center": "self",
+          "group": "geometri",
+          "half_angle_key": "radar_gimbal_deg",
+          "key": "radar",
+          "label": "Radar",
+          "range_key": "radar_range_nm",
+          "type": "cone"
+        },
+        {
+          "group": "tehdit",
+          "key": "threat_range_nm",
+          "label": "Tehdit füzesi menzili",
+          "type": "number",
+          "unit": "NM"
+        },
+        {
+          "group": "tehdit",
+          "key": "threat_mach",
+          "label": "Tehdit füzesi Mach",
+          "type": "number"
+        },
+        {
+          "group": "tehdit",
+          "key": "threat_pitbull",
+          "label": "Tehdit pitbull",
+          "type": "flag"
+        },
+        {
+          "group": "tehdit",
+          "key": "pitbull_missile_slots",
+          "label": "Pitbull füze slotları",
+          "type": "json"
+        }
+      ]
+    }
+  },
+  "files": {
+    "events": "events.jsonl"
+  }
+}

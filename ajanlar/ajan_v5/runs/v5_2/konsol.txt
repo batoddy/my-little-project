@@ -1,0 +1,304 @@
+
+==============================================================================
+Baslangic : 2026-12-30 22:45:42
+Komut     : projects\bvr-rl\otopilot_agent\v5\train_v5.py --bc-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\runs\v5_2 --n-envs 14 --warmup-steps 50000 --total-steps 1000000 --eval-workers 12
+Ayarlar   : run_dir=ajanlar\ajan_v5\runs\v5_2 | bc=ajanlar\ajan_v5\models\bc_init.zip | n_envs=14 | lr=0.00015 | ent=0.002 | warmup=50,000 | total=1,000,000 | kl=0.06->0.0 (500,000) | sp_gate=(hay>=65.0%, odul>=-0.60) | record_eval=True
+==============================================================================
+
+=== ASAMA 2: Kritik On-Isitma (50,000 karar, aktor donuk) ===
+[   7168] A2-WARM | son  16 blm (top    16): dus %12.5 hay % 87.5 ber %75.0 | odul -0.43 atis 2.7 duz %50.5 | KL=0.060 |    51 kr/s | 2.3 dk
+[  14336] A2-WARM | son  43 blm (top    43): dus % 9.3 hay % 95.3 ber %86.0 | odul -0.37 atis 3.0 duz %49.7 | KL=0.059 |    49 kr/s | 4.8 dk
+[  21504] A2-WARM | son  70 blm (top    70): dus %11.4 hay % 97.1 ber %85.7 | odul -0.32 atis 2.8 duz %50.9 | KL=0.058 |    49 kr/s | 7.3 dk
+[  28672] A2-WARM | son  91 blm (top    91): dus %12.1 hay % 97.8 ber %85.7 | odul -0.29 atis 2.7 duz %50.5 | KL=0.057 |    49 kr/s | 9.7 dk
+[  35840] A2-WARM | son 118 blm (top   118): dus %10.2 hay % 98.3 ber %88.1 | odul -0.31 atis 2.8 duz %50.6 | KL=0.057 |    50 kr/s | 12.0 dk
+[  43008] A2-WARM | son 145 blm (top   145): dus %11.0 hay % 98.6 ber %87.6 | odul -0.29 atis 2.8 duz %50.8 | KL=0.056 |    49 kr/s | 14.6 dk
+[  50176] A2-WARM | son 160 blm (top   169): dus %10.0 hay % 99.4 ber %89.4 | odul -0.30 atis 2.8 duz %51.0 | KL=0.055 |    49 kr/s | 17.1 dk
+
+=== ASAMA 3: 2D PPO (1,000,000 karar, lr=0.00015, ent=0.002, KL 0.06 -> 0.0 ilk 500,000) ===
+[   7168] A3-PPO | son  19 blm (top    19): dus %26.3 hay %100.0 ber %73.7 | odul -0.06 atis 2.6 duz %49.1 | KL=0.054 |    52 kr/s | 2.3 dk
+[  14336] A3-PPO | son  48 blm (top    48): dus %18.8 hay %100.0 ber %81.2 | odul -0.17 atis 2.7 duz %51.2 | KL=0.059 |    52 kr/s | 4.6 dk
+[  21504] A3-PPO | son  76 blm (top    76): dus %22.4 hay %100.0 ber %77.6 | odul -0.12 atis 2.6 duz %52.8 | KL=0.058 |    51 kr/s | 7.0 dk
+[  28672] A3-PPO | son 101 blm (top   101): dus %21.8 hay % 98.0 ber %76.2 | odul -0.15 atis 2.6 duz %51.6 | KL=0.057 |    44 kr/s | 10.8 dk
+
+==============================================================================
+Baslangic : 2026-12-31 01:16:19
+Komut     : projects\bvr-rl\otopilot_agent\v5\train_v5.py --bc-model ajanlar\ajan_v5\runs\v5_2\after_warmup.zip --kl-ref-model ajanlar\ajan_v5\models\bc_init.zip --iosm-dir ajanlar\ajan_v5\models\iosm --run-dir ajanlar\ajan_v5\runs\v5_2 --n-envs 14 --warmup-steps 0 --total-steps 1000000 --eval-workers 12 --overwrite
+Ayarlar   : run_dir=ajanlar\ajan_v5\runs\v5_2 | bc=ajanlar\ajan_v5\runs\v5_2\after_warmup.zip | n_envs=14 | lr=0.00015 | ent=0.002 | warmup=0 | total=1,000,000 | kl=0.06->0.0 (500,000) | sp_gate=(hay>=65.0%, odul>=-0.60) | record_eval=True
+==============================================================================
+
+
+=== ASAMA 3: 2D PPO (1,000,000 karar, lr=0.00015, ent=0.002, KL 0.06 -> 0.0 ilk 500,000) ===
+[   7168] A3-PPO | son  16 blm (top    16): dus %12.5 hay % 87.5 ber %75.0 | odul -0.43 atis 2.7 duz %50.5 | KL=0.060 |    69 kr/s | 1.7 dk
+[  14336] A3-PPO | son  44 blm (top    44): dus %11.4 hay % 95.5 ber %84.1 | odul -0.34 atis 2.9 duz %50.1 | KL=0.059 |    67 kr/s | 3.6 dk
+[  21504] A3-PPO | son  71 blm (top    71): dus % 9.9 hay % 97.2 ber %87.3 | odul -0.33 atis 3.0 duz %49.3 | KL=0.058 |    66 kr/s | 5.4 dk
+[  28672] A3-PPO | son  91 blm (top    91): dus % 9.9 hay % 97.8 ber %87.9 | odul -0.32 atis 3.0 duz %48.8 | KL=0.057 |    66 kr/s | 7.3 dk
+[  35840] A3-PPO | son 119 blm (top   119): dus %12.6 hay % 98.3 ber %85.7 | odul -0.28 atis 2.9 duz %48.6 | KL=0.057 |    66 kr/s | 9.0 dk
+[  43008] A3-PPO | son 149 blm (top   149): dus %14.1 hay % 97.3 ber %83.2 | odul -0.27 atis 2.9 duz %48.4 | KL=0.056 |    66 kr/s | 10.8 dk
+[  50176] A3-PPO | son 160 blm (top   174): dus %15.0 hay % 97.5 ber %82.5 | odul -0.26 atis 2.9 duz %48.4 | KL=0.055 |    66 kr/s | 12.6 dk
+  >> [MINI-SINAV 50k | 12 C++ (32s)] dus % 8.3 olm % 0.0 odul -0.30 | KL_donus=0.055 BC_fark=%3.1
+[  57344] A3-PPO | son 160 blm (top   201): dus %16.2 hay % 97.5 ber %81.2 | odul -0.24 atis 2.8 duz %48.4 | KL=0.054 |    64 kr/s | 15.0 dk
+[  64512] A3-PPO | son 160 blm (top   233): dus %18.1 hay % 96.9 ber %78.8 | odul -0.22 atis 2.8 duz %48.6 | KL=0.053 |    65 kr/s | 16.7 dk
+[  71680] A3-PPO | son 160 blm (top   256): dus %21.9 hay % 96.9 ber %75.0 | odul -0.17 atis 2.6 duz %50.0 | KL=0.052 |    65 kr/s | 18.4 dk
+[  78848] A3-PPO | son 160 blm (top   285): dus %20.6 hay % 96.9 ber %76.2 | odul -0.18 atis 2.7 duz %49.8 | KL=0.051 |    65 kr/s | 20.2 dk
+[  86016] A3-PPO | son 160 blm (top   313): dus %20.6 hay % 97.5 ber %76.9 | odul -0.17 atis 2.7 duz %50.4 | KL=0.051 |    65 kr/s | 22.0 dk
+[  93184] A3-PPO | son 160 blm (top   335): dus %20.6 hay % 98.1 ber %77.5 | odul -0.16 atis 2.6 duz %51.2 | KL=0.050 |    65 kr/s | 23.7 dk
+[ 100352] A3-PPO | son 160 blm (top   363): dus %20.6 hay % 98.1 ber %77.5 | odul -0.16 atis 2.6 duz %51.7 | KL=0.049 |    65 kr/s | 25.5 dk
+  >> [MINI-SINAV 100k | 12 C++ (29s)] dus %16.7 olm % 8.3 odul -0.32 | KL_donus=0.147 BC_fark=%4.9
+[ 107520] A3-PPO | son 160 blm (top   391): dus %18.8 hay % 98.8 ber %80.0 | odul -0.18 atis 2.7 duz %52.0 | KL=0.048 |    64 kr/s | 27.8 dk
+[ 114688] A3-PPO | son 160 blm (top   414): dus %15.6 hay % 98.1 ber %82.5 | odul -0.23 atis 2.9 duz %50.6 | KL=0.047 |    65 kr/s | 29.6 dk
+[ 121856] A3-PPO | son 160 blm (top   439): dus %16.9 hay % 98.8 ber %81.9 | odul -0.22 atis 2.9 duz %51.0 | KL=0.046 |    65 kr/s | 31.3 dk
+[ 129024] A3-PPO | son 160 blm (top   466): dus %13.8 hay % 98.8 ber %85.0 | odul -0.26 atis 2.9 duz %50.8 | KL=0.045 |    65 kr/s | 33.0 dk
+[ 136192] A3-PPO | son 160 blm (top   492): dus %13.8 hay % 98.8 ber %85.0 | odul -0.26 atis 3.0 duz %50.6 | KL=0.045 |    65 kr/s | 34.8 dk
+[ 143360] A3-PPO | son 160 blm (top   515): dus %12.5 hay % 98.8 ber %86.2 | odul -0.27 atis 3.0 duz %50.6 | KL=0.044 |    65 kr/s | 36.6 dk
+[ 150528] A3-PPO | son 160 blm (top   541): dus %11.9 hay % 98.8 ber %86.9 | odul -0.28 atis 3.0 duz %50.7 | KL=0.043 |    65 kr/s | 38.3 dk
+  >> [MINI-SINAV 150k | 12 C++ (30s)] dus % 8.3 olm % 0.0 odul -0.31 | KL_donus=0.167 BC_fark=%7.7
+[ 157696] A3-PPO | son 160 blm (top   566): dus %10.6 hay % 99.4 ber %88.8 | odul -0.29 atis 2.9 duz %51.2 | KL=0.042 |    65 kr/s | 40.6 dk
+[ 164864] A3-PPO | son 160 blm (top   591): dus %10.6 hay % 99.4 ber %88.8 | odul -0.29 atis 2.9 duz %51.8 | KL=0.041 |    65 kr/s | 42.4 dk
+[ 172032] A3-PPO | son 160 blm (top   618): dus %11.2 hay % 98.8 ber %87.5 | odul -0.29 atis 2.8 duz %52.2 | KL=0.040 |    65 kr/s | 44.0 dk
+[ 179200] A3-PPO | son 160 blm (top   644): dus %14.4 hay % 98.8 ber %84.4 | odul -0.25 atis 2.8 duz %52.2 | KL=0.039 |    65 kr/s | 45.7 dk
+[ 186368] A3-PPO | son 160 blm (top   671): dus %15.0 hay % 98.1 ber %83.1 | odul -0.25 atis 2.8 duz %52.9 | KL=0.038 |    65 kr/s | 47.5 dk
+[ 193536] A3-PPO | son 160 blm (top   697): dus %16.9 hay % 98.8 ber %81.9 | odul -0.22 atis 2.9 duz %52.8 | KL=0.038 |    65 kr/s | 49.3 dk
+[ 200704] A3-PPO | son 160 blm (top   720): dus %18.8 hay % 98.8 ber %80.0 | odul -0.19 atis 2.9 duz %53.0 | KL=0.037 |    65 kr/s | 51.2 dk
+  >> [MINI-SINAV 200k | 12 C++ (31s)] dus %16.7 olm % 0.0 odul -0.21 | KL_donus=0.149 BC_fark=%4.4
+[ 207872] A3-PPO | son 160 blm (top   750): dus %17.5 hay % 98.1 ber %80.6 | odul -0.21 atis 3.0 duz %52.9 | KL=0.036 |    65 kr/s | 53.6 dk
+[ 215040] A3-PPO | son 160 blm (top   772): dus %16.2 hay % 98.8 ber %82.5 | odul -0.22 atis 3.1 duz %52.8 | KL=0.035 |    65 kr/s | 55.4 dk
+[ 222208] A3-PPO | son 160 blm (top   796): dus %14.4 hay % 98.8 ber %84.4 | odul -0.25 atis 3.1 duz %52.8 | KL=0.034 |    65 kr/s | 57.2 dk
+[ 229376] A3-PPO | son 160 blm (top   828): dus %12.5 hay % 98.8 ber %86.2 | odul -0.27 atis 3.1 duz %51.8 | KL=0.033 |    65 kr/s | 59.0 dk
+[ 236544] A3-PPO | son 160 blm (top   850): dus %13.8 hay % 98.8 ber %85.0 | odul -0.25 atis 3.1 duz %52.6 | KL=0.032 |    65 kr/s | 60.8 dk
+[ 243712] A3-PPO | son 160 blm (top   876): dus %15.0 hay % 98.8 ber %83.8 | odul -0.24 atis 3.1 duz %52.9 | KL=0.032 |    65 kr/s | 62.5 dk
+[ 250880] A3-PPO | son 160 blm (top   902): dus %13.8 hay % 97.5 ber %83.8 | odul -0.27 atis 3.1 duz %53.0 | KL=0.031 |    65 kr/s | 64.3 dk
+
+=== V5 KARNE: ajan_v5_250k.zip (182.3s) ===
+
+--- ANA SINAV — 6 GERCEK C++ (60 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+banzai               |  10 |  90.0 |   0.0 |   0.0 |  10.0 | 3.10 |  29.0 | 100.0 | 1.06 |  +0.76 |  55.9
+flank_notcher        |  10 |  10.0 |   0.0 |   0.0 |  90.0 | 3.70 |   2.7 |  97.3 | 1.03 |  -0.30 |  54.1
+kisa_skate           |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.50 |   0.0 | 100.0 | 1.12 |  -0.42 |  68.8
+standart_skate       |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 4.00 |   0.0 |  97.5 | 1.02 |  -0.42 |  52.8
+tuzak_kacan          |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.90 |   0.0 |  71.8 | 1.06 |  -0.43 |  56.2
+uzun_skate           |  10 |  10.0 |   0.0 |   0.0 |  90.0 | 2.20 |   4.5 |  63.6 | 1.05 |  -0.30 |  56.9
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  60 |  18.3 |   0.0 |   0.0 |  81.7 | 3.40 |   5.4 |  89.7 | 1.06 |  -0.19 |  57.4
+
+--- ILERLEME NABZI — IOSM-ORTA (30 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+iosm_banzai          |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 3.00 |   0.0 | 100.0 | 1.11 |  -0.42 |  66.7
+iosm_flank_notcher   |   5 |  40.0 |   0.0 |   0.0 |  60.0 | 1.40 |  28.6 | 100.0 | 1.10 |  +0.14 |  64.7
+iosm_kisa_skate      |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 3.60 |   0.0 |  88.9 | 1.12 |  -0.42 |  64.9
+iosm_standart_skate  |   5 |  20.0 |   0.0 |   0.0 |  80.0 | 3.60 |   5.6 | 100.0 | 1.03 |  -0.15 |  56.7
+iosm_tuzak_kacan     |   5 |  40.0 |   0.0 |   0.0 |  60.0 | 3.40 |  11.8 | 100.0 | 1.06 |  +0.04 |  58.8
+iosm_uzun_skate      |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 3.00 |   0.0 |  93.3 | 1.04 |  -0.41 |  59.3
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  30 |  16.7 |   0.0 |   0.0 |  83.3 | 3.00 |   5.6 |  96.7 | 1.08 |  -0.20 |  61.9
+
+  >> BVR-Viewer sinav kayitlari: C:\Users\batuh\Desktop\Projelerim\BVR-Angajman-Sade\my-little-project\recordings\ajan_v5\v5_2\ppo_250k
+  >> Self-Play kalite kapisi GECILDI (hay %100.0 >= %65, odul -0.19 >= -0.60) -> sp_250k.zip
+[ 258048] A3-PPO | son 160 blm (top   929): dus %14.4 hay % 98.1 ber %83.8 | odul -0.26 atis 3.2 duz %52.8 | KL=0.030 |    62 kr/s | 69.2 dk
+[ 265216] A3-PPO | son 160 blm (top   953): dus %13.1 hay % 98.1 ber %85.0 | odul -0.28 atis 3.3 duz %52.9 | KL=0.029 |    62 kr/s | 70.9 dk
+[ 272384] A3-PPO | son 160 blm (top   977): dus %12.5 hay % 98.8 ber %86.2 | odul -0.28 atis 3.3 duz %53.5 | KL=0.028 |    63 kr/s | 72.6 dk
+[ 279552] A3-PPO | son 160 blm (top  1007): dus %12.5 hay % 97.5 ber %85.0 | odul -0.29 atis 3.4 duz %52.7 | KL=0.027 |    62 kr/s | 74.5 dk
+[ 286720] A3-PPO | son 160 blm (top  1033): dus %11.2 hay % 97.5 ber %86.2 | odul -0.31 atis 3.5 duz %52.7 | KL=0.026 |    62 kr/s | 76.5 dk
+[ 293888] A3-PPO | son 160 blm (top  1059): dus %11.9 hay % 98.8 ber %86.9 | odul -0.28 atis 3.5 duz %53.9 | KL=0.026 |    63 kr/s | 78.3 dk
+[ 301056] A3-PPO | son 160 blm (top  1086): dus %13.1 hay % 98.8 ber %85.6 | odul -0.26 atis 3.5 duz %55.1 | KL=0.025 |    63 kr/s | 80.1 dk
+  >> [MINI-SINAV 301k | 12 C++ (27s)] dus %16.7 olm % 0.0 odul -0.19 | KL_donus=0.188 BC_fark=%5.1
+[ 308224] A3-PPO | son 160 blm (top  1113): dus %16.2 hay % 98.1 ber %81.9 | odul -0.23 atis 3.5 duz %55.5 | KL=0.024 |    62 kr/s | 82.8 dk
+[ 315392] A3-PPO | son 160 blm (top  1142): dus %17.5 hay % 98.8 ber %81.2 | odul -0.20 atis 3.5 duz %56.2 | KL=0.023 |    62 kr/s | 84.7 dk
+[ 322560] A3-PPO | son 160 blm (top  1166): dus %15.0 hay % 99.4 ber %84.4 | odul -0.23 atis 3.5 duz %56.8 | KL=0.022 |    62 kr/s | 86.9 dk
+[ 329728] A3-PPO | son 160 blm (top  1190): dus %15.0 hay % 99.4 ber %84.4 | odul -0.23 atis 3.6 duz %56.6 | KL=0.021 |    62 kr/s | 89.2 dk
+[ 336896] A3-PPO | son 160 blm (top  1217): dus %15.6 hay % 99.4 ber %83.8 | odul -0.22 atis 3.6 duz %56.6 | KL=0.020 |    62 kr/s | 91.3 dk
+[ 344064] A3-PPO | son 160 blm (top  1243): dus %13.8 hay % 99.4 ber %85.6 | odul -0.25 atis 3.6 duz %56.5 | KL=0.020 |    61 kr/s | 93.4 dk
+[ 351232] A3-PPO | son 160 blm (top  1268): dus %11.9 hay % 99.4 ber %87.5 | odul -0.27 atis 3.5 duz %56.5 | KL=0.019 |    61 kr/s | 95.6 dk
+  >> [MINI-SINAV 351k | 12 C++ (36s)] dus %16.7 olm % 0.0 odul -0.19 | KL_donus=0.303 BC_fark=%7.0
+[ 358400] A3-PPO | son 160 blm (top  1291): dus %12.5 hay % 99.4 ber %86.9 | odul -0.26 atis 3.5 duz %56.3 | KL=0.018 |    61 kr/s | 98.3 dk
+[ 365568] A3-PPO | son 160 blm (top  1318): dus %10.6 hay % 99.4 ber %88.8 | odul -0.29 atis 3.5 duz %56.0 | KL=0.017 |    61 kr/s | 100.5 dk
+[ 372736] A3-PPO | son 160 blm (top  1344): dus %10.6 hay % 99.4 ber %88.8 | odul -0.29 atis 3.4 duz %55.6 | KL=0.016 |    61 kr/s | 102.7 dk
+[ 379904] A3-PPO | son 160 blm (top  1368): dus %11.2 hay % 99.4 ber %88.1 | odul -0.28 atis 3.4 duz %55.1 | KL=0.015 |    60 kr/s | 104.7 dk
+[ 387072] A3-PPO | son 160 blm (top  1396): dus %13.1 hay % 99.4 ber %86.2 | odul -0.26 atis 3.4 duz %53.9 | KL=0.014 |    60 kr/s | 106.9 dk
+[ 394240] A3-PPO | son 160 blm (top  1419): dus %12.5 hay % 99.4 ber %86.9 | odul -0.26 atis 3.4 duz %53.0 | KL=0.014 |    60 kr/s | 109.0 dk
+[ 401408] A3-PPO | son 160 blm (top  1445): dus %10.6 hay %100.0 ber %89.4 | odul -0.28 atis 3.5 duz %52.9 | KL=0.013 |    60 kr/s | 111.1 dk
+  >> [MINI-SINAV 401k | 12 C++ (35s)] dus % 8.3 olm % 0.0 odul -0.31 | KL_donus=0.418 BC_fark=%9.1
+[ 408576] A3-PPO | son 160 blm (top  1471): dus %10.6 hay % 99.4 ber %88.8 | odul -0.29 atis 3.4 duz %52.5 | KL=0.012 |    60 kr/s | 113.8 dk
+[ 415744] A3-PPO | son 160 blm (top  1493): dus %11.2 hay % 99.4 ber %88.1 | odul -0.28 atis 3.4 duz %53.1 | KL=0.011 |    60 kr/s | 115.8 dk
+[ 422912] A3-PPO | son 160 blm (top  1521): dus % 8.8 hay % 99.4 ber %90.6 | odul -0.31 atis 3.3 duz %53.2 | KL=0.010 |    60 kr/s | 118.0 dk
+[ 430080] A3-PPO | son 160 blm (top  1545): dus % 9.4 hay % 99.4 ber %90.0 | odul -0.30 atis 3.4 duz %52.7 | KL=0.009 |    60 kr/s | 120.0 dk
+[ 437248] A3-PPO | son 160 blm (top  1570): dus %10.6 hay % 99.4 ber %88.8 | odul -0.29 atis 3.3 duz %52.2 | KL=0.008 |    60 kr/s | 122.1 dk
+[ 444416] A3-PPO | son 160 blm (top  1600): dus %12.5 hay % 99.4 ber %86.9 | odul -0.26 atis 3.3 duz %51.5 | KL=0.008 |    60 kr/s | 124.2 dk
+[ 451584] A3-PPO | son 160 blm (top  1624): dus %12.5 hay % 99.4 ber %86.9 | odul -0.26 atis 3.3 duz %51.1 | KL=0.007 |    60 kr/s | 126.2 dk
+  >> [MINI-SINAV 451k | 12 C++ (36s)] dus %16.7 olm % 0.0 odul -0.18 | KL_donus=0.985 BC_fark=%13.7
+[ 458752] A3-PPO | son 160 blm (top  1651): dus %16.2 hay %100.0 ber %83.8 | odul -0.21 atis 3.3 duz %49.6 | KL=0.006 |    59 kr/s | 129.0 dk
+[ 465920] A3-PPO | son 160 blm (top  1677): dus %18.1 hay %100.0 ber %81.9 | odul -0.18 atis 3.3 duz %48.3 | KL=0.005 |    59 kr/s | 131.1 dk
+[ 473088] A3-PPO | son 160 blm (top  1703): dus %16.9 hay %100.0 ber %83.1 | odul -0.19 atis 3.2 duz %47.3 | KL=0.004 |    59 kr/s | 133.2 dk
+[ 480256] A3-PPO | son 160 blm (top  1729): dus %15.0 hay % 99.4 ber %84.4 | odul -0.23 atis 3.2 duz %47.1 | KL=0.003 |    59 kr/s | 135.4 dk
+[ 487424] A3-PPO | son 160 blm (top  1754): dus %13.8 hay % 99.4 ber %85.6 | odul -0.25 atis 3.3 duz %46.0 | KL=0.002 |    59 kr/s | 137.6 dk
+[ 494592] A3-PPO | son 160 blm (top  1779): dus %13.1 hay % 98.8 ber %85.6 | odul -0.26 atis 3.2 duz %45.8 | KL=0.002 |    59 kr/s | 139.7 dk
+[ 501760] A3-PPO | son 160 blm (top  1806): dus %13.1 hay % 98.8 ber %85.6 | odul -0.26 atis 3.1 duz %45.5 | KL=0.001 |    59 kr/s | 141.8 dk
+
+=== V5 KARNE: ajan_v5_501k.zip (199.4s) ===
+
+--- ANA SINAV — 6 GERCEK C++ (60 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+banzai               |  10 |  30.0 |   0.0 |   0.0 |  70.0 | 1.50 |  20.0 |  93.3 | 1.06 |  -0.00 |  49.5
+flank_notcher        |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.60 |   0.0 |  86.1 | 1.01 |  -0.42 |  52.1
+kisa_skate           |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 2.00 |   0.0 | 100.0 | 1.08 |  -0.42 |  62.0
+standart_skate       |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.30 |   0.0 |  97.0 | 1.01 |  -0.42 |  46.6
+tuzak_kacan          |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.10 |   0.0 |  77.4 | 1.01 |  -0.42 |  54.6
+uzun_skate           |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.10 |   0.0 |  80.6 | 0.99 |  -0.42 |  46.9
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  60 |   5.0 |   0.0 |   0.0 |  95.0 | 2.77 |   1.8 |  88.0 | 1.03 |  -0.35 |  52.0
+
+--- ILERLEME NABZI — IOSM-ORTA (30 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+iosm_banzai          |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 2.80 |   0.0 |  85.7 | 1.08 |  -0.42 |  64.5
+iosm_flank_notcher   |   5 |  20.0 |   0.0 |   0.0 |  80.0 | 1.40 |  14.3 | 100.0 | 1.14 |  -0.15 |  71.0
+iosm_kisa_skate      |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 3.20 |   0.0 | 100.0 | 1.06 |  -0.41 |  57.7
+iosm_standart_skate  |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 3.80 |   0.0 |  94.7 | 0.99 |  -0.42 |  50.5
+iosm_tuzak_kacan     |   5 |  40.0 |   0.0 |   0.0 |  60.0 | 2.20 |  18.2 | 100.0 | 1.07 |  +0.08 |  57.7
+iosm_uzun_skate      |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 1.60 |   0.0 | 100.0 | 1.18 |  -0.42 |  78.1
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  30 |  10.0 |   0.0 |   0.0 |  90.0 | 2.50 |   4.0 |  96.0 | 1.09 |  -0.29 |  63.2
+
+  >> BVR-Viewer sinav kayitlari: C:\Users\batuh\Desktop\Projelerim\BVR-Angajman-Sade\my-little-project\recordings\ajan_v5\v5_2\ppo_501k
+  >> Self-Play kalite kapisi GECILDI (hay %100.0 >= %65, odul -0.35 >= -0.60) -> sp_501k.zip
+[ 508928] A3-PPO | son 160 blm (top  1828): dus %10.0 hay % 98.1 ber %88.1 | odul -0.31 atis 3.2 duz %44.9 | KL=0.000 |    58 kr/s | 147.3 dk
+[ 516096] A3-PPO | son 160 blm (top  1854): dus % 9.4 hay % 98.1 ber %88.8 | odul -0.32 atis 3.2 duz %45.2 | KL=0.000 |    58 kr/s | 149.4 dk
+[ 523264] A3-PPO | son 160 blm (top  1880): dus %10.0 hay % 98.8 ber %88.8 | odul -0.31 atis 3.2 duz %44.6 | KL=0.000 |    58 kr/s | 151.5 dk
+[ 530432] A3-PPO | son 160 blm (top  1908): dus %12.5 hay % 97.5 ber %85.0 | odul -0.29 atis 3.1 duz %44.6 | KL=0.000 |    58 kr/s | 153.7 dk
+[ 537600] A3-PPO | son 160 blm (top  1930): dus %12.5 hay % 97.5 ber %85.0 | odul -0.29 atis 3.1 duz %44.2 | KL=0.000 |    58 kr/s | 155.8 dk
+[ 544768] A3-PPO | son 160 blm (top  1956): dus %12.5 hay % 98.1 ber %85.6 | odul -0.28 atis 3.2 duz %43.0 | KL=0.000 |    58 kr/s | 157.9 dk
+[ 551936] A3-PPO | son 160 blm (top  1984): dus %11.9 hay % 98.8 ber %86.9 | odul -0.28 atis 3.2 duz %42.2 | KL=0.000 |    57 kr/s | 160.0 dk
+  >> [MINI-SINAV 551k | 12 C++ (38s)] dus %16.7 olm % 0.0 odul -0.21 | KL_donus=3.135 BC_fark=%26.3
+[ 559104] A3-PPO | son 160 blm (top  2006): dus %12.5 hay % 98.1 ber %85.6 | odul -0.28 atis 3.2 duz %40.7 | KL=0.000 |    57 kr/s | 162.9 dk
+[ 566272] A3-PPO | son 160 blm (top  2033): dus %12.5 hay % 97.5 ber %85.0 | odul -0.28 atis 3.2 duz %39.1 | KL=0.000 |    57 kr/s | 165.1 dk
+[ 573440] A3-PPO | son 160 blm (top  2060): dus %12.5 hay % 98.1 ber %85.6 | odul -0.28 atis 3.3 duz %38.4 | KL=0.000 |    57 kr/s | 167.3 dk
+[ 580608] A3-PPO | son 160 blm (top  2085): dus %10.6 hay % 98.8 ber %88.1 | odul -0.29 atis 3.3 duz %37.0 | KL=0.000 |    57 kr/s | 169.4 dk
+[ 587776] A3-PPO | son 160 blm (top  2112): dus %11.2 hay % 98.8 ber %87.5 | odul -0.28 atis 3.2 duz %36.2 | KL=0.000 |    57 kr/s | 171.4 dk
+[ 594944] A3-PPO | son 160 blm (top  2140): dus %13.8 hay % 98.8 ber %85.0 | odul -0.25 atis 3.2 duz %36.1 | KL=0.000 |    57 kr/s | 173.4 dk
+[ 602112] A3-PPO | son 160 blm (top  2167): dus %15.0 hay % 98.8 ber %83.8 | odul -0.23 atis 3.2 duz %37.0 | KL=0.000 |    57 kr/s | 175.4 dk
+  >> [MINI-SINAV 602k | 12 C++ (37s)] dus %16.7 olm % 0.0 odul -0.20 | KL_donus=3.697 BC_fark=%30.7
+[ 609280] A3-PPO | son 160 blm (top  2190): dus %14.4 hay % 99.4 ber %85.0 | odul -0.23 atis 3.2 duz %37.1 | KL=0.000 |    57 kr/s | 178.2 dk
+[ 616448] A3-PPO | son 160 blm (top  2215): dus %14.4 hay % 99.4 ber %85.0 | odul -0.23 atis 3.3 duz %37.3 | KL=0.000 |    57 kr/s | 180.3 dk
+[ 623616] A3-PPO | son 160 blm (top  2242): dus %13.8 hay % 99.4 ber %85.6 | odul -0.24 atis 3.3 duz %37.5 | KL=0.000 |    57 kr/s | 182.4 dk
+[ 630784] A3-PPO | son 160 blm (top  2268): dus %12.5 hay % 98.8 ber %86.2 | odul -0.27 atis 3.4 duz %37.6 | KL=0.000 |    57 kr/s | 184.5 dk
+[ 637952] A3-PPO | son 160 blm (top  2290): dus %10.0 hay % 98.8 ber %88.8 | odul -0.30 atis 3.5 duz %37.9 | KL=0.000 |    57 kr/s | 186.7 dk
+[ 645120] A3-PPO | son 160 blm (top  2314): dus % 8.8 hay % 98.8 ber %90.0 | odul -0.32 atis 3.4 duz %38.4 | KL=0.000 |    57 kr/s | 188.9 dk
+[ 652288] A3-PPO | son 160 blm (top  2340): dus % 6.9 hay % 99.4 ber %92.5 | odul -0.34 atis 3.4 duz %38.4 | KL=0.000 |    57 kr/s | 191.1 dk
+  >> [MINI-SINAV 652k | 12 C++ (37s)] dus %16.7 olm % 0.0 odul -0.20 | KL_donus=5.030 BC_fark=%35.2
+[ 659456] A3-PPO | son 160 blm (top  2365): dus % 6.2 hay % 99.4 ber %93.1 | odul -0.35 atis 3.3 duz %38.0 | KL=0.000 |    57 kr/s | 193.9 dk
+[ 666624] A3-PPO | son 160 blm (top  2389): dus % 9.4 hay % 99.4 ber %90.0 | odul -0.30 atis 3.2 duz %36.7 | KL=0.000 |    57 kr/s | 196.2 dk
+[ 673792] A3-PPO | son 160 blm (top  2416): dus % 8.1 hay % 98.8 ber %90.6 | odul -0.33 atis 3.2 duz %35.1 | KL=0.000 |    57 kr/s | 198.3 dk
+[ 680960] A3-PPO | son 160 blm (top  2442): dus % 8.8 hay % 99.4 ber %90.6 | odul -0.31 atis 3.2 duz %34.3 | KL=0.000 |    57 kr/s | 200.4 dk
+[ 688128] A3-PPO | son 160 blm (top  2467): dus % 9.4 hay % 99.4 ber %90.0 | odul -0.30 atis 3.1 duz %32.5 | KL=0.000 |    57 kr/s | 202.5 dk
+[ 695296] A3-PPO | son 160 blm (top  2490): dus %10.0 hay % 99.4 ber %89.4 | odul -0.29 atis 3.1 duz %30.6 | KL=0.000 |    57 kr/s | 204.6 dk
+[ 702464] A3-PPO | son 160 blm (top  2517): dus %10.0 hay % 99.4 ber %89.4 | odul -0.30 atis 3.0 duz %28.7 | KL=0.000 |    57 kr/s | 206.7 dk
+  >> [MINI-SINAV 702k | 12 C++ (40s)] dus % 0.0 olm % 0.0 odul -0.42 | KL_donus=6.200 BC_fark=%48.5
+[ 709632] A3-PPO | son 160 blm (top  2541): dus % 7.5 hay % 98.8 ber %91.2 | odul -0.34 atis 3.0 duz %27.8 | KL=0.000 |    56 kr/s | 209.5 dk
+[ 716800] A3-PPO | son 160 blm (top  2565): dus % 8.1 hay % 99.4 ber %91.2 | odul -0.32 atis 3.0 duz %27.2 | KL=0.000 |    56 kr/s | 211.7 dk
+[ 723968] A3-PPO | son 160 blm (top  2591): dus % 8.8 hay % 98.1 ber %89.4 | odul -0.33 atis 2.9 duz %26.9 | KL=0.000 |    56 kr/s | 213.8 dk
+[ 731136] A3-PPO | son 160 blm (top  2617): dus % 8.1 hay % 98.1 ber %90.0 | odul -0.34 atis 2.9 duz %26.3 | KL=0.000 |    56 kr/s | 215.9 dk
+[ 738304] A3-PPO | son 160 blm (top  2643): dus %11.2 hay % 98.1 ber %86.9 | odul -0.29 atis 2.9 duz %25.9 | KL=0.000 |    56 kr/s | 218.1 dk
+[ 745472] A3-PPO | son 160 blm (top  2671): dus %10.0 hay % 94.4 ber %84.4 | odul -0.36 atis 2.8 duz %25.3 | KL=0.000 |    56 kr/s | 220.3 dk
+[ 752640] A3-PPO | son 160 blm (top  2697): dus %10.6 hay % 95.0 ber %84.4 | odul -0.35 atis 2.9 duz %24.1 | KL=0.000 |    56 kr/s | 222.4 dk
+
+=== V5 KARNE: ajan_v5_752k.zip (216.1s) ===
+
+--- ANA SINAV — 6 GERCEK C++ (60 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+banzai               |  10 |  20.0 |   0.0 |   0.0 |  80.0 | 1.70 |  11.8 | 100.0 | 0.96 |  -0.14 |  24.3
+flank_notcher        |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 2.30 |   0.0 | 100.0 | 0.93 |  -0.42 |  25.9
+kisa_skate           |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.50 |   0.0 |  97.1 | 0.98 |  -0.42 |  30.9
+standart_skate       |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 2.00 |   0.0 | 100.0 | 0.96 |  -0.42 |  26.2
+tuzak_kacan          |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.10 |   0.0 |  83.9 | 0.96 |  -0.42 |  28.6
+uzun_skate           |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 2.20 |   0.0 |  63.6 | 0.97 |  -0.41 |  35.7
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  60 |   3.3 |   0.0 |   0.0 |  96.7 | 2.47 |   1.4 |  90.5 | 0.96 |  -0.37 |  28.6
+
+--- ILERLEME NABZI — IOSM-ORTA (30 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+iosm_banzai          |   5 |  20.0 |   0.0 |   0.0 |  80.0 | 3.60 |   5.6 |  94.4 | 0.97 |  -0.18 |  24.3
+iosm_flank_notcher   |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 1.40 |   0.0 |  71.4 | 0.89 |  -0.42 |  27.2
+iosm_kisa_skate      |   5 |   0.0 |  40.0 |   0.0 |  60.0 | 2.80 |   0.0 | 100.0 | 0.99 |  -0.97 |  30.4
+iosm_standart_skate  |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 3.80 |   0.0 | 100.0 | 0.97 |  -0.42 |  27.6
+iosm_tuzak_kacan     |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 2.80 |   0.0 | 100.0 | 1.02 |  -0.42 |  35.1
+iosm_uzun_skate      |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 1.40 |   0.0 |  85.7 | 1.13 |  -0.42 |  62.7
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  30 |   3.3 |   6.7 |   0.0 |  90.0 | 2.63 |   1.3 |  94.9 | 1.00 |  -0.47 |  34.5
+
+  >> BVR-Viewer sinav kayitlari: C:\Users\batuh\Desktop\Projelerim\BVR-Angajman-Sade\my-little-project\recordings\ajan_v5\v5_2\ppo_752k
+  >> Self-Play kalite kapisi GECILDI (hay %100.0 >= %65, odul -0.37 >= -0.60) -> sp_752k.zip
+[ 759808] A3-PPO | son 160 blm (top  2719): dus %10.6 hay % 95.0 ber %84.4 | odul -0.34 atis 2.9 duz %23.2 | KL=0.000 |    56 kr/s | 228.2 dk
+[ 766976] A3-PPO | son 160 blm (top  2746): dus % 9.4 hay % 96.2 ber %86.9 | odul -0.34 atis 2.8 duz %22.4 | KL=0.000 |    56 kr/s | 230.3 dk
+[ 774144] A3-PPO | son 160 blm (top  2771): dus %10.6 hay % 96.2 ber %85.6 | odul -0.33 atis 2.8 duz %21.5 | KL=0.000 |    56 kr/s | 232.4 dk
+[ 781312] A3-PPO | son 160 blm (top  2797): dus % 8.8 hay % 95.6 ber %86.9 | odul -0.36 atis 2.8 duz %20.9 | KL=0.000 |    56 kr/s | 234.6 dk
+[ 788480] A3-PPO | son 160 blm (top  2820): dus % 8.1 hay % 98.1 ber %90.0 | odul -0.34 atis 2.8 duz %21.4 | KL=0.000 |    56 kr/s | 236.7 dk
+[ 795648] A3-PPO | son 160 blm (top  2847): dus %10.0 hay % 99.4 ber %89.4 | odul -0.29 atis 2.8 duz %21.4 | KL=0.000 |    56 kr/s | 238.8 dk
+[ 802816] A3-PPO | son 160 blm (top  2872): dus %10.0 hay % 99.4 ber %89.4 | odul -0.29 atis 2.8 duz %21.5 | KL=0.000 |    56 kr/s | 241.0 dk
+  >> [MINI-SINAV 802k | 12 C++ (38s)] dus % 8.3 olm % 0.0 odul -0.30 | KL_donus=7.935 BC_fark=%56.9
+[ 809984] A3-PPO | son 160 blm (top  2899): dus %10.6 hay % 99.4 ber %88.8 | odul -0.29 atis 2.8 duz %21.4 | KL=0.000 |    55 kr/s | 243.9 dk
+[ 817152] A3-PPO | son 160 blm (top  2922): dus % 9.4 hay % 99.4 ber %90.0 | odul -0.30 atis 2.9 duz %21.2 | KL=0.000 |    55 kr/s | 246.0 dk
+[ 824320] A3-PPO | son 160 blm (top  2949): dus %10.0 hay %100.0 ber %90.0 | odul -0.28 atis 2.9 duz %20.6 | KL=0.000 |    55 kr/s | 248.0 dk
+[ 831488] A3-PPO | son 160 blm (top  2973): dus %10.0 hay %100.0 ber %90.0 | odul -0.28 atis 2.9 duz %20.2 | KL=0.000 |    55 kr/s | 250.1 dk
+[ 838656] A3-PPO | son 160 blm (top  2999): dus % 8.8 hay %100.0 ber %91.2 | odul -0.30 atis 3.0 duz %19.7 | KL=0.000 |    55 kr/s | 252.3 dk
+[ 845824] A3-PPO | son 160 blm (top  3021): dus % 8.8 hay %100.0 ber %91.2 | odul -0.30 atis 3.0 duz %19.2 | KL=0.000 |    55 kr/s | 254.4 dk
+[ 852992] A3-PPO | son 160 blm (top  3049): dus % 8.8 hay %100.0 ber %91.2 | odul -0.30 atis 3.1 duz %19.3 | KL=0.000 |    55 kr/s | 256.5 dk
+  >> [MINI-SINAV 852k | 12 C++ (37s)] dus %16.7 olm % 0.0 odul -0.21 | KL_donus=8.222 BC_fark=%57.7
+[ 860160] A3-PPO | son 160 blm (top  3073): dus % 9.4 hay %100.0 ber %90.6 | odul -0.29 atis 3.2 duz %19.8 | KL=0.000 |    55 kr/s | 259.3 dk
+[ 867328] A3-PPO | son 160 blm (top  3099): dus %10.6 hay %100.0 ber %89.4 | odul -0.28 atis 3.2 duz %20.1 | KL=0.000 |    55 kr/s | 261.4 dk
+[ 874496] A3-PPO | son 160 blm (top  3125): dus % 8.1 hay %100.0 ber %91.9 | odul -0.31 atis 3.3 duz %21.0 | KL=0.000 |    55 kr/s | 263.5 dk
+[ 881664] A3-PPO | son 160 blm (top  3151): dus %10.0 hay % 99.4 ber %89.4 | odul -0.29 atis 3.2 duz %21.9 | KL=0.000 |    55 kr/s | 265.6 dk
+[ 888832] A3-PPO | son 160 blm (top  3177): dus %10.0 hay % 99.4 ber %89.4 | odul -0.29 atis 3.2 duz %22.1 | KL=0.000 |    55 kr/s | 267.8 dk
+[ 896000] A3-PPO | son 160 blm (top  3204): dus %11.2 hay % 99.4 ber %88.1 | odul -0.28 atis 3.2 duz %22.0 | KL=0.000 |    55 kr/s | 270.0 dk
+[ 903168] A3-PPO | son 160 blm (top  3229): dus %12.5 hay % 99.4 ber %86.9 | odul -0.26 atis 3.1 duz %21.4 | KL=0.000 |    55 kr/s | 272.0 dk
+  >> [MINI-SINAV 903k | 12 C++ (33s)] dus %16.7 olm % 0.0 odul -0.18 | KL_donus=8.769 BC_fark=%60.0
+[ 910336] A3-PPO | son 160 blm (top  3253): dus %13.8 hay % 99.4 ber %85.6 | odul -0.24 atis 3.1 duz %21.0 | KL=0.000 |    55 kr/s | 274.7 dk
+[ 917504] A3-PPO | son 160 blm (top  3281): dus %13.1 hay % 99.4 ber %86.2 | odul -0.25 atis 3.1 duz %20.6 | KL=0.000 |    55 kr/s | 276.7 dk
+[ 924672] A3-PPO | son 160 blm (top  3305): dus %12.5 hay %100.0 ber %87.5 | odul -0.25 atis 3.1 duz %19.6 | KL=0.000 |    55 kr/s | 278.8 dk
+[ 931840] A3-PPO | son 160 blm (top  3329): dus %12.5 hay %100.0 ber %87.5 | odul -0.25 atis 3.2 duz %18.8 | KL=0.000 |    55 kr/s | 281.0 dk
+[ 939008] A3-PPO | son 160 blm (top  3356): dus %11.9 hay %100.0 ber %88.1 | odul -0.26 atis 3.2 duz %18.4 | KL=0.000 |    55 kr/s | 283.1 dk
+[ 946176] A3-PPO | son 160 blm (top  3379): dus %11.9 hay %100.0 ber %88.1 | odul -0.26 atis 3.1 duz %18.2 | KL=0.000 |    55 kr/s | 285.0 dk
+[ 953344] A3-PPO | son 160 blm (top  3403): dus % 8.8 hay %100.0 ber %91.2 | odul -0.30 atis 3.2 duz %18.2 | KL=0.000 |    55 kr/s | 287.0 dk
+  >> [MINI-SINAV 953k | 12 C++ (35s)] dus % 8.3 olm % 0.0 odul -0.30 | KL_donus=9.579 BC_fark=%67.7
+[ 960512] A3-PPO | son 160 blm (top  3431): dus % 8.8 hay %100.0 ber %91.2 | odul -0.30 atis 3.2 duz %17.9 | KL=0.000 |    55 kr/s | 289.7 dk
+[ 967680] A3-PPO | son 160 blm (top  3457): dus % 9.4 hay %100.0 ber %90.6 | odul -0.29 atis 3.1 duz %17.5 | KL=0.000 |    55 kr/s | 291.9 dk
+[ 974848] A3-PPO | son 160 blm (top  3482): dus %10.0 hay % 99.4 ber %89.4 | odul -0.30 atis 3.0 duz %17.5 | KL=0.000 |    55 kr/s | 294.1 dk
+[ 982016] A3-PPO | son 160 blm (top  3506): dus %10.0 hay % 99.4 ber %89.4 | odul -0.30 atis 2.9 duz %17.4 | KL=0.000 |    55 kr/s | 296.2 dk
+[ 989184] A3-PPO | son 160 blm (top  3532): dus % 9.4 hay % 99.4 ber %90.0 | odul -0.30 atis 2.9 duz %16.9 | KL=0.000 |    55 kr/s | 298.3 dk
+[ 996352] A3-PPO | son 160 blm (top  3558): dus %11.9 hay % 99.4 ber %87.5 | odul -0.27 atis 2.8 duz %16.1 | KL=0.000 |    55 kr/s | 300.3 dk
+[1003520] A3-PPO | son 160 blm (top  3584): dus %13.1 hay % 99.4 ber %86.2 | odul -0.25 atis 2.8 duz %15.4 | KL=0.000 |    55 kr/s | 302.3 dk
+
+=== V5 KARNE: ajan_v5_1003k.zip (204.7s) ===
+
+--- ANA SINAV — 6 GERCEK C++ (60 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+banzai               |  10 |  40.0 |   0.0 |   0.0 |  60.0 | 2.50 |  16.0 |  96.0 | 0.97 |  +0.13 |  17.3
+flank_notcher        |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 1.60 |   0.0 |  93.8 | 0.96 |  -0.42 |  12.3
+kisa_skate           |  10 |   0.0 |  20.0 |   0.0 |  80.0 | 2.90 |   0.0 | 100.0 | 0.97 |  -0.71 |  20.8
+standart_skate       |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 3.40 |   0.0 |  94.1 | 0.96 |  -0.42 |  22.9
+tuzak_kacan          |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 2.20 |   0.0 |  95.5 | 0.97 |  -0.42 |  17.2
+uzun_skate           |  10 |   0.0 |   0.0 |   0.0 | 100.0 | 1.20 |   0.0 |  75.0 | 1.00 |  -0.42 |  19.1
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  60 |   6.7 |   3.3 |   0.0 |  90.0 | 2.30 |   2.9 |  94.2 | 0.97 |  -0.38 |  18.3
+
+--- ILERLEME NABZI — IOSM-ORTA (30 MAC) ---
+Rakip                | Mac |  Dus% |  Olm% |  Tak% |  Ber% | Atis |   Pk% |  Pit% | Mach |   Odul |  Duz%
+---------------------------------------------------------------------------------------------------------
+iosm_banzai          |   5 |  40.0 |   0.0 |   0.0 |  60.0 | 2.80 |  14.3 | 100.0 | 0.95 |  +0.10 |  16.0
+iosm_flank_notcher   |   5 |  40.0 |   0.0 |   0.0 |  60.0 | 0.80 |  50.0 |  75.0 | 0.97 |  +0.11 |   9.7
+iosm_kisa_skate      |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 2.80 |   0.0 |  92.9 | 1.00 |  -0.42 |  20.4
+iosm_standart_skate  |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 3.60 |   0.0 | 100.0 | 0.95 |  -0.42 |  26.5
+iosm_tuzak_kacan     |   5 |  20.0 |   0.0 |   0.0 |  80.0 | 1.40 |  14.3 | 100.0 | 0.99 |  -0.17 |  10.4
+iosm_uzun_skate      |   5 |   0.0 |   0.0 |   0.0 | 100.0 | 1.60 |   0.0 |  87.5 | 0.99 |  -0.42 |  13.0
+---------------------------------------------------------------------------------------------------------
+TOPLAM               |  30 |  16.7 |   0.0 |   0.0 |  83.3 | 2.17 |   7.7 |  95.4 | 0.97 |  -0.20 |  16.0
+
+  >> BVR-Viewer sinav kayitlari: C:\Users\batuh\Desktop\Projelerim\BVR-Angajman-Sade\my-little-project\recordings\ajan_v5\v5_2\ppo_1003k
+  >> Self-Play kalite kapisi GECILDI (hay %96.7 >= %65, odul -0.38 >= -0.60) -> sp_1003k.zip
+
+Egitim tamamlandi: ajanlar\ajan_v5\runs\v5_2\ajan_v5_final.zip

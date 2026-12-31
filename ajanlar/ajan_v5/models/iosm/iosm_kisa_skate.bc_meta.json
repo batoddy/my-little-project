@@ -8,8 +8,8 @@
   ],
   "fire_pos_weight": 3.0,
   "transitions": 84457,
-  "val_turn_acc": 0.9071,
+  "val_turn_acc": 0.9223,
   "val_throttle_acc": 1.0,
-  "val_fire_acc": 0.9748,
-  "val_fire_recall": 0.806
+  "val_fire_acc": 0.9798,
+  "val_fire_recall": 0.8417
 }

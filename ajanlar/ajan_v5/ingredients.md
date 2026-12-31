@@ -329,4 +329,18 @@ Her ara kontrolde (`BC`, `250k`, `500k`, …, `3M`) **birebir aynı sabit senary
 | **Gözlemlenebilirlik** | Yalnız `250k` tam sınav | **`50k` mini-sınav (`12` C++) + canlı `explained_variance` / `value_loss` / `clip_fraction` + 8 taktik fazlı röntgen** | Kritik kalibrasyonu ve politika değişimini erken yakalamak |
 | **600s Bitiş (`v5_env.py`)** | `truncated=True` + `no_kill=-0.20` | **`terminated=bool(is_over)`, `truncated=False`** | SB3 bootstrap kaçağını (`V(s_600) = -0.20 + 0.995·V → -40`) tamamen kapatmak |
 
+### `ajan_v5.2` 1M Sonuç Özeti (`1.003k` adımda tamamlandı)
+
+| Kontrol Noktası | C++ Düşürme | C++ Ölüm | C++ Berabere | Ödül | Atış | Pk | Pitbull | Mach | Düz% | IOSM Düş/Ölüm | KL(dönüş) / BC_fark | `V(s)` (yok/var) | Sönük% |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **SiLU BC (0)** | `%16.7` | `%0.0` | `%83.3` | `-0.19` | `2.67` | `%6.2` | `%89.4` | `1.02` | `%49.8` | `%26.7 / %0.0` | `0.00 / %0` | `-0.21 / +0.11` | `%2.8` |
+| **v5_2 @ 250k** | **`%18.3`** | **`%0.0`** | `%81.7` | **`-0.19`** | `3.40` | `%5.4` | `%89.7` | `1.06` | `%57.4` | `%16.7 / %0.0` | `0.16 / %5–9` | `-0.10 / -0.08` | `%2.7` |
+| **v5_2 @ 501k** | `%5.0` | `%0.0` | `%95.0` | `-0.35` | `2.77` | `%1.8` | `%88.0` | `1.03` | `%52.0` | `%10.0 / %0.0` | `1.24 / %17–22` | `-0.14 / -0.12` | `%2.5` |
+| **v5_2 @ 752k** | `%3.3` | `%0.0` | `%96.7` | `-0.37` | `2.47` | `%1.4` | `%90.5` | `0.96` | `%28.6` | `%3.3 / %6.7` | `7.14 / %53–57` | `-0.15 / -0.15` | `%2.3` |
+| **v5_2 @ 1003k** | `%6.7` | `%3.3` | `%90.0` | `-0.38` | `2.30` | `%2.9` | `%94.2` | `0.97` | `%18.3` | `%16.7 / %0.0` | `10.44 / %78–64` | `-0.13 / -0.12` | `%2.3` |
+| **v5_2 Final** | `%15.0` | `%3.3` | `%81.7` | `-0.27` | `2.40` | `%6.2` | `%93.1` | `0.97` | `%20.6` | `%6.7 / %3.3` | `10.46 / %77–66` | `-0.12 / -0.11` | `%2.3` |
+
+- **Başarılar:** `LayerNorm + SiLU` (sönük nöron `%2.3`) ve `v5_env.py` `terminated=True` düzeltmesi (`V(s)` 1M boyunca `-0.10 .. -0.15` bandında, sıfır kaçak) tamamen çalıştı; `250k`'da ilk kez `flank_notcher` (`%10`) ve `uzun_skate` (`%10`) sıfır ölümle kırıldı; `1M` boyunca çöküş hiç yaşanmadı (`%0–3.3` ölüm).
+- **Yeni Bulgu (`500k → 1M` Aşırı Savunmacı Yerel Optimum):** `kl_beta` `500k`'da `0.00`'a düşünce ajan `hit=-1.60` vs `no_kill=-0.20` (8× fark) altında sürekli dönüş (`Düz%: %57 → %18`, `KL(dönüş): 0.16 → 10.46`) ile `%90–97` beraberliğe kilitlenen aşırı güvenli bir kaçış politikasına kaydı. Sonraki adım (`v5_3`) için `kl_beta_min > 0` (ör. `0.01–0.02`) + beraberlik/ölüm dengesinin (`no_kill` veya `enemy_down`) yeniden ayarlanması değerlendirilecek.
+
 - **Sonraki Büyük Sürüm Notu (3D):** `ajan_v5.2` 2D (`10 km`) mezuniyet eşiğini geçtikten sonra aynı `tam-1` gözlem düzeninden sıcak başlatmayla 3D (irtifa kafası + `--3d` C++ rakipler) denenebilir.
