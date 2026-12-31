@@ -1,5 +1,0 @@
-# 6. aşama, normal düşman: aşamaya özgü eğitim ayarları (ortak PPO/izleme varsayılanları common.yaml → training_defaults).
-total_timesteps: 800000          # dönüş-itki biçimi (18 eylem) için; main_test_6_devam (manevra) 400 bin kararda hâlâ yükseliyordu
-eval_interval_steps: 50000       # uzun aşama: sınav süresi (eskiden aşamanın ~%40'ı) yarıya iner
-ent_coef: 0.008                  # çok füzeli BVR'da erken atış ve yeni taktik keşfi için
-fire_entropy_scale: 0.15         # ateş başlığının P(at) çökmesini önler, farklı atış menzillerini denetir

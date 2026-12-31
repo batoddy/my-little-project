@@ -20,14 +20,18 @@ from otopilot_agent.env.actions import (
     THROTTLE_NAMES,
     build_actions,
 )
-from otopilot_agent.env.combat_env import INSIGHT_COLUMNS
 from otopilot_agent.env.observation import (
     ObservationState,
     build_observation,
     observation_feature_names,
 )
-from otopilot_agent.recording.episode_recorder import agent_annotate, decision_channels
-from otopilot_agent.training.insight import decision_insights, insight_columns
+from otopilot_agent.training.insight import (
+    INSIGHT_COLUMNS,
+    agent_annotate,
+    decision_channels,
+    decision_insights,
+    insight_columns,
+)
 from otopilot_agent.v5.scenarios import AMMO_COUNT, DECISION_TICKS, DURATION_S, FIRE_CONFIRM_STEPS, FIRE_COOLDOWN_S
 
 STRAIGHT_INDEX = 4
@@ -151,3 +155,15 @@ class V5ModelController(Controller):
 
     def finish(self, tick, outcome):
         pass
+
+
+def v5_model_controller(aircraft_id: str, scenario: dict, path: str, deterministic: bool = True, record_insights: bool = True):
+    """simulator/main.py --controller blue=model:<yol.zip> icin v5 kontrolcu fabrikasi."""
+    duration_s = float(scenario.get("world", {}).get("duration_s", DURATION_S))
+    return V5ModelController(
+        aircraft_id,
+        path,
+        deterministic=deterministic,
+        record_insights=record_insights,
+        duration_s=duration_s,
+    )

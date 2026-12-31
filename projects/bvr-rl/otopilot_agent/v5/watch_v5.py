@@ -12,17 +12,16 @@ Kullanim (workspace-sade klasorunden):
 from __future__ import annotations
 
 import argparse
-import sys
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parents[4]
-MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
-if str(MULTI_PILOT_PY) not in sys.path:
-    sys.path.insert(0, str(MULTI_PILOT_PY))
-
-from multi_pilot_controller import MultiPilotController
 from otopilot_agent.v5.model_controller import V5ModelController
-from otopilot_agent.v5.scenarios import EXAM_GEOMETRIES_10, build_scenario
+from otopilot_agent.v5.scenarios import (
+    EXAM_GEOMETRIES_10,
+    build_scenario,
+    classify_outcome,
+    count_shots,
+    make_cpp_controller,
+)
 from simulator.recorder import Recorder
 from simulator.scenario import RECORDINGS_DIRECTORY
 from simulator.session import PROTOCOL_VERSION, Session
@@ -31,7 +30,7 @@ from simulator.session import PROTOCOL_VERSION, Session
 def _build_side(side: str, spec: str, seed: int, insights: bool):
     if spec.startswith("cpp:"):
         preset = spec.split(":", 1)[1]
-        return MultiPilotController(side, preset=preset, is_2d=True, seed=seed, jitter_pct=0.0)
+        return make_cpp_controller(side, preset=preset, is_2d=True, seed=seed, jitter_pct=0.0)
     p = Path(spec)
     if not p.is_file():
         raise SystemExit(f"HATA: Model bulunamadi: {p}")
@@ -65,12 +64,12 @@ def main():
             sess.step()
         b_hp = float(sess.packets["blue"]["own"]["health"])
         r_hp = float(sess.packets["red"]["own"]["health"])
-        b_shots = sum(1 for w in sess.packets["blue"]["weapons"] if w["state"] != "ready")
-        r_shots = sum(1 for w in sess.packets["red"]["weapons"] if w["state"] != "ready")
+        b_shots = count_shots(sess.packets["blue"])
+        r_shots = count_shots(sess.packets["red"])
         t_end = float(sess.time_s)
         sess.finish()
 
-    sonuc = "MAVI KAZANDI" if (b_hp > 0 and r_hp <= 0) else ("TAKAS" if (b_hp <= 0 and r_hp <= 0) else ("KIRMIZI KAZANDI" if b_hp <= 0 else "BERABERE"))
+    sonuc = {"win": "MAVI KAZANDI", "trade": "TAKAS", "loss": "KIRMIZI KAZANDI", "draw": "BERABERE"}[classify_outcome(b_hp, r_hp)]
     print(f"Sonuc: {sonuc} | Sure: {t_end:.1f}s | Atis (Mavi/Kirmizi): {b_shots}/{r_shots}")
     print(f"BVR-Viewer kaydi: {rec_root / rec_name}")
 

@@ -60,7 +60,7 @@ class SimulationTest(unittest.TestCase):
     def test_hello_lists_slots(self):
         hello = self.simulation.hello()
         blue = next(a for a in hello["aircraft"] if a["id"] == "blue")
-        self.assertEqual([w["slot"] for w in blue["weapons"]], list(range(6)))
+        self.assertEqual([w["slot"] for w in blue["weapons"]], list(range(len(self.simulation.aircraft["blue"].missiles))))
         self.assertEqual(blue["weapons"][0]["designation"], "AIM-120C")
 
     def test_step_advances_one_tick(self):

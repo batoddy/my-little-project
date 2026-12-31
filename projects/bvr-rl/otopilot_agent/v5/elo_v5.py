@@ -26,21 +26,20 @@ import glob
 import json
 import math
 import re
-import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
-WORKSPACE = Path(__file__).resolve().parents[4]
-MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
-if str(MULTI_PILOT_PY) not in sys.path:
-    sys.path.insert(0, str(MULTI_PILOT_PY))
-
-from multi_pilot_controller import MultiPilotController
-from otopilot_agent.env.actions import ACTION_COUNT
 from otopilot_agent.v5.model_controller import STRAIGHT_INDEX, V5ModelController
-from otopilot_agent.v5.scenarios import CPP_PRESETS, EXAM_GEOMETRIES_5, build_scenario
+from otopilot_agent.v5.scenarios import (
+    CPP_PRESETS,
+    EXAM_GEOMETRIES_5,
+    build_scenario,
+    classify_outcome,
+    count_shots,
+    make_cpp_controller,
+)
 from simulator.session import Session
 
 IOSM_RE = re.compile(r"^iosm_(.+)_ep(\d+)$")
@@ -48,7 +47,7 @@ IOSM_RE = re.compile(r"^iosm_(.+)_ep(\d+)$")
 
 def _make_controller(side: str, spec: dict, seed: int):
     if spec["kind"] == "cpp":
-        return MultiPilotController(side, preset=spec["target"], is_2d=True, seed=seed, jitter_pct=0.0)
+        return make_cpp_controller(side, preset=spec["target"], is_2d=True, seed=seed, jitter_pct=0.0)
     return V5ModelController(side, spec["target"], deterministic=True, record_insights=False)
 
 
@@ -63,19 +62,14 @@ def _run_elo_match(task):
         sess.step()
     b_hp = float(sess.packets["blue"]["own"]["health"])
     r_hp = float(sess.packets["red"]["own"]["health"])
-    b_shots = sum(1 for w in sess.packets["blue"]["weapons"] if w["state"] != "ready")
-    r_shots = sum(1 for w in sess.packets["red"]["weapons"] if w["state"] != "ready")
+    b_shots = count_shots(sess.packets["blue"])
+    r_shots = count_shots(sess.packets["red"])
     t_end = float(sess.time_s)
     sess.finish()
 
-    if b_hp > 0 and r_hp <= 0:
-        b_out, r_out, score_b = "win", "loss", 1.0
-    elif b_hp <= 0 and r_hp > 0:
-        b_out, r_out, score_b = "loss", "win", 0.0
-    elif b_hp <= 0 and r_hp <= 0:
-        b_out, r_out, score_b = "trade", "trade", 0.5
-    else:
-        b_out, r_out, score_b = "draw", "draw", 0.5
+    b_out = classify_outcome(b_hp, r_hp)
+    r_out = {"win": "loss", "loss": "win", "trade": "trade", "draw": "draw"}[b_out]
+    score_b = {"win": 1.0, "loss": 0.0, "trade": 0.5, "draw": 0.5}[b_out]
 
     def _straight_pct(ctrl):
         if isinstance(ctrl, V5ModelController):

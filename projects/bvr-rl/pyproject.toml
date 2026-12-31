@@ -1,7 +1,7 @@
 [project]
 name = "bvr-rl"
-version = "0.1.0"
-description = "BVR RL görevi: ortam, gözlem, ödül, kırmızı pilotlar, müfredat aşamaları"
+version = "0.2.0"
+description = "BVR RL ajanı (v5+): gözlem, ödül, maskeli politika, BC/IOSM/PPO eğitimi, sınav, Elo ve raporlama"
 requires-python = ">=3.11"
 dependencies = ["bvr-protocol", "bvr-sim", "bvr-pilots", "gymnasium", "stable-baselines3", "torch", "numpy",
                 "PyYAML", "tensorboard"]
@@ -12,6 +12,3 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["otopilot_agent*"]
-
-[tool.setuptools.package-data]
-otopilot_agent = ["*.yaml", "*.md", "stages/**/*"]

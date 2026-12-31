@@ -1,4 +1,4 @@
-"""ajan_v5 (2D, sabit 10.000 m) icin sabit sinav bataryalari ve egitim bolum ornekleyici.
+"""ajan_v5 (2D, sabit 10.000 m) icin sabit sinav bataryalari, egitim bolum ornekleyici ve ortak yardimcilar.
 
   - 60 maclik Ana Sinav      : 6 gercek C++ pilotu x 10 sabit baslangic geometrisi (10 km, 50-90 NM, jitter=0)
   - 30 maclik IOSM-Orta      : 6 IOSM-Orta BC rakibi x 5 sabit baslangic geometrisi (10 km, 50-90 NM)
@@ -8,9 +8,14 @@ from __future__ import annotations
 
 import copy
 import random
+import sys
 from dataclasses import dataclass
+from pathlib import Path
 
 from simulator.scenario import load_scenario
+
+WORKSPACE = Path(__file__).resolve().parents[4]
+MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
 
 ALTITUDE_2D_M = 10000.0
 DURATION_S = 900.0
@@ -18,6 +23,65 @@ AMMO_COUNT = 4
 DECISION_TICKS = 24
 FIRE_COOLDOWN_S = 10.0
 FIRE_CONFIRM_STEPS = 2
+
+CPP_PRESETS = (
+    "standart_skate",
+    "kisa_skate",
+    "banzai",
+    "uzun_skate",
+    "flank_notcher",
+    "tuzak_kacan",
+)
+
+
+def ensure_multi_pilot_path() -> None:
+    """projects/otopilot_cpp_multi_pilot/python klasorunu sys.path'e tek noktadan ekler."""
+    p = str(MULTI_PILOT_PY)
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+
+def make_cpp_controller(
+    side: str,
+    preset: str = "standart_skate",
+    *,
+    is_2d: bool = True,
+    seed: int = 0,
+    jitter_pct: float = 0.0,
+):
+    ensure_multi_pilot_path()
+    from multi_pilot_controller import MultiPilotController
+
+    return MultiPilotController(side, preset=preset, is_2d=is_2d, seed=seed, jitter_pct=jitter_pct)
+
+
+def make_cpp_bridge(
+    preset: str = "standart_skate",
+    *,
+    is_2d: bool = True,
+    seed: int = 0,
+    jitter_pct: float = 0.0,
+):
+    ensure_multi_pilot_path()
+    from multi_pilot_controller import MultiPilotBridge
+
+    return MultiPilotBridge(preset=preset, is_2d=is_2d, seed=seed, jitter_pct=jitter_pct)
+
+
+def classify_outcome(blue_hp: float, red_hp: float) -> str:
+    """Mavi perspektifinden mac sonucu: win / loss / trade / draw."""
+    if blue_hp > 0.0 and red_hp <= 0.0:
+        return "win"
+    if blue_hp <= 0.0 and red_hp <= 0.0:
+        return "trade"
+    if blue_hp <= 0.0:
+        return "loss"
+    return "draw"
+
+
+def count_shots(packet: dict) -> int:
+    """Bir ucak paketinde atilmis (ready olmayan) fuze sayisi."""
+    return sum(1 for w in packet.get("weapons", ()) if w.get("state") != "ready")
 
 
 def is_both_winchester(packets: dict) -> bool:
@@ -29,15 +93,6 @@ def is_both_winchester(packets: dict) -> bool:
         if any(w.get("state") in ("ready", "in_flight") for w in pkt.get("weapons", ())):
             return False
     return True
-
-CPP_PRESETS = (
-    "standart_skate",
-    "kisa_skate",
-    "banzai",
-    "uzun_skate",
-    "flank_notcher",
-    "tuzak_kacan",
-)
 
 
 @dataclass(frozen=True)

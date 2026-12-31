@@ -12,12 +12,81 @@ import collections
 import numpy as np
 import torch
 
+from bvr_pilots.controller import DECISION_CHANNELS, decision_annotations
 from otopilot_agent.env.actions import ACTION_NAMES, FIRE_INDEX, THROTTLE_NAMES
 from otopilot_agent.env.observation import observation_feature_names
+from otopilot_agent.env.reward import REWARD_PARTS
 
 HEADS = ("manevra", "itki", "ateş", "beklenti")
 TOP_INPUT_COUNT = 3                  # kayıtta karar başına yazılan en etkili girdi sayısı
 TOP_FEATURE_COUNT = 10               # raporda gösterilen en etkili girdi sayısı
+
+MANEUVER_PROBABILITY_PREFIX = "agent_prob_"
+MANEUVER_PROBABILITY_KEY = "agent_prob"
+THROTTLE_PROBABILITY_PREFIX = "agent_throttle_prob_"
+THROTTLE_PROBABILITY_KEY = "agent_throttle_prob"
+
+# Kayda yazılan ajan sütunları (BVR-Viewer "Ajan" paneli bunları okur).
+INSIGHT_COLUMNS = (
+    [f"{MANEUVER_PROBABILITY_PREFIX}{action_name}" for action_name in ACTION_NAMES]
+    + [f"{THROTTLE_PROBABILITY_PREFIX}{name}" for name in THROTTLE_NAMES]
+    + ["agent_fire_prob", "agent_fire_request", "agent_value"]
+    + [f"agent_reward_{part}" for part in REWARD_PARTS]
+    + ["agent_step_reward", "agent_return", "agent_maneuver_inputs_text",
+       "agent_throttle_inputs_text", "agent_fire_inputs_text"]
+)
+
+
+def insight_channel(column):
+    channel = dict(key=column, type="number", label=column, group="ajan")
+    if column == "agent_fire_prob":
+        channel.update(type="percent", label="at", group="olasılık")
+    elif column == "agent_fire_request":
+        channel.update(type="flag", label="At isteği")
+    elif column == "agent_value":
+        channel.update(label="Beklenti")
+    elif column.startswith("agent_reward_") or column in ("agent_step_reward", "agent_return"):
+        channel.update(label=column[len("agent_"):].replace("reward_", "ödül: "), group="ödül")
+    elif column.endswith("_text"):
+        channel.update(type="text")
+    return channel
+
+
+def decision_channels(columns=()):
+    options = [c[len(MANEUVER_PROBABILITY_PREFIX):] for c in columns if c.startswith(MANEUVER_PROBABILITY_PREFIX)]
+    throttle_options = [c[len(THROTTLE_PROBABILITY_PREFIX):] for c in columns if c.startswith(THROTTLE_PROBABILITY_PREFIX)]
+    distributions = []
+    if options:
+        distributions.append(dict(key=MANEUVER_PROBABILITY_KEY, type="distribution", options=options,
+                                  label="Manevra olasılıkları", group="olasılık"))
+    if throttle_options:
+        distributions.append(dict(key=THROTTLE_PROBABILITY_KEY, type="distribution", options=throttle_options,
+                                  label="İtki olasılıkları", group="olasılık"))
+    other_columns = [c for c in columns if not c.startswith((MANEUVER_PROBABILITY_PREFIX, THROTTLE_PROBABILITY_PREFIX))]
+    return list(DECISION_CHANNELS) + distributions + [insight_channel(c) for c in other_columns]
+
+
+def group_maneuver_probabilities(annotations):
+    probabilities = {k[len(MANEUVER_PROBABILITY_PREFIX):]: v for k, v in annotations.items()
+                     if k.startswith(MANEUVER_PROBABILITY_PREFIX)}
+    throttle_probs = {k[len(THROTTLE_PROBABILITY_PREFIX):]: v for k, v in annotations.items()
+                      if k.startswith(THROTTLE_PROBABILITY_PREFIX)}
+    grouped = {k: v for k, v in annotations.items()
+               if not k.startswith((MANEUVER_PROBABILITY_PREFIX, THROTTLE_PROBABILITY_PREFIX))}
+    if probabilities:
+        grouped[MANEUVER_PROBABILITY_KEY] = probabilities
+    if throttle_probs:
+        grouped[THROTTLE_PROBABILITY_KEY] = throttle_probs
+    return grouped
+
+
+def agent_annotate(columns):
+    def annotate(decision):
+        insight = decision.insight or {}
+        row = dict(decision_annotations(decision))
+        row.update({c: insight[c] for c in columns if insight.get(c, "") != ""})
+        return group_maneuver_probabilities(row)
+    return annotate
 
 
 # Bir grup gözlemin iç bilgileri. Dönüş: dict(maneuver_probabilities (n×10), fire_probability (n): P(at),

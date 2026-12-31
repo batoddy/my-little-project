@@ -127,6 +127,7 @@ class MultiPilotController(Controller):
         dll: str | Path | None = None,
     ):
         self.aircraft_ids = (aircraft_id,)
+        self.preset = preset
         self.bridge = MultiPilotBridge(preset=preset, is_2d=is_2d, seed=seed, jitter_pct=jitter_pct, dll=dll)
         self.hello_ack = None
 

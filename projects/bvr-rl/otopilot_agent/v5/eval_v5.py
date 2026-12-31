@@ -1,7 +1,7 @@
 r"""ajan_v5 Standart Degerlendirme Karnesi:
   - Ana Sinav    : 60 mac (6 gercek C++ pilotu x 10 sabit 10 km geometri, jitter=0)
   - Ilerleme     : 30 mac (6 IOSM-Orta BC rakibi x 5 sabit 10 km geometri, --iosm-dir verilirse)
-  - Kayit        : --record ile her C++ rakibinden 2 geometri (30nm_headon + 50nm_cross_r)
+  - Kayit        : --record ile her C++ rakibinden 2 geometri (50nm_headon + 75nm_cross_r)
                    insight.py aciklamali BVR-Viewer kaydi olarak recordings/ajan_v5/ altina
   - Cikti        : karne.txt + karne.json (odul kalemleri, manevra/itki paylari, fuze/Mach telemetrisi, tekil ucuslar)
 
@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
-import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -23,13 +22,7 @@ from pathlib import Path
 
 import numpy as np
 
-WORKSPACE = Path(__file__).resolve().parents[4]
-MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
-if str(MULTI_PILOT_PY) not in sys.path:
-    sys.path.insert(0, str(MULTI_PILOT_PY))
-
 from bvr_pilots import engagement
-from multi_pilot_controller import MultiPilotController
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NAMES, THROTTLE_COUNT, THROTTLE_NAMES
 from otopilot_agent.env.reward import REWARD_PARTS, V5RewardConfig, compute_step_reward, picture_energy_potential
 from otopilot_agent.v5.model_controller import STRAIGHT_INDEX, V5ModelController
@@ -39,7 +32,10 @@ from otopilot_agent.v5.scenarios import (
     EXAM_GEOMETRIES_5,
     EXAM_GEOMETRIES_10,
     build_scenario,
+    classify_outcome,
+    count_shots,
     is_both_winchester,
+    make_cpp_controller,
 )
 from otopilot_agent.v5.xray_v5 import DEFAULT_BC_MODEL, compute_model_xray
 from simulator.recorder import Recorder
@@ -50,117 +46,129 @@ from simulator.session import PROTOCOL_VERSION, Session
 RECORD_GEOM_INDICES = (0, 7)
 
 
+class _MatchTelemetry:
+    """Tek bir sinav maci boyunca fuze, enerji ve odul kalemlerini toplar."""
+
+    def __init__(self, reward_cfg: V5RewardConfig):
+        self.cfg = reward_cfg
+        self.total_reward = 0.0
+        self.reward_parts = {k: 0.0 for k in REWARD_PARTS}
+        self.b_launch_slots: list[int] = []
+        self.b_launch_times: list[float] = []
+        self.b_launch_ratios: list[float] = []
+        self.b_inside_nez = 0
+        self.b_pitbull_slots: set[int] = set()
+        self.b_hit_slots: set[int] = set()
+        self.b_dl_lost_slots: set[int] = set()
+        self.seen_b_slots: set[int] = set()
+        self.r_hits = 0
+        self.mach_samples: list[float] = []
+        self.low_energy_steps = 0
+        self._prev_pitbull_count = 0
+
+    def on_tick_events(self, events) -> None:
+        for ev in events:
+            et, ag, slot = ev.get("type", ""), ev.get("agent", ""), ev.get("slot")
+            if et == "missile_pitbull" and ag == "blue" and slot is not None:
+                self.b_pitbull_slots.add(int(slot))
+            elif et == "missile_hit":
+                if ag == "blue" and slot is not None:
+                    self.b_hit_slots.add(int(slot))
+                elif ag == "red":
+                    self.r_hits += 1
+
+    def on_decision(self, pic, time_s: float, packets: dict, phi: float, is_over: bool) -> tuple[float, bool]:
+        if pic is not None and pic.own is not None:
+            mach = float(pic.own.mach)
+            self.mach_samples.append(mach)
+            if mach < self.cfg.low_mach_threshold:
+                self.low_energy_steps += 1
+            for m in pic.own_missiles:
+                if m.state in ("in_flight", "ended") and m.slot not in self.seen_b_slots:
+                    self.seen_b_slots.add(m.slot)
+                    self.b_launch_slots.append(m.slot)
+                    self.b_launch_times.append(time_s)
+                    if pic.enemy is not None:
+                        rmax = max(engagement.wez_max_nm(pic.own, pic.enemy), 1e-3)
+                        nez = max(engagement.nez_nm(pic.enemy, pic.own), 1e-3)
+                        self.b_launch_ratios.append(float(pic.range_3d_nm) / rmax)
+                        if float(pic.range_3d_nm) <= nez:
+                            self.b_inside_nez += 1
+                if m.state == "in_flight":
+                    if m.is_pitbull:
+                        self.b_pitbull_slots.add(m.slot)
+                    elif m.guidance_mode == "inertial" and m.slot not in self.b_pitbull_slots:
+                        self.b_dl_lost_slots.add(m.slot)
+
+        b_hp = float(packets["blue"]["own"]["health"])
+        r_hp = float(packets["red"]["own"]["health"])
+        winchester = is_both_winchester(packets)
+        new_pit = len(self.b_pitbull_slots) - self._prev_pitbull_count
+        self._prev_pitbull_count = len(self.b_pitbull_slots)
+        parts, next_phi = compute_step_reward(
+            phi_before=phi,
+            picture_after=pic,
+            is_agent_down=(b_hp <= 0.0),
+            is_enemy_down=(r_hp <= 0.0),
+            is_episode_over=(is_over or winchester),
+            new_pitbull_count=new_pit,
+            cfg=self.cfg,
+        )
+        for k, v in parts.items():
+            self.reward_parts[k] = self.reward_parts.get(k, 0.0) + float(v)
+        self.total_reward += sum(parts.values())
+        return next_phi, winchester
+
+
+def _rename_recording(record_dir: Path, src_name: str, opp_label: str, geom_tag: str, outcome: str, b_shots: int, t_end: float) -> None:
+    oc_tag = {"win": "DUSURDU", "loss": "VURULDU", "trade": "TAKAS", "draw": "BERABERE"}[outcome]
+    src_dir = record_dir / src_name
+    dst_dir = record_dir / f"{opp_label}_{geom_tag}__{oc_tag}_{b_shots}f_{int(round(t_end))}s"
+    if src_dir.exists():
+        if dst_dir.exists():
+            shutil.rmtree(dst_dir, ignore_errors=True)
+        src_dir.rename(dst_dir)
+
+
 def _run_eval_match(args):
     model_path, opp_kind, opp_spec, opp_label, geom_spec, seed_r, record_dir_str, do_record = args
     sc = build_scenario(geom_spec)
-    # On-policy rontgen icin C++ maclarinda her 12 kararda bir (~15-20 an/mac) gozlem ornekle
     ctrl_b = V5ModelController(
         "blue", model_path, deterministic=True, record_insights=do_record,
         collect_obs_stride=(12 if opp_kind == "cpp" else 0),
     )
-    if opp_kind == "cpp":
-        ctrl_r = MultiPilotController("red", preset=opp_spec, is_2d=True, seed=seed_r, jitter_pct=0.0)
-    else:
-        ctrl_r = V5ModelController("red", opp_spec, deterministic=True, record_insights=False)
-
-    reward_cfg = V5RewardConfig()
-    total_reward = 0.0
-    ep_reward_parts = {k: 0.0 for k in REWARD_PARTS}
-
-    # Fuze & enerji telemetrisi
-    b_launch_slots: list[int] = []
-    b_launch_times: list[float] = []
-    b_launch_ratios: list[float] = []
-    b_inside_nez = 0
-    b_pitbull_slots: set[int] = set()
-    b_hit_slots: set[int] = set()
-    b_dl_lost_slots: set[int] = set()
-    seen_b_slots: set[int] = set()
-    r_hits = 0
-    mach_samples: list[float] = []
-    low_energy_steps = 0
+    ctrl_r = (
+        make_cpp_controller("red", preset=opp_spec, is_2d=True, seed=seed_r, jitter_pct=0.0)
+        if opp_kind == "cpp"
+        else V5ModelController("red", opp_spec, deterministic=True, record_insights=False)
+    )
+    tel = _MatchTelemetry(V5RewardConfig())
 
     def _exec(recorder):
-        nonlocal total_reward, b_inside_nez, r_hits, low_energy_steps
         sess = Session(sc, {"blue": ctrl_b, "red": ctrl_r}, recorder=recorder)
         sess.start()
-        phi = picture_energy_potential(ctrl_b.picture, reward_cfg)
+        phi = picture_energy_potential(ctrl_b.picture, tel.cfg)
         step_counter = 0
-        prev_pitbull_count = 0
         while not sess.is_over:
             sess.step()
             step_counter += 1
-
-            # Olay takibi (her tick)
-            for ev in sess.packets["blue"].get("events", ()):
-                et = ev.get("type", "")
-                ag = ev.get("agent", "")
-                slot = ev.get("slot")
-                if et == "missile_pitbull" and ag == "blue" and slot is not None:
-                    b_pitbull_slots.add(int(slot))
-                elif et == "missile_hit":
-                    if ag == "blue" and slot is not None:
-                        b_hit_slots.add(int(slot))
-                    elif ag == "red":
-                        r_hits += 1
-
+            tel.on_tick_events(sess.packets["blue"].get("events", ()))
             if step_counter % DECISION_TICKS == 0 or sess.is_over:
-                pic = ctrl_b.picture
-                if pic is not None and pic.own is not None:
-                    mach = float(pic.own.mach)
-                    mach_samples.append(mach)
-                    if mach < reward_cfg.low_mach_threshold:
-                        low_energy_steps += 1
-                    for m in pic.own_missiles:
-                        if m.state in ("in_flight", "ended") and m.slot not in seen_b_slots:
-                            seen_b_slots.add(m.slot)
-                            b_launch_slots.append(m.slot)
-                            b_launch_times.append(float(sess.time_s))
-                            if pic.enemy is not None:
-                                rmax = max(engagement.wez_max_nm(pic.own, pic.enemy), 1e-3)
-                                nez = max(engagement.nez_nm(pic.enemy, pic.own), 1e-3)
-                                b_launch_ratios.append(float(pic.range_3d_nm) / rmax)
-                                if float(pic.range_3d_nm) <= nez:
-                                    b_inside_nez += 1
-                        if m.state == "in_flight":
-                            if m.is_pitbull:
-                                b_pitbull_slots.add(m.slot)
-                            elif m.guidance_mode == "inertial" and m.slot not in b_pitbull_slots:
-                                b_dl_lost_slots.add(m.slot)
-
-                b_hp = float(sess.packets["blue"]["own"]["health"])
-                r_hp = float(sess.packets["red"]["own"]["health"])
-                winchester = is_both_winchester(sess.packets)
-                ep_done = sess.is_over or winchester
-                new_pit = len(b_pitbull_slots) - prev_pitbull_count
-                prev_pitbull_count = len(b_pitbull_slots)
-                parts, phi = compute_step_reward(
-                    phi_before=phi,
-                    picture_after=pic,
-                    is_agent_down=(b_hp <= 0.0),
-                    is_enemy_down=(r_hp <= 0.0),
-                    is_episode_over=ep_done,
-                    new_pitbull_count=new_pit,
-                    cfg=reward_cfg,
-                )
-                for k, v in parts.items():
-                    ep_reward_parts[k] = ep_reward_parts.get(k, 0.0) + float(v)
-                total_reward += sum(parts.values())
+                phi, winchester = tel.on_decision(ctrl_b.picture, float(sess.time_s), sess.packets, phi, sess.is_over)
                 if winchester:
                     break
-
         b_hp = float(sess.packets["blue"]["own"]["health"])
         r_hp = float(sess.packets["red"]["own"]["health"])
-        b_shots = sum(1 for w in sess.packets["blue"]["weapons"] if w["state"] != "ready")
-        r_shots = sum(1 for w in sess.packets["red"]["weapons"] if w["state"] != "ready")
+        b_shots = count_shots(sess.packets["blue"])
+        r_shots = count_shots(sess.packets["red"])
         t_end = float(sess.time_s)
         sess.finish()
         return b_hp, r_hp, b_shots, r_shots, t_end
 
+    rec_name = f"{Path(model_path).stem}_vs_{opp_label}_{geom_spec.tag}"
     if do_record and record_dir_str:
         rec_base = Path(record_dir_str)
         rec_base.mkdir(parents=True, exist_ok=True)
-        rec_name = f"{Path(model_path).stem}_vs_{opp_label}_{geom_spec.tag}"
         if (rec_base / rec_name).exists():
             shutil.rmtree(rec_base / rec_name, ignore_errors=True)
         with Recorder(rec_base, scenario=sc, name=rec_name, protocol=PROTOCOL_VERSION) as rec:
@@ -168,29 +176,20 @@ def _run_eval_match(args):
     else:
         b_hp, r_hp, b_shots, r_shots, t_end = _exec(None)
 
-    outcome = "win" if (b_hp > 0 and r_hp <= 0) else ("trade" if (b_hp <= 0 and r_hp <= 0) else ("loss" if b_hp <= 0 else "draw"))
+    outcome = classify_outcome(b_hp, r_hp)
     if do_record and record_dir_str:
-        oc_tag = {"win": "DUSURDU", "loss": "VURULDU", "trade": "TAKAS", "draw": "BERABERE"}[outcome]
-        src_dir = Path(record_dir_str) / rec_name
-        nice_name = f"{opp_label}_{geom_spec.tag}__{oc_tag}_{b_shots}f_{int(round(t_end))}s"
-        dst_dir = Path(record_dir_str) / nice_name
-        if src_dir.exists():
-            if dst_dir.exists():
-                shutil.rmtree(dst_dir, ignore_errors=True)
-            src_dir.rename(dst_dir)
+        _rename_recording(Path(record_dir_str), rec_name, opp_label, geom_spec.tag, outcome, b_shots, t_end)
+
     tot_a = max(1, sum(ctrl_b.action_counter.values()))
     tot_t = max(1, sum(ctrl_b.throttle_counter.values()))
 
-    # Atis sirasina gore isabet (1., 2., 3., 4. fuze)
-    shot_order_hits = [idx + 1 for idx, sl in enumerate(b_launch_slots) if sl in b_hit_slots]
-    hit_count = len(b_hit_slots)
+    shot_order_hits = [idx + 1 for idx, sl in enumerate(tel.b_launch_slots) if sl in tel.b_hit_slots]
+    hit_count = len(tel.b_hit_slots)
     if outcome in ("win", "trade") and hit_count == 0 and b_shots > 0:
         hit_count = 1
         if not shot_order_hits:
-            shot_order_hits = [min(len(b_launch_slots) or 1, b_shots)]
-    if outcome in ("loss", "trade") and r_hits == 0 and r_shots > 0:
-        r_hits = 1
-
+            shot_order_hits = [min(len(tel.b_launch_slots) or 1, b_shots)]
+    r_hits = tel.r_hits + (1 if (outcome in ("loss", "trade") and tel.r_hits == 0 and r_shots > 0) else 0)
     obs_samples = np.stack(ctrl_b.collected_obs, axis=0).astype(np.float32) if ctrl_b.collected_obs else None
 
     return {
@@ -201,19 +200,19 @@ def _run_eval_match(args):
         "shots": b_shots,
         "red_shots": r_shots,
         "red_hits": r_hits,
-        "pitbull_count": len(b_pitbull_slots),
+        "pitbull_count": len(tel.b_pitbull_slots),
         "hit_count": hit_count,
-        "inside_nez_count": b_inside_nez,
-        "dl_lost_count": len(b_dl_lost_slots - b_pitbull_slots),
-        "first_shot_s": round(b_launch_times[0], 1) if b_launch_times else None,
-        "launch_ratios": [round(x, 3) for x in b_launch_ratios],
+        "inside_nez_count": tel.b_inside_nez,
+        "dl_lost_count": len(tel.b_dl_lost_slots - tel.b_pitbull_slots),
+        "first_shot_s": round(tel.b_launch_times[0], 1) if tel.b_launch_times else None,
+        "launch_ratios": [round(x, 3) for x in tel.b_launch_ratios],
         "shot_order_hits": shot_order_hits,
-        "mach_avg": round(sum(mach_samples) / len(mach_samples), 3) if mach_samples else 0.0,
-        "mach_min": round(min(mach_samples), 3) if mach_samples else 0.0,
-        "low_energy_pct": round(100.0 * low_energy_steps / max(1, len(mach_samples)), 2),
+        "mach_avg": round(sum(tel.mach_samples) / len(tel.mach_samples), 3) if tel.mach_samples else 0.0,
+        "mach_min": round(min(tel.mach_samples), 3) if tel.mach_samples else 0.0,
+        "low_energy_pct": round(100.0 * tel.low_energy_steps / max(1, len(tel.mach_samples)), 2),
         "time_s": t_end,
-        "reward": total_reward,
-        "reward_parts": ep_reward_parts,
+        "reward": tel.total_reward,
+        "reward_parts": tel.reward_parts,
         "straight_pct": 100.0 * ctrl_b.action_counter[STRAIGHT_INDEX] / tot_a,
         "left_pct": 100.0 * sum(ctrl_b.action_counter[i] for i in range(0, STRAIGHT_INDEX)) / tot_a,
         "right_pct": 100.0 * sum(ctrl_b.action_counter[i] for i in range(STRAIGHT_INDEX + 1, ACTION_COUNT)) / tot_a,
@@ -307,13 +306,11 @@ def evaluate_model(
     rec_str = str(record_dir) if record_dir else ""
     tasks = []
 
-    # 1. 60 maclik Ana C++ Sinavi
     for preset in CPP_PRESETS:
         for gi, spec in enumerate(EXAM_GEOMETRIES_10):
             do_rec = bool(rec_str and gi in RECORD_GEOM_INDICES)
             tasks.append((model_path, "cpp", preset, preset, spec, 500 + gi, rec_str, do_rec))
 
-    # 2. 30 maclik IOSM-Orta Sinavi (varsa *_ep10.zip)
     iosm_models = []
     if iosm_dir and Path(iosm_dir).is_dir():
         for preset in CPP_PRESETS:
@@ -370,7 +367,6 @@ def evaluate_model(
         key=lambda x: (x["battery"], x["opp"], x["geom"]),
     )
 
-    # On-policy rontgen (C++ ucuslarindan toplanan gercek gozlemlerle)
     obs_chunks = [r["obs_samples"] for r in results if r.get("obs_samples") is not None]
     on_policy_obs = np.concatenate(obs_chunks, axis=0) if obs_chunks else None
     xray = compute_model_xray(model_path, on_policy_obs=on_policy_obs, bc_model_path=DEFAULT_BC_MODEL)
@@ -383,7 +379,6 @@ def evaluate_model(
         "flights": flights_sorted,
         "xray": xray,
     }
-
     if not quiet:
         print(format_report(report))
     return report
@@ -397,16 +392,15 @@ def evaluate_mini(
 ) -> dict:
     """50k mini-degerlendirme: 12 gercek C++ maci (6 pilot x 2 geometri) + on-policy ag rontgeni (~25-30 sn)."""
     model_path = str(Path(model_path).resolve())
-    tasks = []
-    for preset in CPP_PRESETS:
-        for gi in RECORD_GEOM_INDICES:
-            tasks.append((model_path, "cpp", preset, preset, EXAM_GEOMETRIES_10[gi], 500 + gi, "", False))
-
+    tasks = [
+        (model_path, "cpp", preset, preset, EXAM_GEOMETRIES_10[gi], 500 + gi, "", False)
+        for preset in CPP_PRESETS
+        for gi in RECORD_GEOM_INDICES
+    ]
     t0 = time.time()
     results = []
     with ProcessPoolExecutor(max_workers=min(workers, len(tasks))) as pool:
-        futs = [pool.submit(_run_eval_match, t) for t in tasks]
-        for fut in as_completed(futs):
+        for fut in as_completed([pool.submit(_run_eval_match, t) for t in tasks]):
             results.append(fut.result())
 
     obs_chunks = [r["obs_samples"] for r in results if r.get("obs_samples") is not None]
@@ -471,21 +465,17 @@ def main():
 
     if args.out_dir is not None:
         args.out_dir.mkdir(parents=True, exist_ok=True)
-        (args.out_dir / "karne.txt").write_text(format_report(report), encoding="utf-8")
-        (args.out_dir / "karne.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"Karne kaydedildi: {args.out_dir}")
+        txt_out, json_out = args.out_dir / "karne.txt", args.out_dir / "karne.json"
     elif stem == "bc_init":
-        (args.model.parent / "bc_baslangic_karne.txt").write_text(format_report(report), encoding="utf-8")
-        (args.model.parent / "bc_baslangic_karne.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"Karne kaydedildi: {args.model.parent / 'bc_baslangic_karne.json'}")
+        txt_out, json_out = args.model.parent / "bc_baslangic_karne.txt", args.model.parent / "bc_baslangic_karne.json"
     elif stem == "ajan_v5_final":
-        (args.model.parent / "final_karne.txt").write_text(format_report(report), encoding="utf-8")
-        (args.model.parent / "final_karne.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"Karne kaydedildi: {args.model.parent / 'final_karne.json'}")
+        txt_out, json_out = args.model.parent / "final_karne.txt", args.model.parent / "final_karne.json"
     else:
-        (args.model.with_suffix(".karne.txt")).write_text(format_report(report), encoding="utf-8")
-        (args.model.with_suffix(".karne.json")).write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
-        print(f"Karne kaydedildi: {args.model.with_suffix('.karne.json')}")
+        txt_out, json_out = args.model.with_suffix(".karne.txt"), args.model.with_suffix(".karne.json")
+
+    txt_out.write_text(format_report(report), encoding="utf-8")
+    json_out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"Karne kaydedildi: {json_out}")
     if rec_dir:
         print(f"Insight'li BVR-Viewer kayitlari: {rec_dir}")
 

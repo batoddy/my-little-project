@@ -1,5 +1,0 @@
-# 3. aşama, savunma: aşamaya özgü eğitim ayarları (ortak PPO/izleme varsayılanları common.yaml → training_defaults).
-total_timesteps: 200000          # sabit süre (dönüş-itki biçimi için; manevra biçiminde 25 bin kararda %100'dü)
-eval_interval_steps: 25000       # bu kadar kararda bir aşama + hedef sınavı
-early_stop_exams: 999            # erken durdurma kapalı: %100'e erken ulaşsa da manevra kafası keskinleşene kadar sürsün
-                                 # (donus_itki_atis_3'te 125 binde bitti, manevra entropisi 0.87 kaldı; tam 200 binde 0.68)

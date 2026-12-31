@@ -8,21 +8,14 @@ from __future__ import annotations
 
 import json
 import random
-import sys
 from collections import Counter
 from pathlib import Path
 
 import gymnasium as gym
 import numpy as np
 
-WORKSPACE = Path(__file__).resolve().parents[4]
-MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
-if str(MULTI_PILOT_PY) not in sys.path:
-    sys.path.insert(0, str(MULTI_PILOT_PY))
-
 from bvr_pilots.picture import Picture
 from bvr_protocol.controller import Controller, ControllerInfo, ControllerOutput
-from multi_pilot_controller import MultiPilotController
 from otopilot_agent.agent_pilots import AgentPilot
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NVEC, THROTTLE_COUNT, build_actions
 from otopilot_agent.env.observation import ObservationState, build_observation, observation_size
@@ -36,7 +29,10 @@ from otopilot_agent.v5.scenarios import (
     FIRE_CONFIRM_STEPS,
     FIRE_COOLDOWN_S,
     build_scenario,
+    classify_outcome,
+    count_shots,
     is_both_winchester,
+    make_cpp_controller,
     sample_train_geometry,
 )
 from simulator.session import Session
@@ -161,7 +157,7 @@ class V5CombatEnv(gym.Env):
 
         preset = self.rng.choice(CPP_PRESETS)
         seed_r = self.rng.randint(1, 2_000_000)
-        return MultiPilotController("red", preset=preset, is_2d=True, seed=seed_r, jitter_pct=self.red_cpp_jitter), f"cpp:{preset}"
+        return make_cpp_controller("red", preset=preset, is_2d=True, seed=seed_r, jitter_pct=self.red_cpp_jitter), f"cpp:{preset}"
 
     def _build_obs(self) -> np.ndarray:
         pic = self.blue_ctrl.picture
@@ -269,10 +265,8 @@ class V5CombatEnv(gym.Env):
         info = {}
 
         if is_over:
-            outcome = "win" if (is_enemy_down and not is_agent_down) else (
-                "trade" if (is_enemy_down and is_agent_down) else ("loss" if is_agent_down else "draw")
-            )
-            shots = sum(1 for w in self.session.packets["blue"]["weapons"] if w["state"] != "ready")
+            outcome = classify_outcome(b_hp, r_hp)
+            shots = count_shots(self.session.packets["blue"])
             tot_a = max(1, sum(self.action_counter.values()))
             info["v5_episode"] = {
                 "outcome": outcome,

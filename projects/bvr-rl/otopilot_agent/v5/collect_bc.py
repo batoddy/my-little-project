@@ -21,21 +21,20 @@ from __future__ import annotations
 import argparse
 import json
 import random
-import sys
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 import numpy as np
 
-WORKSPACE = Path(__file__).resolve().parents[4]
-MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
-if str(MULTI_PILOT_PY) not in sys.path:
-    sys.path.insert(0, str(MULTI_PILOT_PY))
-
-from multi_pilot_controller import MultiPilotController
 from otopilot_agent.v5.quantize_cpp import QuantizedCppController
-from otopilot_agent.v5.scenarios import CPP_PRESETS, build_scenario, sample_train_geometry
+from otopilot_agent.v5.scenarios import (
+    CPP_PRESETS,
+    build_scenario,
+    classify_outcome,
+    make_cpp_controller,
+    sample_train_geometry,
+)
 from simulator.session import Session
 
 
@@ -58,7 +57,7 @@ def _collect_one_episode(args):
         collect_transitions=True,
     )
     # Kirmizi rakip: 6 C++ pilotu + jitter
-    ctrl_r = MultiPilotController(
+    ctrl_r = make_cpp_controller(
         "red",
         preset=red_preset,
         is_2d=True,
@@ -78,7 +77,7 @@ def _collect_one_episode(args):
     obs = np.stack([t[0] for t in ctrl_b.transitions], axis=0).astype(np.float32)
     acts = np.stack([t[1] for t in ctrl_b.transitions], axis=0).astype(np.int64)
     can_fire = np.array([t[2] for t in ctrl_b.transitions], dtype=bool)
-    outcome = "win" if (b_hp > 0 and r_hp <= 0) else ("loss" if (r_hp > 0 and b_hp <= 0) else ("trade" if b_hp <= 0 else "draw"))
+    outcome = classify_outcome(b_hp, r_hp)
     return obs, acts, can_fire, outcome
 
 

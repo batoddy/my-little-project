@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import math
-import sys
 import time
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor, as_completed
@@ -19,15 +18,9 @@ from pathlib import Path
 
 import numpy as np
 
-WORKSPACE = Path(__file__).resolve().parents[4]
-MULTI_PILOT_PY = WORKSPACE / "projects" / "otopilot_cpp_multi_pilot" / "python"
-if str(MULTI_PILOT_PY) not in sys.path:
-    sys.path.insert(0, str(MULTI_PILOT_PY))
-
 from bvr_pilots.picture import Picture
 from bvr_protocol.controller import Controller, ControllerInfo, ControllerOutput, read_command
 from bvr_protocol.message import Message
-from multi_pilot_controller import MultiPilotBridge, MultiPilotController
 from otopilot_agent.agent_pilots import AgentPilot
 from otopilot_agent.env.actions import (
     ACTION_COUNT,
@@ -48,6 +41,10 @@ from otopilot_agent.v5.scenarios import (
     FIRE_CONFIRM_STEPS,
     FIRE_COOLDOWN_S,
     build_scenario,
+    classify_outcome,
+    count_shots,
+    make_cpp_bridge,
+    make_cpp_controller,
 )
 from simulator.recorder import Recorder
 from simulator.scenario import RECORDINGS_DIRECTORY
@@ -133,7 +130,7 @@ class QuantizedCppController(Controller):
         self.collect_transitions = collect_transitions
         self.duration_s = duration_s
 
-        self.bridge = MultiPilotBridge(preset=preset, is_2d=is_2d, seed=seed, jitter_pct=jitter_pct)
+        self.bridge = make_cpp_bridge(preset=preset, is_2d=is_2d, seed=seed, jitter_pct=jitter_pct)
         self.agent_pilot = AgentPilot(build_actions(), fire_cooldown_s=fire_cooldown_s, fire_confirm_steps=fire_confirm_steps)
         self.picture: Picture | None = None
         self.obs_state = ObservationState()
@@ -241,7 +238,7 @@ def _run_exam_match(args):
     spec = EXAM_GEOMETRIES_10[geom_idx]
     sc = build_scenario(spec)
     ctrl_b = QuantizedCppController("blue", preset=blue_preset, is_2d=True, seed=100 + geom_idx, jitter_pct=0.0)
-    ctrl_r = MultiPilotController("red", preset=red_preset, is_2d=True, seed=200 + geom_idx, jitter_pct=0.0)
+    ctrl_r = make_cpp_controller("red", preset=red_preset, is_2d=True, seed=200 + geom_idx, jitter_pct=0.0)
 
     def _run(recorder):
         session = Session(sc, {"blue": ctrl_b, "red": ctrl_r}, recorder=recorder)
@@ -250,8 +247,8 @@ def _run_exam_match(args):
             session.step()
         b_hp = float(session.packets["blue"]["own"]["health"])
         r_hp = float(session.packets["red"]["own"]["health"])
-        b_shots = sum(1 for w in session.packets["blue"]["weapons"] if w["state"] != "ready")
-        r_shots = sum(1 for w in session.packets["red"]["weapons"] if w["state"] != "ready")
+        b_shots = count_shots(session.packets["blue"])
+        r_shots = count_shots(session.packets["red"])
         t_end = session.time_s
         session.finish()
         return b_hp, r_hp, b_shots, r_shots, t_end
@@ -264,14 +261,7 @@ def _run_exam_match(args):
     else:
         b_hp, r_hp, b_shots, r_shots, t_end = _run(None)
 
-    if b_hp > 0 and r_hp <= 0:
-        outcome = "win"
-    elif r_hp > 0 and b_hp <= 0:
-        outcome = "loss"
-    elif b_hp <= 0 and r_hp <= 0:
-        outcome = "trade"
-    else:
-        outcome = "draw"
+    outcome = classify_outcome(b_hp, r_hp)
 
     total_acts = max(1, sum(ctrl_b.action_counter.values()))
     straight_pct = 100.0 * ctrl_b.action_counter[STRAIGHT_INDEX] / total_acts
