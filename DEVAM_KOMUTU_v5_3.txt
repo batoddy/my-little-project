@@ -19,3 +19,7 @@ Eger yeni bilgisayarda ilk kez kuruyorsan once README.md Adim 1-5'i yap
 (Ipucu: Yeni bilgisayarda cekirdek sayisi azsa --n-envs 14 ve --eval-workers 12
 degerlerini islemcine gore dusurebilirsin, ornegin --n-envs 8 --eval-workers 8.)
 ==============================================================================
+
+==> baştan sona v6 için
+.\.venv\Scripts\python.exe projects\bvr-rl\otopilot_agent\training\run_pipeline.py --config ajanlar\ajan_v6\v6.0\config.yaml
+
