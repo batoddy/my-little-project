@@ -360,8 +360,34 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&viewTime!
 
 function allowed(entity){return !hiddenObjects.has(entity.id)&&!hiddenObjects.has(entity.owner_id)&&(filter==='all'||entity.kind===filter||entity.team===filter);}
 function visibleEntities(){return viewTime===null?[]:buffer.entities(viewTime).filter(allowed);}
+// Mavi uçağın verilen kırmızı uçağı `time` anında radarla görüp görmediği (true / false / null).
+// Önce yeni kayıtlardaki `enemy_radar_tracked` kanalına, yoksa events.jsonl'deki radar_contact / radar_contact_lost
+// olaylarına bakar (böylece eski v6.0 kayıtlarında da anında çalışır).
+function isSeenByBlue(entity,time){
+  if(!entity||entity.kind!=='aircraft'||entity.team!=='red'||time===null)return null;
+  const blueTrack=[...buffer.tracks.values()].find(t=>t.samples[0]?.kind==='aircraft'&&t.samples[0]?.team==='blue');
+  if(!blueTrack)return null;
+  const blueAgentKey=blueTrack.samples[0].agent_key;
+  const blueNow=buffer.at(blueTrack.samples[0].id,time);
+  const trackedChan=blueNow?.calc?.enemy_radar_tracked;
+  if(trackedChan!==undefined&&trackedChan!==null&&trackedChan!=='')return Boolean(trackedChan);
+  const events=buffer.packet.events||[];
+  let sawEvent=false,seen=false;
+  for(const ev of events){
+    if(ev.type!=='radar_contact'&&ev.type!=='radar_contact_lost')continue;
+    if(ev.agent&&ev.agent!==blueAgentKey)continue;
+    if(ev.target_id&&entity.agent_key&&ev.target_id!==entity.agent_key)continue;
+    sawEvent=true;
+    if(ev.sim_time_s<=time+1e-6)seen=(ev.type==='radar_contact');
+  }
+  if(sawEvent||buffer.packet.manifest?.sensors===true)return seen;
+  if(buffer.packet.manifest?.sensors===false)return true;
+  return null;
+}
 function renderEntities(){
-  const entries=visibleEntities();if(!preferences.history||viewTime===null)return entries;
+  const raw=visibleEntities();
+  const entries=raw.map(entry=>entry.kind==='aircraft'&&entry.team==='red'?{...entry,radar_seen_by_blue:isSeenByBlue(entry,viewTime)}:entry);
+  if(!preferences.history||viewTime===null)return entries;
   // Kaydı biten füze kaybolmaz: son konumunda soluk kalır (uçaklardaki "son ölçüm" gibi).
   for(const [id,track] of buffer.tracks){const last=track.samples.at(-1);if(last.kind==='missile'&&viewTime>last.record_end_s&&allowed(last))entries.push({...last,measurement_ended:true});}
   return entries;
@@ -414,7 +440,11 @@ function channelGeometry(entity,calc,target,options){
   const enemySelf=target?ringsOf(target.agent_key,target.calc).find(ring=>ring.center==='self'):null;
   const ownRing=(options.ownWez&&ownSelf)?{radiusM:ownSelf.radiusM,active:distance!==null&&distance<ownSelf.radiusM}:null;
   const enemyRing=(options.enemyWez&&enemySelf)?{radiusM:enemySelf.radiusM,active:distance!==null&&distance<enemySelf.radiusM}:null;
-  const cone=options.radar?coneOf(entity.agent_key,calc):null;
+  let cone=options.radar?coneOf(entity.agent_key,calc):null;
+  if(!cone&&options.radar&&entity.kind==='aircraft'&&entity.team==='blue'){
+    const fallbackRangeNm=buffer.packet.manifest?.sensors===true?62.26:70;
+    cone={channel:{key:'radar',label:'Radar'},rangeM:fallbackRangeNm*1852,halfAngleDeg:60};
+  }
   return {zones,ownRing,enemyRing,cone};
 }
 // C++ phase.hpp enum class Phase ile aynı sıra (1 boş); renkler şerit ve geçiş listesi için.
@@ -464,7 +494,9 @@ function relativePanel(){
     const isComputed=computedGeometryKeys.includes(key);
     el(field).classList.toggle('from-recording',isComputed);el(field).title=isComputed?'Kayıttan hesaplandı (görüntüleyici); C++ hesabı değil':'';
   }
-  el('calc-radar').textContent=calc?.radar_gimbal_deg>0&&calc.radar_range_m>0?'±'+number(calc.radar_gimbal_deg)+'° · '+distanceLabel(calc.radar_range_m,preferences.distanceUnit,0):'—';
+  const radarGimbal=calc?.radar_gimbal_deg>0?calc.radar_gimbal_deg:(first.team==='blue'?60:null);
+  const radarRangeM=calc?.radar_range_m>0?calc.radar_range_m:(first.team==='blue'?(buffer.packet.manifest?.sensors===true?62.26:70)*1852:null);
+  el('calc-radar').textContent=radarGimbal>0&&radarRangeM>0?'±'+number(radarGimbal)+'° · '+distanceLabel(radarRangeM,preferences.distanceUnit,0):'—';
   const yes=value=>value==null?'—':value?'Evet':'Hayır';
   el('calc-wez').textContent=calc?.wez_max_range_m>0?distance(calc.wez_max_range_m):'—';
   el('calc-wez-min').textContent=calc?.wez_max_range_m>0?distance(calc.wez_min_range_m):'—';

@@ -16,10 +16,11 @@ class AgentPilot(Pilot):
     Ardışık onay: füze, ajan art arda fire_confirm_steps karar 'at' deyince çıkar (2: bu adım ve bir önceki).
     Arada bir 'atma' sayacı sıfırlar; tetik kilitliyken 'at' maskeli olduğu için kilitli adım da sıfırlar."""
 
-    def __init__(self, actions, fire_cooldown_s=0.0, fire_confirm_steps=1):
+    def __init__(self, actions, fire_cooldown_s=0.0, fire_confirm_steps=1, throttle_values=None):
         self.actions = actions
         self.fire_cooldown_s = fire_cooldown_s
         self.fire_confirm_steps = fire_confirm_steps
+        self.throttle_values = tuple(THROTTLE_VALUES if throttle_values is None else throttle_values)
         self.action = 0
         self.throttle_index = THROTTLE_COUNT - 1
         self.fire_request_streak = 0
@@ -51,7 +52,7 @@ class AgentPilot(Pilot):
     def decide(self, picture):
         action_name, maneuver = self.actions[self.action]
         throttle_name = THROTTLE_NAMES[self.throttle_index]
-        throttle_value = THROTTLE_VALUES[self.throttle_index]
+        throttle_value = self.throttle_values[self.throttle_index]
         command = self.runner.fly(maneuver, picture)
         command.set_throttle(throttle_value)
         decision_text = f"{action_name} · {throttle_name}"

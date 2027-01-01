@@ -107,6 +107,7 @@ Bütün kod Python'dur (`packages/bvr-sim/simulator/`). C++ otopilota (`projects
 | `turn_bleed` | OPRF `energyBleed()` (~3050) ve `bleed32800at0g/25g`, `bleed0at0g/25g` tabloları: g ve irtifada doğrusal ara değer | kaynak |
 | `Missile.step`: itki − sürükleme − dönüş kaybı + güdüm + yerçekimi | OPRF `speedChange()` (~3037) yapısı; ECEF ve WGS84 yerçekimi bizim (düz dünya yerine) | uyarlama |
 | `max_g_at_density`: azami G, hava yoğunluğuyla doğrusal azalır (50.000 ft'te deniz seviyesinin 0.5909'u) | OPRF `maxG()` | kaynak |
+| `max_g_from_lift`: isteğe bağlı kaldırma sınırı, azami G = `lift_g_per_kpa` × dinamik basınç (varsayılan kapalı) | Tyrell, Funk, Marton 2014 AIM-120C-5 analizi, Şekil 26: 10 km sabit-G dönüşlerinde hücum açısının 30°'ye ulaştığı hızlar (30g@700, 20g@520, 10g@400, 5g@290 m/s) → ~0.30 g/kPa | ölçüm (analizin grafiğinden okunarak) |
 | `Missile.step`: G sınırı, hız yönündeki bileşenin atılması | OPRF `limitG()` (G sınırı); dik bileşen genel fizik | uyarlama |
 | `Missile.step`: itici, verilen itkiyle orantılı tükenir | İtki/yakıt ilişkisi (ṁ = T / (Isp·g0) ile aynı, Isp ayrıca gerekmez) | — |
 | `Missile._check_end`: kendini imha, yere çarpma, yanma sonrası Mach < güdüm alt sınırı → kayıp | OPRF `self-destruct-time-sec`, `min-speed-for-guiding-mach` (`f16-payload.xml` `<aim-120>`) | kaynak |

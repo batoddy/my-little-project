@@ -32,7 +32,11 @@ main{grid-column:2;grid-row:1}
 .distance-scale-label{display:block;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.4}
 .distance-scale-bar{display:block;height:8px;border:solid currentColor;border-width:0 2px 2px;margin:3px 0 6px}
 .reference-units{display:block;font-size:11px;color:var(--muted)}
-.flight-label-name{grid-column:1;grid-row:1;min-width:0;max-width:90px;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+.flight-label-name{grid-column:1;grid-row:1;display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:106px;font-weight:600}
+.flight-label-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.flight-label-radar-dot{width:8px;height:8px;border-radius:50%;flex:none;background:#94a3b8}
+.flight-label-radar-dot[data-seen=true]{background:#22c55e;box-shadow:0 0 6px #22c55e}
+.flight-label-radar-dot[data-seen=false]{background:#94a3b8;opacity:.8}
 .flight-label-speed{grid-column:2;grid-row:1;text-align:right;font-weight:400;font-variant-numeric:tabular-nums}
 .flight-label-altitude{grid-column:1 / -1;grid-row:2;text-align:center;font-weight:400;font-variant-numeric:tabular-nums}
 .flight-label-flight{grid-column:1 / -1;grid-row:3;text-align:center;font-weight:400;font-variant-numeric:tabular-nums}

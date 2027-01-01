@@ -14,7 +14,7 @@ from simulator.physics import atmosphere, earth
 from simulator.scenario import load_scenario
 from simulator.simulation import Simulation
 from simulator.weapons import fuze
-from simulator.weapons.missile import max_g_at_density, turn_bleed, zero_lift_drag_coefficient
+from simulator.weapons.missile import max_g_at_density, max_g_from_lift, turn_bleed, zero_lift_drag_coefficient
 
 
 class AtmosphereTest(unittest.TestCase):
@@ -68,6 +68,14 @@ class DragTest(unittest.TestCase):
         self.assertAlmostEqual(max_g_at_density(rho_50k, 30.0), 30.0 * 0.5909, delta=0.2)
         self.assertGreater(max_g_at_density(rho_10k, 30.0), 19.0)
         self.assertLess(max_g_at_density(rho_10k, 30.0), 22.0)
+
+    def test_max_g_from_lift(self):                             # analiz Şekil 26: 10 km'de 30g için ~700 m/s
+        rho_10k = atmosphere.state(10000.0)[2]
+        self.assertEqual(max_g_from_lift(rho_10k, 300.0, 0.0), math.inf)          # kapalı
+        self.assertAlmostEqual(max_g_from_lift(rho_10k, 700.0, 0.30), 30.0, delta=1.0)
+        self.assertAlmostEqual(max_g_from_lift(rho_10k, 300.0, 0.30), 5.6, delta=0.2)   # Mach 1: ~5.5 g
+        self.assertAlmostEqual(max_g_from_lift(rho_10k, 1200.0, 0.30) / max_g_from_lift(rho_10k, 600.0, 0.30), 4.0, places=6)
+        self.assertEqual(load_missile("aim120c5").lift_g_per_kpa, 0.0)             # varsayılan kapalı: eski davranış
 
     def test_profiles_and_oprf_fuze(self):
         c5 = load_missile("aim120c5")

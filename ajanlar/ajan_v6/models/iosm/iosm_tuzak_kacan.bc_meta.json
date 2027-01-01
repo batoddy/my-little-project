@@ -1,0 +1,11 @@
+{
+  "arch": "gru",
+  "data": "ajanlar\\ajan_v6\\bc_data\\iosm_tuzak_kacan.npz",
+  "epochs": 25,
+  "seq_len": 64,
+  "transitions": 123384,
+  "val_turn_acc": 0.8918,
+  "val_throttle_acc": 1.0,
+  "val_fire_acc": 0.9719,
+  "val_fire_recall": 0.8964
+}

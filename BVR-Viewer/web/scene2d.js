@@ -200,16 +200,18 @@ export class Scene {
       if(this.labelMode!=='none'&&(this.labelMode!=='selected'||entity.id===selected)){
         const name=this.labelNames?entity.name:'',speed=this.labelSpeed?speedLabel(entity,this.speedUnit):'',altitude=this.labelAltitude?altitudeLabel(entity.altitude_m,this.altitudeUnit):'';
         const isMissile=entity.kind==='missile',badge=missileBadge(entity),pitbull=Boolean(badge);
+        const hasRadarDot=(entity.radar_seen_by_blue===true||entity.radar_seen_by_blue===false);
         // Füze satırı: seçiliyse atıştan beri süre/yol; varış süresi hesap varsa her zaman.
         const flight=[isMissile&&entity.id===selected?flightLabel(entity,this.distanceUnit):'',isMissile?catchLabel(entity):''].filter(Boolean).join(' · ');
-        if(!name&&!speed&&!altitude&&!pitbull&&!flight)continue;
+        if(!name&&!speed&&!altitude&&!pitbull&&!flight&&!hasRadarDot)continue;
         // Füze etiketi uçağınkinden küçük: yazı 10 px, satırlar daha sık.
         const fontPx=entity.kind==='missile'?10:12,rowPx=entity.kind==='missile'?12:15;
         ctx.font=`600 ${fontPx}px "Segoe UI",sans-serif`;const nameWidth=Math.min(isMissile&&entity.id!==selected?64:90,ctx.measureText(name).width);
+        const dotWidth=hasRadarDot?(name?13:9):0;
         ctx.font=`${fontPx}px "Segoe UI",sans-serif`;const speedWidth=ctx.measureText(speed).width,altitudeWidth=ctx.measureText(altitude).width,flightWidth=ctx.measureText(flight).width;
-        const topHeight=name||speed||pitbull?rowPx+2:0,altitudeHeight=altitude?rowPx:0,labelHeight=topHeight+altitudeHeight+(flight?rowPx:0)+6;
+        const topHeight=name||speed||pitbull||hasRadarDot?rowPx+2:0,altitudeHeight=altitude?rowPx:0,labelHeight=topHeight+altitudeHeight+(flight?rowPx:0)+6;
         const badgeTextWidth=badge?badge.text.length*6+7:0,badgeWidth=badge?badgeTextWidth+5:0;
-        const labelWidth=Math.min(this.width-16,Math.max(nameWidth+speedWidth+(name&&speed?6:0)+badgeWidth,altitudeWidth,flightWidth)+10);
+        const labelWidth=Math.min(this.width-16,Math.max(nameWidth+dotWidth+speedWidth+((name||hasRadarDot)&&speed?6:0)+badgeWidth,altitudeWidth,flightWidth)+10);
         const labelOffset=Math.max(26,pixels/2+8);
         const arrowPointsRight=velocity&&velocity.east>.25*Math.hypot(velocity.east,velocity.north);
         const labelX=Math.max(8,Math.min(this.width-labelWidth-8,p.x+(arrowPointsRight?-labelWidth-labelOffset:labelOffset)));
@@ -225,9 +227,16 @@ export class Scene {
         ctx.beginPath();ctx.roundRect(labelX,labelY,labelWidth,labelHeight,3);ctx.fill();ctx.stroke();
         ctx.fillStyle=this.colors.text;
         const baseline=rowPx-2;
-        if(name){ctx.font=`600 ${fontPx}px "Segoe UI",sans-serif`;let text=name;while(text.length>1&&ctx.measureText(text).width>nameWidth)text=text.slice(0,-2)+'…';ctx.fillText(text,labelX+5,labelY+baseline+2,Math.max(1,labelWidth-10-speedWidth-(speed?6:0)-badgeWidth));}
+        let drawnNameWidth=0;
+        if(name){ctx.font=`600 ${fontPx}px "Segoe UI",sans-serif`;let text=name;while(text.length>1&&ctx.measureText(text).width>nameWidth)text=text.slice(0,-2)+'…';const maxTextW=Math.max(1,labelWidth-10-dotWidth-speedWidth-(speed?6:0)-badgeWidth);ctx.fillText(text,labelX+5,labelY+baseline+2,maxTextW);drawnNameWidth=Math.min(ctx.measureText(text).width,maxTextW);}
+        if(hasRadarDot){
+          const dotX=labelX+5+(name?drawnNameWidth+6:4),dotY=labelY+baseline-2;
+          ctx.fillStyle=entity.radar_seen_by_blue?'#22c55e':'#94a3b8';
+          ctx.beginPath();ctx.arc(dotX,dotY,3.5,0,Math.PI*2);ctx.fill();
+          ctx.fillStyle=this.colors.text;
+        }
         ctx.font=`${fontPx}px "Segoe UI",sans-serif`;
-        if(speed){ctx.textAlign=name?'right':'center';ctx.fillText(speed,name?labelX+labelWidth-5-badgeWidth:labelX+(labelWidth-badgeWidth)/2,labelY+baseline+2);}
+        if(speed){ctx.textAlign=(name||hasRadarDot)?'right':'center';ctx.fillText(speed,(name||hasRadarDot)?labelX+labelWidth-5-badgeWidth:labelX+(labelWidth-badgeWidth)/2,labelY+baseline+2);}
         if(altitude){ctx.textAlign='center';ctx.fillText(altitude,labelX+labelWidth/2,labelY+topHeight+baseline);}
         if(flight){ctx.textAlign='center';ctx.fillText(flight,labelX+labelWidth/2,labelY+topHeight+altitudeHeight+baseline);}
         if(badge){

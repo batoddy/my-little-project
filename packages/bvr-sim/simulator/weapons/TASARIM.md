@@ -29,7 +29,7 @@ Her sayının kaynağı belirtilir; kaynağı olmayanlar gerekçesiyle "geçici"
 
 - Durum: ECEF konum ve hız, kütle. Yerçekimi Dünya merkezine doğru (WGS84). Konumdan jeodezik enlem/boylam/irtifa standart dönüşümle; düz dünya yok (60 km'de ~280 m hata verirdi).
 - Hız değişimi: itki (hız yönünde, yanma süresince) − sürükleme − yerçekimi. Kütle yanma boyunca doğrusal azalır.
-- Dönüş: güdüm ivme komutu (hıza dik), azami G ile kırpılır. Azami G hava yoğunluğuyla azalır (OPRF `maxG()`). Dönüşün enerji maliyeti: OPRF `energyBleed()` tablosu.
+- Dönüş: güdüm ivme komutu (hıza dik), azami G ile kırpılır. Azami G hava yoğunluğuyla azalır (OPRF `maxG()`). İsteğe bağlı kaldırma sınırı (`lift_g_per_kpa`, varsayılan kapalı): azami G dinamik basınçla orantılı, yavaşlamış füze sert dönemez (analiz Şekil 26: 10 km’de 0.30 g/kPa). Dönüşün enerji maliyeti: OPRF `energyBleed()` tablosu.
 - Atmosfer: ISA (US Standard Atmosphere 1976): yoğunluk, ses hızı.
 - Adım: uçakla aynı fizik adımı (1/120 s).
 

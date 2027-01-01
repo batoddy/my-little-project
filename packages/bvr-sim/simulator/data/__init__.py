@@ -30,6 +30,7 @@ class MissileProfile:
     fuze_radius_m: float
     sustain_thrust_n: float = 0.0     # ikinci kademe (yoksa 0)
     sustain_s: float = 0.0
+    lift_g_per_kpa: float = 0.0       # kaldırma sınırlı azami G: g = bu × dinamik basınç (kPa); 0 = kapalı (yalnız max_g)
 
 
 @dataclass(frozen=True)

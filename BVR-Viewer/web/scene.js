@@ -210,10 +210,12 @@ export class Scene {
     this.world.add(trail,shadowTrail,stem,ring,velocityArrow,altitudeTrace);
     if(altitudeCurtain)this.world.add(altitudeCurtain);
     const label=document.createElement('button');label.className='flight-label';label.onclick=()=>this.onSelect(entity.id);label.ondblclick=event=>{event.preventDefault();this.onFocus?.(entity.id);};this.labels.append(label);
-    const labelName=document.createElement('span'),labelSpeedValue=document.createElement('span'),labelAltitudeValue=document.createElement('span'),labelFlightValue=document.createElement('span');
-    labelName.className='flight-label-name';labelSpeedValue.className='flight-label-speed';labelAltitudeValue.className='flight-label-altitude';labelFlightValue.className='flight-label-flight';label.append(labelName,labelSpeedValue,labelAltitudeValue,labelFlightValue);
+    const labelName=document.createElement('span'),labelNameText=document.createElement('span'),labelRadarDot=document.createElement('span'),labelSpeedValue=document.createElement('span'),labelAltitudeValue=document.createElement('span'),labelFlightValue=document.createElement('span');
+    labelName.className='flight-label-name';labelNameText.className='flight-label-name-text';labelRadarDot.className='flight-label-radar-dot';labelRadarDot.hidden=true;
+    labelName.append(labelNameText,labelRadarDot);
+    labelSpeedValue.className='flight-label-speed';labelAltitudeValue.className='flight-label-altitude';labelFlightValue.className='flight-label-flight';label.append(labelName,labelSpeedValue,labelAltitudeValue,labelFlightValue);
     const labelPitbull=document.createElement('span');labelPitbull.className='flight-label-pitbull';labelPitbull.textContent='PB';labelPitbull.title='Pitbull · füzenin kendi radarı aktif';labelPitbull.hidden=true;label.append(labelPitbull);
-    const record={model,trail,shadowTrail,stem,ring,velocityArrow,altitudeTrace,altitudeCurtain,label,labelName,labelSpeedValue,labelAltitudeValue,labelFlightValue,labelPitbull};this.models.set(entity.id,record);
+    const record={model,trail,shadowTrail,stem,ring,velocityArrow,altitudeTrace,altitudeCurtain,label,labelName,labelNameText,labelRadarDot,labelSpeedValue,labelAltitudeValue,labelFlightValue,labelPitbull};this.models.set(entity.id,record);
     return record;
   }
 
@@ -573,14 +575,20 @@ export class Scene {
       const flight=isMissile&&isSelected?flightLabel(entity,this.distanceUnit):'',arrival=isMissile?catchLabel(entity):'';
       const visible=entity.visible!==false&&this.labelMode!=='none'&&(this.labelMode!=='selected'||isSelected)&&(this.labelNames||this.labelAltitude||this.labelSpeed||Boolean(badge)||Boolean(arrival))&&projected.z>=-1&&projected.z<=1&&Math.abs(projected.x)<1.1&&Math.abs(projected.y)<1.1;
       record.label.hidden=!visible;record.label.classList.toggle('selected',isSelected);record.label.classList.toggle('stale',Boolean(entity.measurement_ended));
-      record.labelName.textContent=this.labelNames?entity.name:'';record.labelName.hidden=!this.labelNames;
+      const hasRadarDot=(entity.radar_seen_by_blue===true||entity.radar_seen_by_blue===false);
+      record.labelNameText.textContent=this.labelNames?entity.name:'';record.labelName.hidden=!this.labelNames&&!hasRadarDot;
+      record.labelRadarDot.hidden=!hasRadarDot;
+      if(hasRadarDot){
+        record.labelRadarDot.dataset.seen=String(entity.radar_seen_by_blue);
+        record.labelRadarDot.title=entity.radar_seen_by_blue?'Mavi radarında görünüyor':'Mavi radarında görünmüyor';
+      }
       record.labelSpeedValue.textContent=this.labelSpeed?speedLabel(entity,this.speedUnit):'';record.labelSpeedValue.hidden=!this.labelSpeed;
       record.labelAltitudeValue.textContent=this.labelAltitude?altitudeLabel(entity.altitude_m,this.altitudeUnit):'';record.labelAltitudeValue.hidden=!this.labelAltitude;
       record.label.classList.toggle('missile',isMissile);
       record.labelPitbull.hidden=!badge;
       if(badge){record.labelPitbull.textContent=badge.text;record.labelPitbull.dataset.kind=badge.kind;record.labelPitbull.title=badge.title;}
       record.labelFlightValue.textContent=[flight,arrival].filter(Boolean).join(' · ');record.labelFlightValue.hidden=!flight&&!arrival;
-      record.label.title=[entity.measurement_ended?'Son ölçüm · konum sabit':null,entity.name,badge?badge.text+' · '+badge.title:null,record.labelSpeedValue.textContent,record.labelAltitudeValue.textContent,isMissile?'atıştan beri '+flightLabel(entity,this.distanceUnit):null,arrival?arrival+' · hedefe yetişmeye kalan (otopilot)':null].filter(Boolean).join(' · ');
+      record.label.title=[entity.measurement_ended?'Son ölçüm · konum sabit':null,entity.name,hasRadarDot?(entity.radar_seen_by_blue?'Mavi radarında görünüyor':'Mavi radarında görünmüyor'):null,badge?badge.text+' · '+badge.title:null,record.labelSpeedValue.textContent,record.labelAltitudeValue.textContent,isMissile?'atıştan beri '+flightLabel(entity,this.distanceUnit):null,arrival?arrival+' · hedefe yetişmeye kalan (otopilot)':null].filter(Boolean).join(' · ');
       record.label.style.borderColor='#'+colorFor(entity).toString(16);
       const labelOffset=Math.max(26,modelLength/metersPerPixel/2+8);
       if(visible){

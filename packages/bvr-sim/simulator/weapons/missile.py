@@ -43,6 +43,15 @@ def max_g_at_density(density_kg_m3, max_g_sealevel):
     return min(max(g_limit, 0.25), 100.0)
 
 
+def max_g_from_lift(density_kg_m3, speed_mps, g_per_kpa):
+    """Kaldırmanın izin verdiği azami G: dinamik basınçla orantılı (g = g_per_kpa · q). g_per_kpa ≤ 0 ise sınır yok.
+    Kaynak: Tyrell, Funk, Marton 2014 AIM-120C-5 analizi, Şekil 26 (10 km sabit-G dönüşleri, hücum açısı 30° sınırı)."""
+    if g_per_kpa <= 0.0:
+        return math.inf
+    q_kpa = 0.5 * density_kg_m3 * speed_mps * speed_mps / 1000.0
+    return max(g_per_kpa * q_kpa, 0.25)
+
+
 def turn_bleed(g_lateral, alt_m):
     """Dönüşün ek hız kaybı (m/s², pozitif): OPRF energyBleed() tablosu, g ve irtifada doğrusal (irtifada dış değer)."""
     alt_ft = alt_m / METERS_PER_FOOT
@@ -97,7 +106,8 @@ class Missile:
         if estimate is not None and mach >= self.profile.min_guide_mach and speed > 1e-6:
             command = guidance.acceleration_command(self, estimate)
         command = subtract3(command, scale3(v_hat, dot3(command, v_hat)))   # yalnız yön değiştiren bileşen
-        limit = max_g_at_density(density, self.profile.max_g) * G0
+        limit = min(max_g_at_density(density, self.profile.max_g),
+                    max_g_from_lift(density, speed, self.profile.lift_g_per_kpa)) * G0
         cmd_norm = norm3(command)
         if cmd_norm > limit:
             command = scale3(command, limit / cmd_norm)

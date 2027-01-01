@@ -453,6 +453,7 @@ def session_info(manifest):
         aircraft_control_time_step=simulation.get('aircraft_control_time_step'),
         duration_s=world.get('duration_s'),
         sleep_s=world.get('sleep_s'),
+        sensors=world.get('sensors'),
         agent_count=len(agents) if isinstance(agents, dict) else None,
         columns=manifest.get('columns') if isinstance(manifest.get('columns'), dict) else None,
     )

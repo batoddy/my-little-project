@@ -36,12 +36,17 @@ ENGAGEMENT_CHANNELS = (
     dict(key="wez_min_range_nm", type="number", unit="NM", label="WEZ en az", group="angajman"),
     dict(key="enemy_in_my_wez", type="flag", label="Düşman WEZ'imde", group="angajman"),
     dict(key="me_in_enemy_wez", type="flag", label="Ben düşman WEZ'inde", group="angajman"),
+    dict(key="enemy_radar_tracked", type="flag", label="Hedef radarda", group="angajman"),
     _ring("wez_max_range_nm", "WEZ", "wez", "self"),
     _ring("stern_wez_nm", "Stern WEZ", "stern_wez", "target"),
     _ring("nez_nm", "NEZ", "nez", "target"),
     _ring("mar_nm", "MAR", "mar", "target"),
     _ring("dr_nm", "DR", "dr", "target"),
     _ring("dor_nm", "DOR", "dor", "target"),
+    dict(key="radar_range_nm", type="number", unit="NM", label="Radar menzili", group="geometri"),
+    dict(key="radar_gimbal_deg", type="number", unit="deg", label="Radar yarım açısı", group="geometri"),
+    dict(key="radar", type="cone", center="self", range_key="radar_range_nm", half_angle_key="radar_gimbal_deg",
+         label="Radar", group="geometri"),
 )
 
 
@@ -52,23 +57,29 @@ def decision_annotations(decision):
     return annotations
 
 
-# Picture'dan angajman kanallarının değerleri. Düşman görülmüyorsa ya da hesap tanımsızsa (ör. irtifa ≤ 0) boş.
-def engagement_annotations(picture):
-    if (picture.own is None or not picture.has_enemy):
+# Picture'dan angajman kanallarının değerleri. Radar konisi ve hedef takibi düşman görünmese de yazılır.
+def engagement_annotations(picture, radar_range_nm=None):
+    if (picture.own is None):
         return {}
-    own, enemy = picture.own, picture.enemy
-    try:
-        row = dict(wez_min_range_nm=engagement.AIM120C_MIN_RANGE_NM,
-                   wez_max_range_nm=engagement.wez_max_nm(own, enemy),
-                   enemy_in_my_wez=engagement.in_wez(own, enemy),
-                   me_in_enemy_wez=engagement.in_wez(enemy, own),
-                   stern_wez_nm=engagement.r_cold_nm(own),
-                   nez_nm=engagement.nez_nm(own, enemy, picture.ata_deg),
-                   mar_nm=engagement.mar_nm(own, enemy, picture.ata_deg),
-                   dr_nm=engagement.dr_nm(own, enemy),
-                   dor_nm=engagement.dor_nm(own, enemy, picture.ata_deg))
-    except (ValueError, ZeroDivisionError, OverflowError):
-        return {}
+    row = dict(enemy_radar_tracked=bool(getattr(picture, "enemy_tracked", False)))
+    if picture.profile is not None:
+        r_nm = float(radar_range_nm) if radar_range_nm is not None else float(picture.profile.radar_range_nm)
+        row["radar_range_nm"] = r_nm
+        row["radar_gimbal_deg"] = float(picture.profile.radar_gimbal_deg)
+    if (picture.has_enemy):
+        own, enemy = picture.own, (picture.enemy_estimated or picture.enemy)
+        try:
+            row.update(wez_min_range_nm=engagement.AIM120C_MIN_RANGE_NM,
+                       wez_max_range_nm=engagement.wez_max_nm(own, enemy),
+                       enemy_in_my_wez=engagement.in_wez(own, enemy),
+                       me_in_enemy_wez=engagement.in_wez(enemy, own),
+                       stern_wez_nm=engagement.r_cold_nm(own),
+                       nez_nm=engagement.nez_nm(own, enemy, picture.ata_deg),
+                       mar_nm=engagement.mar_nm(own, enemy, picture.ata_deg),
+                       dr_nm=engagement.dr_nm(own, enemy),
+                       dor_nm=engagement.dor_nm(own, enemy, picture.ata_deg))
+        except (ValueError, ZeroDivisionError, OverflowError):
+            pass
     return {key: value for key, value in row.items() if (isinstance(value, bool) or math.isfinite(value))}
 
 

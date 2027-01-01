@@ -48,7 +48,12 @@ def insight_channel(column):
     elif column.startswith("agent_reward_") or column in ("agent_step_reward", "agent_return"):
         channel.update(label=column[len("agent_"):].replace("reward_", "ödül: "), group="ödül")
     elif column.endswith("_text"):
-        channel.update(type="text")
+        text_labels = {
+            "agent_maneuver_inputs_text": "Manevra",
+            "agent_throttle_inputs_text": "İtki",
+            "agent_fire_inputs_text": "Ateş",
+        }
+        channel.update(type="text", label=text_labels.get(column, column))
     return channel
 
 
@@ -117,6 +122,57 @@ def decision_insights(model, observations):
     return insights
 
 
+def recurrent_decision_insights(model, obs, h_before, truth_state=None):
+    """GRU (v6) aktoru icin |gradyan x girdi| onem paylari + opsiyonel Asimetrik Kritik V(s) (yalniz kayit/telemetri)."""
+    policy = model.policy
+    policy.set_training_mode(False)
+    obs_arr = np.asarray(obs, dtype=np.float32)
+    if obs_arr.ndim == 1:
+        obs_arr = obs_arr[None, :]
+    obs_t = torch.tensor(obs_arr, dtype=torch.float32, device=policy.device).unsqueeze(1).requires_grad_(True)
+    h_det = h_before.detach().to(policy.device)
+    with torch.enable_grad():
+        dist, _ = policy.actor_sequence_distribution(obs_t, h_det, None)
+        maneuver_dist, throttle_dist, fire_dist = dist.distribution
+        maneuver_probs = maneuver_dist.probs
+        throttle_probs = throttle_dist.probs
+        chosen_maneuvers = maneuver_probs.argmax(dim=1)
+        chosen_throttles = throttle_probs.argmax(dim=1)
+        outputs = {
+            "manevra": maneuver_dist.log_prob(chosen_maneuvers),
+            "itki": throttle_dist.log_prob(chosen_throttles),
+            "ateş": fire_dist.logits[:, FIRE_INDEX] - fire_dist.logits[:, 0],
+        }
+        gradients = {
+            head: torch.autograd.grad(output.sum(), obs_t, retain_graph=True)[0].squeeze(1)
+            for head, output in outputs.items()
+        }
+    obs_2d = obs_t.squeeze(1)
+    importance = {head: importance_shares(gradient, obs_2d) for head, gradient in gradients.items()}
+    fire_prob = fire_dist.probs[:, FIRE_INDEX].detach().cpu().numpy()
+
+    value_arr = np.full((obs_arr.shape[0],), np.nan, dtype=np.float32)
+    with torch.no_grad():
+        if getattr(policy, "asymmetric_critic", False):
+            if truth_state is not None:
+                st_arr = np.asarray(truth_state, dtype=np.float32)
+                if st_arr.ndim == 1:
+                    st_arr = st_arr[None, :]
+                st_t = torch.from_numpy(st_arr).to(policy.device)
+                value_arr = policy.predict_values_from_state(st_t).squeeze(-1).cpu().numpy()
+        else:
+            value_arr = policy.predict_values_from_state(obs_2d.detach()).squeeze(-1).cpu().numpy()
+
+    return dict(
+        maneuver_probabilities=maneuver_probs.detach().cpu().numpy(),
+        throttle_probabilities=throttle_probs.detach().cpu().numpy(),
+        fire_probability=fire_prob,
+        fire_request=(fire_prob > 0.5).astype(np.int64),
+        value=value_arr,
+        importance=importance,
+    )
+
+
 # |gradyan × girdi|, her satır kendi toplamına bölünür (karar başına %100).
 def importance_shares(gradient, observation_tensor):
     attribution = (gradient * observation_tensor).abs().detach()
@@ -133,7 +189,9 @@ def insight_columns(insights, row, feature_names, is_fire_unlocked=True):
     columns.update({f"agent_throttle_prob_{name}": round(float(insights["throttle_probabilities"][row][index]), 4)
                     for index, name in enumerate(THROTTLE_NAMES)})
     columns["agent_fire_prob"] = round(float(insights["fire_probability"][row]), 4)
-    columns["agent_value"] = round(float(insights["value"][row]), 4)
+    val = float(insights["value"][row])
+    if np.isfinite(val):
+        columns["agent_value"] = round(val, 4)
     columns["agent_maneuver_inputs_text"] = top_inputs_text(insights["importance"]["manevra"][row], feature_names)
     columns["agent_throttle_inputs_text"] = top_inputs_text(insights["importance"]["itki"][row], feature_names)
     columns["agent_fire_inputs_text"] = (top_inputs_text(insights["importance"]["ateş"][row], feature_names)

@@ -1,0 +1,11 @@
+{
+  "arch": "gru",
+  "data": "ajanlar\\ajan_v6\\bc_data\\iosm_banzai.npz",
+  "epochs": 25,
+  "seq_len": 64,
+  "transitions": 111672,
+  "val_turn_acc": 0.8666,
+  "val_throttle_acc": 1.0,
+  "val_fire_acc": 0.9253,
+  "val_fire_recall": 0.8124
+}

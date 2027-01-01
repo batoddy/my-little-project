@@ -24,6 +24,7 @@ import numpy as np
 import torch
 
 from bvr_pilots import engagement
+from bvr_pilots.controller import engagement_annotations
 from otopilot_agent.env.actions import ACTION_COUNT, ACTION_NAMES, THROTTLE_COUNT, THROTTLE_NAMES
 from otopilot_agent.env.config import AgentConfig, SensorSettings, load_agent_config
 from otopilot_agent.env.reward import REWARD_PARTS, V5RewardConfig, compute_step_reward, picture_energy_potential
@@ -66,6 +67,7 @@ class _MatchTelemetry:
         self.mach_samples: list[float] = []
         self.low_energy_steps = 0
         self._prev_pitbull_count = 0
+        self.last_step_parts: dict[str, float] = {}
 
     def on_tick_events(self, events) -> None:
         for ev in events:
@@ -118,6 +120,7 @@ class _MatchTelemetry:
         for k, v in parts.items():
             self.reward_parts[k] = self.reward_parts.get(k, 0.0) + float(v)
         self.total_reward += sum(parts.values())
+        self.last_step_parts = parts
         return next_phi, winchester
 
 
@@ -164,8 +167,21 @@ def _run_eval_match(args):
             tel.on_tick_events(sess.packets["blue"].get("events", ()))
             if step_counter % DECISION_TICKS == 0 or sess.is_over:
                 phi, winchester = tel.on_decision(ctrl_b.picture, float(sess.time_s), sess.packets, phi, sess.is_over)
-                if winchester:
-                    break
+                if do_record:
+                    ctrl_b.set_reward_insight(tel.last_step_parts, tel.total_reward)
+                if winchester or sess.is_over:
+                    if do_record and recorder is not None and ctrl_b.agent_pilot.insight is not None:
+                        final_insight = dict(ctrl_b.agent_pilot.insight)
+                        final_insight.update(ctrl_b._external_reward_cols or {})
+                        ctrl_b.agent_pilot.insight = final_insight
+                        final_dec = ctrl_b.agent_pilot.decide(ctrl_b.picture)
+                        final_ann = {
+                            **engagement_annotations(ctrl_b.picture, radar_range_nm=ctrl_b._radar_range_nm),
+                            **ctrl_b._annotate(final_dec),
+                        }
+                        recorder.record_annotations("blue", final_ann)
+                    if winchester:
+                        break
         b_hp = float(sess.packets["blue"]["own"]["health"])
         r_hp = float(sess.packets["red"]["own"]["health"])
         b_shots = count_shots(sess.packets["blue"])
